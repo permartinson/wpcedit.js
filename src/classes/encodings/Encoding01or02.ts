@@ -74,9 +74,8 @@ function decode01or02(src: RomReader, direction: number) {
       return out.data;
     }
     if (ch == specialFlagByte) {
-      // NOTE: in DMD.cpp count is an unsigned char, so a count of 0 means
-      // 256 repeats. Here it repeats until the plane is full. Kept as is.
-      let count = src.u8();
+      // In DMD.cpp count is an unsigned char, so a count of 0 means 256 repeats.
+      let count = src.u8() || 256;
       if (src.atEnd) {
         return out.data;
       }

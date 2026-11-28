@@ -27,7 +27,7 @@ function decode04or05(src, direction) {
             return out.data;
         }
         if (ch == specialFlagByte) {
-            let count = bits.readValue();
+            let count = bits.readValue() || 256;
             if (src.atEnd) {
                 return out.data;
             }

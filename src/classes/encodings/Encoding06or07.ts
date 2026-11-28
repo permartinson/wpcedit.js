@@ -69,8 +69,8 @@ function decode06or07(src: RomReader, direction: number) {
       return result();
     }
     if (ch == specialFlagByte) {
-      // NOTE: a count of 0 repeats until the plane is full, see decode01or02().
-      let count = src.u8();
+      // A count of 0 means 256 repeats, see decode01or02().
+      let count = src.u8() || 256;
       if (src.atEnd) {
         return result();
       }

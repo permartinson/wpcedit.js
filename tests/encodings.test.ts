@@ -59,3 +59,13 @@ describe("encoding 0x0A/0x0B (bit stream with repeat bytes)", () => {
     expect(plane.data[511]).toBe(0xaa);
   });
 });
+
+describe("repeat count 0", () => {
+  test("means 256 repeats, like the unsigned char in DMD.cpp (0x02)", () => {
+    // special flag byte 0xAA, then 256 x 0x55 and 256 x 0x66
+    const plane = decodeImage([0x02, 0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66]);
+    expect(plane.data[255]).toBe(0x55);
+    expect(plane.data[256]).toBe(0x66);
+    expect(plane.data[511]).toBe(0x66);
+  });
+});

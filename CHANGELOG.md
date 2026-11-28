@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bi-color sprites that point to their other plane (header byte 0xFE) decoded to an empty 0 x 0 image, because the first address byte was used as a ROM position. The 3-byte WPC address is now read like in the original WPC Edit, so both planes are decoded. The facit changes for 56 font and sprite tables in all 11 test ROMs; for example sprite 2 in table 34 of Attack from Mars is now 42 x 31 pixels.
 - Sprites taller than 32 rows skipped one byte too many per row when the width was not 1 more than a multiple of 8 (`(width + 7) / 8` was not rounded down). No change in the facit; none of the 11 test ROMs has such a sprite.
 - Image encoding 0x0A/0x0B read one more skip count after the image was full, and could write 0x00 over the last byte. It now stops when the image is full, like the original WPC Edit. The facit changes for 25 full frame images: 24 in Dirty Harry and 1 in Fish Tales.
+- A repeat count of 0 in image encodings 0x01/0x02, 0x04/0x05 and 0x06/0x07 repeated the value until the image was full. In the original WPC Edit it means 256 repeats (the count is an unsigned char), and that is what it does now. The facit changes for 1 full frame image (image 14 in Junk Yard, jy_cpu.03).
 
 ## [0.5.2] - 2026-11-28
 

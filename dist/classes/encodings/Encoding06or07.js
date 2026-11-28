@@ -21,7 +21,7 @@ function decode06or07(src, direction) {
             return result();
         }
         if (ch == specialFlagByte) {
-            let count = src.u8();
+            let count = src.u8() || 256;
             if (src.atEnd) {
                 return result();
             }
