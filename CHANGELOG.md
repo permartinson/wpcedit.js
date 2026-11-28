@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The facit test decodes through the new API (`WPCEdit.load()`) instead of the old static API. The facit is unchanged for all 11 test ROMs.
+
 ## [0.7.0] - 2026-11-28
 
 ### Added

@@ -39,6 +39,7 @@ export declare class Rom {
     private _fonts;
     private constructor();
     static load(data: Uint8Array): Rom;
+    get context(): RomContext;
     get size(): number;
     get fonts(): readonly Font[];
     get isModified(): boolean;

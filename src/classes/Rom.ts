@@ -156,6 +156,11 @@ export class Rom {
     return new Rom(data);
   }
 
+  /** @internal The decoding state, for tests. */
+  public get context(): RomContext {
+    return this.ctx;
+  }
+
   /** The size of the ROM in bytes. */
   public get size(): number {
     return this.ctx.rom.size;

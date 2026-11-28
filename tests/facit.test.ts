@@ -2,7 +2,7 @@
  * Facit tests ("golden master").
  *
  * For every ROM file in the ROM folder, this test decodes everything the
- * library can decode today and compares a fingerprint of each result with a
+ * library can decode today, through WPCEdit.load(), and compares a fingerprint of each result with a
  * saved facit file in tests/facit/. If a single pixel in a single image
  * changes, the test fails and the diff shows which image it was.
  *
@@ -20,9 +20,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
-import { WPCEdit } from "../src/WPCEdit.js";
-import { legacy } from "../src/stores/Legacy.js";
-import type { Plane } from "../src/resources/Plane.js";
+import { WPCEdit, type DmdImage } from "../src/WPCEdit.js";
+import type { RomContext } from "../src/classes/RomContext.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const facitDir = join(__dirname, "facit");
@@ -41,61 +40,72 @@ function fingerprint(...parts: (Uint8Array | number)[]): string {
   return hash.digest("hex").slice(0, 12);
 }
 
-function planeFingerprint(plane: Plane): string {
+// Fonts and sprites have no mask or XOR data. The facit was made when they
+// were 512 bytes of zeros, so they are fingerprinted as such.
+const zeros = new Uint8Array(512);
+
+// xOffset and yOffset (always 0 here) are part of the fingerprint, from
+// when the facit was made with the old API.
+function imageFingerprint(image: DmdImage): string {
   return fingerprint(
-    plane.image,
-    plane.mask,
-    plane.xor,
-    plane.flags,
-    plane.width,
-    plane.height,
-    plane.xOffset,
-    plane.yOffset,
-    plane.type,
-    plane.address
+    image.planes[0],
+    image.mask ?? zeros,
+    image.xor ?? zeros,
+    image.xorFlags ?? zeros,
+    image.width,
+    image.height,
+    0,
+    0,
+    image.encoding,
+    image.address
   );
 }
 
+// A glyph that can't be decoded is null. The facit has a fingerprint of
+// what the decoder left for it, so that is read from the decoding state.
+function invalidFingerprint(ctx: RomContext): string {
+  const vs = ctx.vsData;
+  const plane = vs.planes.plane0;
+  return fingerprint(plane.data, plane.skipped, plane.xorBits, zeros,
+    vs.currentImageXSize, vs.currentImageYSize, 0, 0, plane.encoding, vs.address);
+}
+
 function describeRom(data: Uint8Array) {
-  WPCEdit.init();
-  const status = WPCEdit.setRom(data);
+  const rom = WPCEdit.load(data);
+  const ctx = rom.context;
 
   const summary = {
     romSha1: createHash("sha1").update(data).digest("hex"),
-    status,
-    size: hex(legacy.ctx.rom.size),
-    basePage: hex(legacy.ctx.rom.basePageIndex),
-    fontTableAddress: hex(legacy.ctx.vsData.tableAddress),
-    graphicsTableAddress: hex(legacy.ctx.ffData.tableAddress),
+    status: { error: false, msg: "" },
+    size: hex(rom.size),
+    basePage: hex(ctx.rom.basePageIndex),
+    fontTableAddress: hex(ctx.vsData.tableAddress),
+    graphicsTableAddress: hex(ctx.ffData.tableAddress),
     checksum: {
-      valid: WPCEdit.checksum.isValid,
-      stored: hex(WPCEdit.checksum.stored),
-      calculated: hex(WPCEdit.checksum.calculated),
-      delta: hex(WPCEdit.checksum.delta),
+      valid: rom.checksum.isValid,
+      stored: hex(rom.checksum.stored),
+      calculated: hex(rom.checksum.calculated),
+      delta: hex(rom.checksum.delta),
     },
-    fontCount: legacy.ctx.rom.vSImageTableMap.length,
-    fullFrameCount: 0,
+    fontCount: rom.fonts.length,
+    fullFrameCount: rom.fullFrames.count,
   };
 
   // Variable sized images (fonts and sprites): one line per font.
   const fonts: string[] = [];
-  legacy.ctx.rom.vSImageTableMap.forEach((indices, table) => {
-    const glyphs = indices.map((index) =>
-      planeFingerprint(WPCEdit.variableSizedImage.getImageAt(table, index))
-    );
+  for (const font of rom.fonts) {
+    const glyphs = [...font].map(([, glyph]) => glyph ? imageFingerprint(glyph) : invalidFingerprint(ctx));
+    const indices = font.indices;
     const ranges = indices.length
       ? `${hex(indices[0])}-${hex(indices[indices.length - 1])}`
       : "empty";
-    fonts.push(`font ${table} (${indices.length} chars, ${ranges}): ${glyphs.join(" ")}`);
-  });
+    fonts.push(`font ${font.index} (${indices.length} chars, ${ranges}): ${glyphs.join(" ")}`);
+  }
 
   // Full frame images: one line per image.
-  const maxIndex = WPCEdit.fullFrameImage.maxImageIndex;
-  summary.fullFrameCount = maxIndex;
   const fullFrames: string[] = [];
-  for (let index = 0; index < maxIndex; index++) {
-    const plane = WPCEdit.fullFrameImage.getPlaneAt(index);
-    fullFrames.push(`${index}: ${planeFingerprint(plane)}`);
+  for (let index = 0; index < rom.fullFrames.count; index++) {
+    fullFrames.push(`${index}: ${imageFingerprint(rom.fullFrames.get(index)!)}`);
   }
 
   return [

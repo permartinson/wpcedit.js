@@ -115,6 +115,9 @@ export class Rom {
     static load(data) {
         return new Rom(data);
     }
+    get context() {
+        return this.ctx;
+    }
     get size() {
         return this.ctx.rom.size;
     }
