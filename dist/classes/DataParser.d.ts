@@ -17,7 +17,6 @@ export declare class DataParser {
         last: number;
         indices: number[];
     };
-    getPrevImageIndex(imageIndex: number, tableIndex: number): number;
     private isValidTableIndex;
     getROMAddressOfVariableSizedImageTable(tableIndex: number): number | null;
     extractWPCAddrAndPageOfImageTable(tableIndex: number): WpcPointer | null;

@@ -7,10 +7,6 @@ export declare class DmdDecoder {
     private readonly ffData;
     constructor(ctx: RomContext);
     private get parser();
-    decodeNextIndex(count: number, dataType: number): void;
-    private incrementVariableSizedImageIndex;
-    private decrementVariableSizedImageIndex;
-    decodePreviousIndex(count: number, dataType: number): void;
     countFullFrameImages(): number;
     decodeFullFrameGraphic(graphicIndex: number): void;
     decodeVariableSizedImageData(): void;

@@ -140,40 +140,6 @@ export class DataParser {
         }
         return { last: imageIndex, indices };
     }
-    getPrevImageIndex(imageIndex, tableIndex) {
-        if (!this.isValidTableIndex(tableIndex)) {
-            return -1;
-        }
-        if (imageIndex == null) {
-            return -1;
-        }
-        const addr = this.getROMAddressOfVariableSizedImageTable(tableIndex);
-        if (addr === null) {
-            return -1;
-        }
-        let ptr = addr;
-        let windUp = 0;
-        while ((this.rom.byteAtAddr(ptr) & 0xff) != 0x00) {
-            ptr += 2;
-            windUp++;
-        }
-        while (windUp != 0) {
-            ptr -= 2;
-            windUp--;
-            const imageIndexMin = this.rom.byteAtAddr(ptr) & 0xff;
-            const imageIndexMax = this.rom.byteAtAddr(ptr + 1) & 0xff;
-            if (imageIndexMin > imageIndexMax) {
-                return -1;
-            }
-            if ((imageIndex & 0xff) > (imageIndexMax & 0xff)) {
-                return imageIndexMax;
-            }
-            if ((imageIndex & 0xff) > (imageIndexMin & 0xff)) {
-                return imageIndex - 1;
-            }
-        }
-        return -1;
-    }
     isValidTableIndex(tableIndex) {
         if (!this.vsData.tableAddress) {
             return false;

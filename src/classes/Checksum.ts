@@ -1,4 +1,3 @@
-import { legacy } from "../stores/Legacy.js";
 import type { RomData } from "../stores/ROM.js";
 import { toHex, logStr } from "../resources/Helpers.js";
 import { WPC } from "../resources/Constants.js";
@@ -86,38 +85,5 @@ export class ChecksumCalc {
     }
     logStr(`Error: Could not figure out a new checksum`);
     return -1;
-  }
-}
-
-/** The checksum of the ROM in the old static API. */
-export class Checksum {
-  private static get current() {
-    return new ChecksumCalc(legacy.ctx.rom);
-  }
-
-  public static get stored(): number {
-    return this.current.stored;
-  }
-
-  public static get calculated(): number {
-    return this.current.calculated;
-  }
-
-  public static get delta() {
-    return this.current.delta;
-  }
-
-  public static get isValid() {
-    return this.current.isValid;
-  }
-
-  public static disable(): { data: Uint8Array; status: number } {
-    const status = this.current.disable();
-    return { data: legacy.ctx.rom.data, status };
-  }
-
-  public static update(version: number, force = false): { data: Uint8Array; status: number } {
-    const status = this.current.update(version, force);
-    return { data: legacy.ctx.rom.data, status };
   }
 }

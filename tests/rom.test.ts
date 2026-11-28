@@ -1,7 +1,7 @@
 /**
- * The new Rom API (WPCEdit.load) must decode exactly what the old static
- * API decodes. Compares every full frame and glyph in every ROM in the ROM
- * folder. Skipped when the ROM files are missing.
+ * The Rom API (WPCEdit.load): loading, the end of the graphics table,
+ * composing images and changing the checksum. What the images look like
+ * is checked by the facit test. Skipped when the ROM files are missing.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -33,48 +33,18 @@ describe("WPCEdit.load", () => {
 
 describe.skipIf(romFiles.length === 0)("Rom", () => {
   for (const name of romFiles) {
-    test(`${name} decodes the same as the old API`, () => {
-      const data = read(name);
-      WPCEdit.init();
-      WPCEdit.setRom(data.slice());
-      const rom = WPCEdit.load(data);
-
-      expect(rom.size).toBe(data.length);
-      expect(rom.checksum.isValid).toBe(WPCEdit.checksum.isValid);
-      expect(rom.checksum.stored).toBe(WPCEdit.checksum.stored);
-      expect(rom.fullFrames.count).toBe(WPCEdit.fullFrameImage.maxImageIndex);
-
+    test(`${name} has valid full frames up to count, and glyphs for every index`, () => {
+      const rom = WPCEdit.load(read(name));
       for (let i = 0; i < rom.fullFrames.count; i++) {
-        const image = rom.fullFrames.get(i);
-        const old = WPCEdit.fullFrameImage.getPlaneAt(i);
         // The graphics table ends at the first entry that isn't a valid image.
-        if (!image) throw new Error(`full frame ${i} is not valid`);
-        expect(image.planes[0]).toEqual(old.image);
-        expect(image.mask).toEqual(old.mask);
-        expect(image.xor).toEqual(old.xor);
-        expect(image.xorFlags).toEqual(old.flags);
-        expect([image.encoding, image.address]).toEqual([old.type, old.address]);
+        expect(rom.fullFrames.get(i), `full frame ${i}`).not.toBeNull();
       }
-
       expect(rom.fullFrames.get(rom.fullFrames.count)).toBeNull();
-
-      const map = WPCEdit.variableSizedImage.indexMap;
-      expect(rom.fonts.map((font) => font.indices)).toEqual(map);
       for (const font of rom.fonts) {
-        for (const [index, glyph] of font) {
-          const old = WPCEdit.variableSizedImage.getImageAt(font.index, index);
-          expect(font.address).toBe(old.tableAddress);
-          if (!glyph) {
-            expect(old.width * old.height).toBe(0);
-            continue;
-          }
-          expect(glyph.planes[0]).toEqual(old.image);
-          // Fonts and sprites have no mask or XOR data: null in the new API, zeros in the old.
-          expect([glyph.mask, glyph.xor, glyph.xorFlags]).toEqual([null, null, null]);
-          for (const zeros of [old.mask, old.xor, old.flags]) expect(zeros.every((v) => v == 0)).toBe(true);
-          expect([glyph.width, glyph.height, glyph.encoding, glyph.address]).toEqual([
-            old.width, old.height, old.type, old.address,
-          ]);
+        expect(font.glyph(256)).toBeNull();
+        for (const [, glyph] of font) {
+          // Fonts and sprites have no mask or XOR data.
+          if (glyph) expect([glyph.mask, glyph.xor, glyph.xorFlags]).toEqual([null, null, null]);
         }
       }
     });

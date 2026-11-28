@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **BREAKING CHANGE:** the old static API: `WPCEdit.init()`, `WPCEdit.setRom()`, `WPCEdit.fullFrameImage`, `WPCEdit.variableSizedImage` and `WPCEdit.checksum`, with their navigation (`next()`, `prev()`, `index`, `table`) and the `Plane` type. Use `WPCEdit.load()` and the `Rom` it returns instead. `WPCEdit.verbose` stays.
+
 ### Changed
 - The facit test decodes through the new API (`WPCEdit.load()`) instead of the old static API. The facit is unchanged for all 11 test ROMs.
 

@@ -1,5 +1,5 @@
 /**
- * placeInFullFrame draws a font or sprite image (a variable sized plane)
+ * WPCEdit.placeInFrame draws a font or sprite image (a variable sized plane)
  * into a 128 x 32 full frame image at a given position. The parts that end
  * up outside the full frame must be cut off, and the pixels around the
  * sprite must be kept. The result is compared with a simple pixel by pixel
@@ -8,8 +8,7 @@
  * Pixel x of a row is bit x % 8 of byte x / 8, like everywhere in WPC Edit.
  */
 import { describe, expect, test } from "vitest";
-import { WPCEdit } from "../src/WPCEdit.js";
-import type { Plane } from "../src/resources/Plane.js";
+import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 
 const cols = 128;
 const rows = 32;
@@ -23,7 +22,7 @@ function setPixel(image: Uint8Array, width: number, x: number, y: number, on: nu
 }
 
 // A made-up sprite with a fixed pseudo-random pattern
-function makeSprite(width: number, height: number, seed: number): Plane {
+function makeSprite(width: number, height: number, seed: number): DmdImage {
   const image = new Uint8Array(Math.ceil(width / 8) * height);
   let value = seed;
   for (let y = 0; y < height; y++) {
@@ -32,11 +31,7 @@ function makeSprite(width: number, height: number, seed: number): Plane {
       setPixel(image, width, x, y, (value >> 16) & 1);
     }
   }
-  const empty = new Uint8Array(0);
-  return {
-    width, height, image, mask: empty, xor: empty, flags: empty,
-    xOffset: 0, yOffset: 0, type: 0, address: 0, tableAddress: 0,
-  };
+  return new DmdImage({ width, height, planes: [image], encoding: 0, address: 0 });
 }
 
 // A full frame background with every other pixel lit, so that we can see
@@ -46,24 +41,25 @@ function makeBackground() {
 }
 
 // What the result should be, worked out one pixel at a time
-function expected(sprite: Plane, xOffset: number, yOffset: number, background: Uint8Array) {
+function expected(sprite: DmdImage, xOffset: number, yOffset: number, background: Uint8Array) {
   const result = Uint8Array.from(background);
   for (let y = 0; y < sprite.height; y++) {
     for (let x = 0; x < sprite.width; x++) {
       const destX = xOffset + x;
       const destY = yOffset + y;
       if (destX >= 0 && destX < cols && destY >= 0 && destY < rows) {
-        setPixel(result, cols, destX, destY, getPixel(sprite.image, sprite.width, x, y));
+        setPixel(result, cols, destX, destY, getPixel(sprite.planes[0], sprite.width, x, y));
       }
     }
   }
   return result;
 }
 
-const place = (sprite: Plane, x: number, y: number, background: Uint8Array) =>
-  WPCEdit.variableSizedImage.placeInFullFrame(sprite, x, y, Uint8Array.from(background));
+const frame = (data: Uint8Array) => new DmdImage({ width: cols, height: rows, planes: [data], encoding: 0, address: 0 });
+const place = (sprite: DmdImage, x: number, y: number, background: Uint8Array) =>
+  WPCEdit.placeInFrame(sprite, x, y, frame(background)).planes[0];
 
-describe("placeInFullFrame", () => {
+describe("placeInFrame", () => {
   test("places a sprite inside the full frame", () => {
     const sprite = makeSprite(8, 2, 1);
     for (const [x, y] of [[0, 0], [3, 5], [60, 15], [120, 30]]) {
@@ -117,7 +113,7 @@ describe("placeInFullFrame", () => {
 
   test("creates an empty full frame when none is given", () => {
     const sprite = makeSprite(8, 2, 5);
-    const result = WPCEdit.variableSizedImage.placeInFullFrame(sprite, 10, 10);
+    const result = WPCEdit.placeInFrame(sprite, 10, 10).planes[0];
     expect(result).toEqual(expected(sprite, 10, 10, new Uint8Array(cols * rows / 8)));
   });
 });

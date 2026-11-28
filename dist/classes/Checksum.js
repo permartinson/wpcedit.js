@@ -1,4 +1,3 @@
-import { legacy } from "../stores/Legacy.js";
 import { toHex, logStr } from "../resources/Helpers.js";
 import { WPC } from "../resources/Constants.js";
 export class ChecksumCalc {
@@ -67,30 +66,5 @@ export class ChecksumCalc {
         }
         logStr(`Error: Could not figure out a new checksum`);
         return -1;
-    }
-}
-export class Checksum {
-    static get current() {
-        return new ChecksumCalc(legacy.ctx.rom);
-    }
-    static get stored() {
-        return this.current.stored;
-    }
-    static get calculated() {
-        return this.current.calculated;
-    }
-    static get delta() {
-        return this.current.delta;
-    }
-    static get isValid() {
-        return this.current.isValid;
-    }
-    static disable() {
-        const status = this.current.disable();
-        return { data: legacy.ctx.rom.data, status };
-    }
-    static update(version, force = false) {
-        const status = this.current.update(version, force);
-        return { data: legacy.ctx.rom.data, status };
     }
 }

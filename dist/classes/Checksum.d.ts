@@ -11,18 +11,3 @@ export declare class ChecksumCalc {
     disable(): number;
     update(version: number, force?: boolean): number;
 }
-export declare class Checksum {
-    private static get current();
-    static get stored(): number;
-    static get calculated(): number;
-    static get delta(): number;
-    static get isValid(): boolean;
-    static disable(): {
-        data: Uint8Array;
-        status: number;
-    };
-    static update(version: number, force?: boolean): {
-        data: Uint8Array;
-        status: number;
-    };
-}

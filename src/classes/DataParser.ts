@@ -362,51 +362,6 @@ export class DataParser {
     return { last: imageIndex, indices };
   }
 
-  public getPrevImageIndex(imageIndex: number, tableIndex: number) {
-    // Standard validations and sanity checks
-    if (!this.isValidTableIndex(tableIndex)) {
-      return -1;
-    }
-    if (imageIndex == null) {
-      return -1;
-    }
-
-    const addr = this.getROMAddressOfVariableSizedImageTable(tableIndex);
-    if (addr === null) {
-      return -1;
-    }
-
-    // Get pointer to area in ROM of actual table
-    let ptr = addr;
-    // Need to start at last min/max pair and work down
-    let windUp = 0;
-    while ((this.rom.byteAtAddr(ptr) & 0xff) != 0x00) {
-      ptr += 2; // walk past the min/max pair
-      windUp++;
-    }
-
-    // Now reverse back through the min/max pairs...
-    while (windUp != 0) {
-      ptr -= 2;
-      windUp--;
-
-      const imageIndexMin = this.rom.byteAtAddr(ptr) & 0xff;
-      const imageIndexMax = this.rom.byteAtAddr(ptr + 1) & 0xff;
-
-      //
-      if (imageIndexMin > imageIndexMax) {
-        return -1;
-      }
-      if ((imageIndex & 0xff) > (imageIndexMax & 0xff)) {
-        return imageIndexMax;
-      }
-      if ((imageIndex & 0xff) > (imageIndexMin & 0xff)) {
-        return imageIndex - 1;
-      }
-    }
-    return -1;
-  }
-
   /** The standard validations and sanity checks on the font table address and a table index. */
   private isValidTableIndex(tableIndex: number) {
     if (!this.vsData.tableAddress) {
