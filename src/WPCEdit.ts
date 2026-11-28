@@ -8,6 +8,9 @@ import { ROM } from "./stores/ROM.js";
 import { DataTypes } from "./resources/Constants.js";
 import { Checksum } from "./classes/Checksum.js";
 
+export { DmdImage } from "./classes/DmdImage.js";
+export type { BmpOptions, DmdImageData } from "./classes/DmdImage.js";
+
 export class WPCEdit {
     private static instance: WPCEdit;
 

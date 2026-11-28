@@ -1,6 +1,8 @@
 import { VariableSizedImage } from "./classes/VariableSizedImage.js";
 import { FullFrameImage } from "./classes/FullFrameImage.js";
 import { Checksum } from "./classes/Checksum.js";
+export { DmdImage } from "./classes/DmdImage.js";
+export type { BmpOptions, DmdImageData } from "./classes/DmdImage.js";
 export declare class WPCEdit {
     private static instance;
     static fullFrameImage: FullFrameImage;

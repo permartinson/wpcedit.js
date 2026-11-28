@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `DmdImage`, the image class of the coming 1.0 API, with `toPixels()` (one byte per pixel, row by row from the top) and `toBmp()` (a complete 1-bit BMP file in the image's own size, optionally inverted). The BMP rows are padded to a multiple of 4 bytes, so images of any width can be exported; for 128 x 32 the file is the same as the app's export today. Not used by the rest of the library yet.
+
 ### Changed
 - TypeScript 5.9 instead of 4.9 as the dev dependency for building. `moduleResolution` is now `bundler`, because `node` is removed in TypeScript 7. The public methods get explicit `Uint8Array` return types, so the type declarations stay readable for TypeScript versions before 5.7. The JavaScript and type declarations in `dist/` are byte-for-byte the same as before. The code also builds with TypeScript 7.0 without errors.
 

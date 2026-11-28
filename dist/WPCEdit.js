@@ -7,6 +7,7 @@ import { FullFrameImage } from "./classes/FullFrameImage.js";
 import { ROM } from "./stores/ROM.js";
 import { DataTypes } from "./resources/Constants.js";
 import { Checksum } from "./classes/Checksum.js";
+export { DmdImage } from "./classes/DmdImage.js";
 export class WPCEdit {
     constructor() {
         Settings.init();
