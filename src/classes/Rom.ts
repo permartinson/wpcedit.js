@@ -74,7 +74,11 @@ export class Font {
     public readonly address: number
   ) {}
 
-  /** The glyph (or sprite) at the index, or null if it isn't in the table or can't be decoded. */
+  /**
+   * The glyph (or sprite) at the index, or null if it isn't in the table or
+   * can't be decoded. Bi-color sprites have two planes. mask, xor and
+   * xorFlags are always null, since fonts and sprites have no such data.
+   */
   public glyph(index: number): DmdImage | null {
     if (!this.indices.includes(index)) {
       return null;
@@ -97,9 +101,8 @@ export class Font {
       width: vs.currentImageXSize,
       height: vs.currentImageYSize,
       planes,
-      mask: plane0.skipped.slice(),
-      xor: plane0.xorBits.slice(),
-      xorFlags: plane0.xorFlags.slice(),
+      // Fonts and sprites have no mask or XOR data in the ROM, so mask,
+      // xor and xorFlags are null.
       encoding: plane0.encoding,
       address: vs.address,
     });

@@ -66,8 +66,9 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
             continue;
           }
           expect(glyph.planes[0]).toEqual(old.image);
-          expect(glyph.mask).toEqual(old.mask);
-          expect(glyph.xor).toEqual(old.xor);
+          // Fonts and sprites have no mask or XOR data: null in the new API, zeros in the old.
+          expect([glyph.mask, glyph.xor, glyph.xorFlags]).toEqual([null, null, null]);
+          for (const zeros of [old.mask, old.xor, old.flags]) expect(zeros.every((v) => v == 0)).toBe(true);
           expect([glyph.width, glyph.height, glyph.encoding, glyph.address]).toEqual([
             old.width, old.height, old.type, old.address,
           ]);

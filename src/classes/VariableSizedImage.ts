@@ -104,6 +104,8 @@ export class VariableSizedImage {
       legacy.ctx.vsData.planes.plane0.skipped;
     VariableSizedImage.currentPlane.xor =
       legacy.ctx.vsData.planes.plane0.xorBits;
+    VariableSizedImage.currentPlane.flags =
+      legacy.ctx.vsData.planes.plane0.xorFlags;
     VariableSizedImage.currentPlane.type =
       legacy.ctx.vsData.planes.plane0.encoding;
     VariableSizedImage.currentPlane.width =

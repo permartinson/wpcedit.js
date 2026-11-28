@@ -78,9 +78,6 @@ export class Font {
             width: vs.currentImageXSize,
             height: vs.currentImageYSize,
             planes,
-            mask: plane0.skipped.slice(),
-            xor: plane0.xorBits.slice(),
-            xorFlags: plane0.xorFlags.slice(),
             encoding: plane0.encoding,
             address: vs.address,
         });
