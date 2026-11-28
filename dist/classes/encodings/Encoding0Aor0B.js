@@ -11,7 +11,7 @@ function decode0Aor0B(src, direction) {
     const out = PlaneWriter.fullFrame(direction);
     const skipped = PlaneWriter.fullFrame(direction);
     const result = () => [out.data, skipped.data];
-    let continueLooping = true;
+    let endOfRom = false;
     const repeatBytes = [0, 0, 0, 0, 0, 0, 0, 0];
     for (let i = 0; i < 8; i++) {
         repeatBytes[i] = src.u8();
@@ -23,7 +23,8 @@ function decode0Aor0B(src, direction) {
     const bulkSkips = () => {
         let count = bits.readValue();
         if (src.atEnd) {
-            return;
+            endOfRom = true;
+            return true;
         }
         if (count) {
             do {
@@ -31,18 +32,14 @@ function decode0Aor0B(src, direction) {
                 skipped.write(0xff);
             } while (--count && !out.full);
         }
-        if (out.full) {
-            continueLooping = false;
-        }
+        return out.full;
     };
     let count = bits.readValue();
     if (src.atEnd) {
         return result();
     }
-    if (!count) {
-        bulkSkips();
-    }
-    while (continueLooping) {
+    let done = !count && bulkSkips();
+    while (!done) {
         count = bits.readValue();
         if (src.atEnd) {
             return result();
@@ -56,10 +53,10 @@ function decode0Aor0B(src, direction) {
                 skipped.write(0x00);
             } while (--count && !out.full);
         }
-        if (out.full) {
-            continueLooping = false;
-        }
-        bulkSkips();
+        done = out.full || bulkSkips();
+    }
+    if (endOfRom) {
+        return result();
     }
     if (bits.atByteStart) {
         src.pos--;

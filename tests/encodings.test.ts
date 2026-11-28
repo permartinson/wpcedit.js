@@ -29,3 +29,33 @@ describe("encoding 0x00 (raw)", () => {
     expect(Array.from(plane.data)).toEqual(pixels);
   });
 });
+
+// Packs a string of "0" and "1" into bytes, first bit in bit 7.
+function packBits(bits: string) {
+  const bytes = new Array(Math.ceil(bits.length / 8) + 1).fill(0);
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i] == "1") {
+      bytes[i >> 3] |= 0x80 >> (i & 7);
+    }
+  }
+  return bytes;
+}
+
+describe("encoding 0x0A/0x0B (bit stream with repeat bytes)", () => {
+  test("stops when the plane is full, without writing over the last byte", () => {
+    // Repeat bytes, selected by 1 to 5 one-bits followed by a zero-bit
+    const repeatBytes = [0xaa, 0xff, 0x00, 0x02, 0x05, 0, 0, 0];
+    const [aa, ff, zero, two, five] = ["10", "110", "1110", "11110", "111110"];
+    const stream =
+      zero + // first count 0: start with skips
+      ff + // skip 255 bytes
+      ff + aa.repeat(255) + // 255 data bytes 0xAA
+      zero + // no skips
+      two + aa + aa + // 2 data bytes 0xAA: the plane is now full (512 bytes)
+      five; // DMD.cpp stops before this skip count; it must not be used
+    const plane = decodeImage([0x0b, ...repeatBytes, ...packBits(stream)]);
+    expect(plane.data[254]).toBe(0x00);
+    expect(plane.data[255]).toBe(0xaa);
+    expect(plane.data[511]).toBe(0xaa);
+  });
+});

@@ -129,7 +129,7 @@ function decode0Aor0B(src: RomReader, direction: number) {
   const out = PlaneWriter.fullFrame(direction);
   const skipped = PlaneWriter.fullFrame(direction);
   const result = () => [out.data, skipped.data];
-  let continueLooping = true;
+  let endOfRom = false;
 
   const repeatBytes = [0, 0, 0, 0, 0, 0, 0, 0];
   for (let i = 0; i < 8; i++) {
@@ -140,10 +140,13 @@ function decode0Aor0B(src: RomReader, direction: number) {
   }
   const bits = new BitReader(src, repeatBytes);
 
+  // The "BulkSkips:" part of the loop in DMD.cpp. Returns true when the
+  // decoding stops: the plane is full or the end of the ROM is reached.
   const bulkSkips = () => {
     let count = bits.readValue();
     if (src.atEnd) {
-      return;
+      endOfRom = true;
+      return true;
     }
     if (count) {
       do {
@@ -151,19 +154,15 @@ function decode0Aor0B(src: RomReader, direction: number) {
         skipped.write(0xff);
       } while (--count && !out.full);
     }
-    if (out.full) {
-      continueLooping = false;
-    }
+    return out.full;
   };
 
   let count = bits.readValue();
   if (src.atEnd) {
     return result();
   }
-  if (!count) {
-    bulkSkips();
-  }
-  while (continueLooping) {
+  let done = !count && bulkSkips();
+  while (!done) {
     count = bits.readValue();
     if (src.atEnd) {
       return result();
@@ -177,13 +176,11 @@ function decode0Aor0B(src: RomReader, direction: number) {
         skipped.write(0x00);
       } while (--count && !out.full);
     }
-    if (out.full) {
-      continueLooping = false;
-    }
-
-    // NOTE: DMD.cpp stops here when the plane is full. This code reads
-    // one more skip count and may write over the last byte. Kept as is.
-    bulkSkips();
+    // Like DMD.cpp, stop as soon as the plane is full.
+    done = out.full || bulkSkips();
+  }
+  if (endOfRom) {
+    return result();
   }
   if (bits.atByteStart) {
     src.pos--;
