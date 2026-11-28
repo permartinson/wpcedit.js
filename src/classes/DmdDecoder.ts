@@ -156,12 +156,8 @@ export class DmdDecoder {
       //
       tableIndex = tableIndex - 1;
 
-      // NOTE: DMD.cpp checks the error code of GetLastImageIndex() here and
-      // sets the image index to the last image of the table. This checks the
-      // image index instead. Kept as is.
-      if (DataParser.getLastImageIndex(imageIndex, tableIndex).last != 0) {
-        return null;
-      }
+      // Go to the last image of the previous table, like DMD.cpp.
+      imageIndex = DataParser.getLastImageIndex(imageIndex, tableIndex).last;
       return { tableIndex, imageIndex };
     }
 

@@ -103,9 +103,7 @@ export class DmdDecoder {
         }
         if (tableIndex > VariableSizedImageData.minTableIndex) {
             tableIndex = tableIndex - 1;
-            if (DataParser.getLastImageIndex(imageIndex, tableIndex).last != 0) {
-                return null;
-            }
+            imageIndex = DataParser.getLastImageIndex(imageIndex, tableIndex).last;
             return { tableIndex, imageIndex };
         }
         return { tableIndex, imageIndex };
