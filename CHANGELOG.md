@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Full frame images with encoding 0x00 (raw, uncompressed) decoded to an empty image, because the buffer was created with length 0. They now hold their 512 bytes, like in the original WPC Edit. The facit changes for 109 full frame images in 9 of the 11 test ROMs, all with encoding 0x00.
+
 ## [0.5.2] - 2026-11-28
 
 ### Added
