@@ -231,7 +231,7 @@ export class DmdDecoder {
             }
         }
         for (let i = 0; i < VariableSizedImageData.currentImageYShift; i++) {
-            for (let j = 0; j < (imageWidth + 7) / 8; j++) {
+            for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
                 if (src.atEnd) {
                     return [PlaneStatuses.ImageOutOfRange, out.data];
                 }
@@ -255,7 +255,7 @@ export class DmdDecoder {
         }
         for (let i = 0; i <
             imageHeight - (WPC.DmdRows + VariableSizedImageData.currentImageYShift); i++) {
-            for (let j = 0; j < (imageWidth + 7) / 8; j++) {
+            for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
                 if (src.atEnd) {
                     return [PlaneStatuses.ImageOutOfRange, out.data];
                 }
@@ -334,13 +334,12 @@ export class DmdDecoder {
                     return planes;
                 }
                 tmpBuf[2] = pointer.page & 0xff;
-                const addr = DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(tmpBuf[0]);
+                const addr = DataParser.getROMAddressFrom3ByteWPCAddrPage(tmpBuf[0], tmpBuf[1], tmpBuf[2]);
                 if (addr === null) {
                     logStr(`decodeVariableSizedImageHeader(), Unexpected problem looking up ROM address of bi-color plane from 3-byte WPC Addr ${tmpBuf[0] & 0xff} ${tmpBuf[1] & 0xff} ${tmpBuf[2] & 0xff}`);
                     return planes;
                 }
-                const biColor = ROM.byteAtAddr(addr);
-                const result1 = this.decodeVariableSizedImageToBits(new RomReader(biColor), imageHeight, imageWidth);
+                const result1 = this.decodeVariableSizedImageToBits(new RomReader(addr), imageHeight, imageWidth);
                 planes.plane1.status = result1[0];
                 planes.plane1.data = result1[1];
                 const result0 = this.decodeVariableSizedImageToBits(src, imageHeight, imageWidth);

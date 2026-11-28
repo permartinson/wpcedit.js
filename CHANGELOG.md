@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Full frame images with encoding 0x00 (raw, uncompressed) decoded to an empty image, because the buffer was created with length 0. They now hold their 512 bytes, like in the original WPC Edit. The facit changes for 109 full frame images in 9 of the 11 test ROMs, all with encoding 0x00.
+- Bi-color sprites that point to their other plane (header byte 0xFE) decoded to an empty 0 x 0 image, because the first address byte was used as a ROM position. The 3-byte WPC address is now read like in the original WPC Edit, so both planes are decoded. The facit changes for 56 font and sprite tables in all 11 test ROMs; for example sprite 2 in table 34 of Attack from Mars is now 42 x 31 pixels.
+- Sprites taller than 32 rows skipped one byte too many per row when the width was not 1 more than a multiple of 8 (`(width + 7) / 8` was not rounded down). No change in the facit; none of the 11 test ROMs has such a sprite.
 
 ## [0.5.2] - 2026-11-28
 

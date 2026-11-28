@@ -554,6 +554,30 @@ export class DataParser {
     return DataParser.getROMAddressFromWPCPointer(pointer);
   }
 
+  /**
+   * Like getROMAddressFromAddrOf3ByteWPCAddrPage(), for a 3-byte WPC address
+   * that is not read straight from the ROM (like TmpBuf in DMD.cpp).
+   */
+  public static getROMAddressFrom3ByteWPCAddrPage(
+    addrHigh: number,
+    addrLow: number,
+    page: number
+  ) {
+    const pointer = DataParser.validateWPCPointer(
+      (((addrHigh & 0xff) << 8) | (addrLow & 0xff)) & 0xffff,
+      page & 0xff
+    );
+    if (pointer === null) {
+      logStr(
+        `Error from validateWPCPointer(), 3-byte WPC Addr ${toHex(
+          addrHigh & 0xff
+        )} ${toHex(addrLow & 0xff)} ${toHex(page & 0xff)}`
+      );
+      return null;
+    }
+    return DataParser.getROMAddressFromWPCPointer(pointer);
+  }
+
   /** Like getROMAddressFromAddrOf3ByteWPCAddrPage(), for a pointer that has already been read. */
   private static getROMAddressFromWPCPointer(pointer: WpcPointer) {
     logStr(

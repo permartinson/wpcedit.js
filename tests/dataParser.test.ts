@@ -51,3 +51,15 @@ describe("processHitType", () => {
     expect(processHitType(HitTypes.Addr, 0x38000)).toBeNull();
   });
 });
+
+describe("getROMAddressFrom3ByteWPCAddrPage", () => {
+  test("reads a non-banked address from its three bytes", () => {
+    loadRom([]);
+    expect(DataParser.getROMAddressFrom3ByteWPCAddrPage(0x81, 0x23, 0xff)).toBe(0x38123);
+  });
+
+  test("returns null for an address outside the WPC ROM areas", () => {
+    loadRom([]);
+    expect(DataParser.getROMAddressFrom3ByteWPCAddrPage(0x12, 0x34, 0xff)).toBeNull();
+  });
+});

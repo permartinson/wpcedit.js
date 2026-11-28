@@ -274,6 +274,14 @@ export class DataParser {
         }
         return DataParser.getROMAddressFromWPCPointer(pointer);
     }
+    static getROMAddressFrom3ByteWPCAddrPage(addrHigh, addrLow, page) {
+        const pointer = DataParser.validateWPCPointer((((addrHigh & 0xff) << 8) | (addrLow & 0xff)) & 0xffff, page & 0xff);
+        if (pointer === null) {
+            logStr(`Error from validateWPCPointer(), 3-byte WPC Addr ${toHex(addrHigh & 0xff)} ${toHex(addrLow & 0xff)} ${toHex(page & 0xff)}`);
+            return null;
+        }
+        return DataParser.getROMAddressFromWPCPointer(pointer);
+    }
     static getROMAddressFromWPCPointer(pointer) {
         logStr(`getROMAddressFromAddrOf3ByteWPCAddrPage() WPC TableAddress ${toHex(pointer.addr)},${toHex(pointer.page)}`);
         const romAddr = DataParser.getROMAddressFromWPCAddrAndPage(pointer.addr, pointer.page);

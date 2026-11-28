@@ -354,10 +354,8 @@ export class DmdDecoder {
       }
     }
     // Soak up source bytes to account for Y shift
-    // NOTE: (imageWidth + 7) / 8 is not rounded down here, unlike the integer
-    // division in DMD.cpp. Kept as is.
     for (let i = 0; i < VariableSizedImageData.currentImageYShift; i++) {
-      for (let j = 0; j < (imageWidth + 7) / 8; j++) {
+      for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
         if (src.atEnd) {
           return [PlaneStatuses.ImageOutOfRange, out.data];
         }
@@ -394,7 +392,7 @@ export class DmdDecoder {
       imageHeight - (WPC.DmdRows + VariableSizedImageData.currentImageYShift);
       i++
     ) {
-      for (let j = 0; j < (imageWidth + 7) / 8; j++) {
+      for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
         if (src.atEnd) {
           return [PlaneStatuses.ImageOutOfRange, out.data];
         }
@@ -522,10 +520,11 @@ export class DmdDecoder {
         }
         tmpBuf[2] = pointer.page & 0xff;
 
-        // NOTE: this passes the first address byte as a ROM position, and
-        // below uses a ROM byte as the position of the other plane. DMD.cpp
-        // reads the 3-byte address in tmpBuf instead. Kept as is.
-        const addr = DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(tmpBuf[0]);
+        const addr = DataParser.getROMAddressFrom3ByteWPCAddrPage(
+          tmpBuf[0],
+          tmpBuf[1],
+          tmpBuf[2]
+        );
         if (addr === null) {
           logStr(
             `decodeVariableSizedImageHeader(), Unexpected problem looking up ROM address of bi-color plane from 3-byte WPC Addr ${
@@ -535,11 +534,9 @@ export class DmdDecoder {
           return planes;
         }
 
-        const biColor = ROM.byteAtAddr(addr);
-
         //
         const result1 = this.decodeVariableSizedImageToBits(
-          new RomReader(biColor),
+          new RomReader(addr),
           imageHeight,
           imageWidth
         );
