@@ -44,23 +44,7 @@ export class FullFrameImage {
   }
 
   public get maxImageIndex() {
-    /*
-        WPC Edit has no way to find the last DMD image so I use this
-        approach to figure out a max index: counting the amount of
-        invalid frames. This may sometimes result in quite a lot of 
-        jibberish frames at the end, but at least all the valid ones
-        seems to be included.
-        */
-    let index = 200;
-    let invalidImages = 0;
-    while (invalidImages < 3 && index < 2000) {
-      const plane = this.getPlaneAt(index);
-      if (plane.type > 11 && plane.type != 255) {
-        invalidImages++;
-      }
-      index++;
-    }
-    return index;
+    return legacy.ctx.decoder.countFullFrameImages();
   }
 
   public set index(index: number) {

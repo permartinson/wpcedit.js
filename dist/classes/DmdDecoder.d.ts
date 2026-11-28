@@ -11,6 +11,7 @@ export declare class DmdDecoder {
     private incrementVariableSizedImageIndex;
     private decrementVariableSizedImageIndex;
     decodePreviousIndex(count: number, dataType: number): void;
+    countFullFrameImages(): number;
     decodeFullFrameGraphic(graphicIndex: number): void;
     decodeVariableSizedImageData(): void;
     decodeVariableSizedImageIndexToPlane(tableIndex: number, imageIndex: number): Defines.DmdPlanes;

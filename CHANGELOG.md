@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Bi-color sprites with both planes included (header byte 0xFF) got plane 0 from the same place as plane 1, so both planes were the same. Plane 0 is now read right after plane 1, like in the original WPC Edit, and the new API gives both planes in `planes`. The facit changes for 73 font and sprite tables in all 11 test ROMs.
+- The number of full frame images (`fullFrameImage.maxImageIndex`, `rom.fullFrames.count`) is now the index of the first entry in the graphics table that isn't a valid image. Before, the library counted from image 200 until it had seen 3 images with an unknown encoding, which stopped at the limit of 2000 for Cactus Canyon and Monster Bash and included garbage entries in all ROMs. In all 11 test ROMs every entry before the new end is valid, and the entries after it are other data or 0xFF padding. The facit loses the trailing garbage entries in all 11 ROMs (for example Cactus Canyon 2000 → 1453, Fish Tales 1482 → 806); no image before the end changes.
 
 ## [0.6.0] - 2026-11-28
 

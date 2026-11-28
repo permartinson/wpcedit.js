@@ -21,16 +21,7 @@ export class FullFrameImage {
         return 0;
     }
     get maxImageIndex() {
-        let index = 200;
-        let invalidImages = 0;
-        while (invalidImages < 3 && index < 2000) {
-            const plane = this.getPlaneAt(index);
-            if (plane.type > 11 && plane.type != 255) {
-                invalidImages++;
-            }
-            index++;
-        }
-        return index;
+        return legacy.ctx.decoder.countFullFrameImages();
     }
     set index(index) {
         legacy.ctx.ffData.currentImageIndex = Math.max(0, index);

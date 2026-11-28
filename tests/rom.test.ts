@@ -47,13 +47,16 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
       for (let i = 0; i < rom.fullFrames.count; i++) {
         const image = rom.fullFrames.get(i);
         const old = WPCEdit.fullFrameImage.getPlaneAt(i);
-        if (!image) continue;
+        // The graphics table ends at the first entry that isn't a valid image.
+        if (!image) throw new Error(`full frame ${i} is not valid`);
         expect(image.planes[0]).toEqual(old.image);
         expect(image.mask).toEqual(old.mask);
         expect(image.xor).toEqual(old.xor);
         expect(image.xorFlags).toEqual(old.flags);
         expect([image.encoding, image.address]).toEqual([old.type, old.address]);
       }
+
+      expect(rom.fullFrames.get(rom.fullFrames.count)).toBeNull();
 
       const map = WPCEdit.variableSizedImage.indexMap;
       expect(rom.fonts.map((font) => font.indices)).toEqual(map);

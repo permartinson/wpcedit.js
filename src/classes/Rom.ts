@@ -10,23 +10,12 @@ export class FullFrames {
   constructor(private readonly ctx: RomContext) {}
 
   /**
-   * How many full frame images to look at. WPC Edit has no way to find the
-   * last image, so this counts from index 200 until 3 invalid images have
-   * been found (at most 2000). Some of the last images may be garbage.
+   * The number of full frame images. The graphics table has no length in the
+   * ROM, so it ends at the first entry that isn't a valid image.
    */
   public get count(): number {
     if (this._count < 0) {
-      let index = 200;
-      let invalid = 0;
-      while (invalid < 3 && index < 2000) {
-        this.ctx.decoder.decodeFullFrameGraphic(index);
-        const type = this.ctx.ffData.planes.plane0.encoding;
-        if (type > 11 && type != 255) {
-          invalid++;
-        }
-        index++;
-      }
-      this._count = index;
+      this._count = this.ctx.decoder.countFullFrameImages();
     }
     return this._count;
   }

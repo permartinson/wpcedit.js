@@ -230,6 +230,20 @@ export class DmdDecoder {
     }
   }
 
+  /**
+   * The number of full frame images: the index of the first entry in the
+   * graphics table that isn't a valid image. In all tested ROMs every entry
+   * before it is valid, and the entries after it are other data or 0xFF
+   * padding (erased EPROM), not images.
+   */
+  public countFullFrameImages(): number {
+    let index = 0;
+    while (this.decodeImageToPlane(index).status == PlaneStatuses.Valid) {
+      index++;
+    }
+    return index;
+  }
+
   public decodeFullFrameGraphic(graphicIndex: number) {
     this.ffData.planes.plane0 = this.decodeImageToPlane(graphicIndex);
     this.ffData.planes.plane1 = this.decodeImageToPlane(

@@ -9,17 +9,7 @@ export class FullFrames {
     }
     get count() {
         if (this._count < 0) {
-            let index = 200;
-            let invalid = 0;
-            while (invalid < 3 && index < 2000) {
-                this.ctx.decoder.decodeFullFrameGraphic(index);
-                const type = this.ctx.ffData.planes.plane0.encoding;
-                if (type > 11 && type != 255) {
-                    invalid++;
-                }
-                index++;
-            }
-            this._count = index;
+            this._count = this.ctx.decoder.countFullFrameImages();
         }
         return this._count;
     }

@@ -157,6 +157,13 @@ export class DmdDecoder {
                 break;
         }
     }
+    countFullFrameImages() {
+        let index = 0;
+        while (this.decodeImageToPlane(index).status == PlaneStatuses.Valid) {
+            index++;
+        }
+        return index;
+    }
     decodeFullFrameGraphic(graphicIndex) {
         this.ffData.planes.plane0 = this.decodeImageToPlane(graphicIndex);
         this.ffData.planes.plane1 = this.decodeImageToPlane(graphicIndex + 1);
