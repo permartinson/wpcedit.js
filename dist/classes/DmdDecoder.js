@@ -313,10 +313,10 @@ export class DmdDecoder {
         }
         switch (headerByte) {
             case ImageCodes.BicolorDirect: {
-                const result1 = this.decodeVariableSizedImageToBits(new RomReader(this.rom, src.pos), imageHeight, imageWidth);
+                const result1 = this.decodeVariableSizedImageToBits(src, imageHeight, imageWidth);
                 planes.plane1.status = result1[0];
                 planes.plane1.data = result1[1];
-                const result0 = this.decodeVariableSizedImageToBits(new RomReader(this.rom, src.pos), imageHeight, imageWidth);
+                const result0 = this.decodeVariableSizedImageToBits(src, imageHeight, imageWidth);
                 planes.plane0.status = result0[0];
                 planes.plane0.data = result0[1];
                 break;

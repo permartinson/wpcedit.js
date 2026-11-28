@@ -26,3 +26,17 @@ describe.skipIf(!existsSync(romFile))("bi-color sprites (0xFE)", () => {
     expect(planes.plane1.data.some((byte) => byte != 0)).toBe(true);
   });
 });
+
+describe.skipIf(!existsSync(romFile))("bi-color sprites (0xFF)", () => {
+  test("read plane 0 right after plane 1, like DMD.cpp", () => {
+    const rom = WPCEdit.load(new Uint8Array(readFileSync(romFile)));
+    const bytes = rom.toBytes();
+    const sprite = rom.fonts[34].glyph(1)!;
+    expect(bytes[sprite.address]).toBe(0xff);
+    expect([sprite.width, sprite.height]).toEqual([42, 31]);
+    const size = sprite.bytesPerRow * sprite.height;
+    const start = sprite.address + 5; // after the header
+    expect(sprite.planes[1]).toEqual(bytes.slice(start, start + size));
+    expect(sprite.planes[0]).toEqual(bytes.slice(start + size, start + 2 * size));
+  });
+});

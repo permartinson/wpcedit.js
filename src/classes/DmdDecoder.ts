@@ -492,17 +492,16 @@ export class DmdDecoder {
     //
     switch (headerByte) {
       case ImageCodes.BicolorDirect: {
-        // NOTE: both planes are read from the same position here. In DMD.cpp
-        // plane 0 is read after plane 1. Kept as is.
+        // Plane 1 comes first, and plane 0 right after it, like in DMD.cpp.
         const result1 = this.decodeVariableSizedImageToBits(
-          new RomReader(this.rom, src.pos),
+          src,
           imageHeight,
           imageWidth
         );
         planes.plane1.status = result1[0];
         planes.plane1.data = result1[1];
         const result0 = this.decodeVariableSizedImageToBits(
-          new RomReader(this.rom, src.pos),
+          src,
           imageHeight,
           imageWidth
         );
