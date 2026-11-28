@@ -2,7 +2,7 @@ import { WPC } from "../../resources/Constants.js";
 import { RomReader } from "../RomReader.js";
 
 //  Raw 32 bytes by 16 byes copy, no encodings.
-export function decode00(src: RomReader) {
+export function decode00(src: RomReader): Uint8Array {
   const dest = new Uint8Array(WPC.DmdPageBytes);
   for (let i = 0; i < WPC.DmdPageBytes; i++) {
     dest[i] = src.u8();

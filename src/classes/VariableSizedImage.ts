@@ -94,8 +94,8 @@ export class VariableSizedImage {
     vsPlane: Plane,
     xOffset: number,
     yOffset: number,
-    fullFrameImage = new Uint8Array(WPC.DmdPageBytes)
-  ) {
+    fullFrameImage: Uint8Array = new Uint8Array(WPC.DmdPageBytes)
+  ): Uint8Array {
     const vsByteWidth = Math.ceil(vsPlane.width / 8); // The size of the VS image, rounded up to full bytes
     // The bits will be moved this amount within the destination bytes (0-7, also when xOffset is negative):
     const bitOffset = ((xOffset % 8) + 8) % 8;

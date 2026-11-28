@@ -3,7 +3,7 @@ import { RomReader } from "../RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 
 //  Simple Repeats, Columns
-export function decode01(src: RomReader) {
+export function decode01(src: RomReader): Uint8Array {
   // IMAGE TYPE 0x04 or 0x01                ; EDF1h   Byte1 = Byte AFTER the 0x04
   //
   // Simple Repeats, Columns
@@ -25,7 +25,7 @@ export function decode01(src: RomReader) {
   return decode01or02(src, WriteTypes.Columns);
 }
 
-export function decode02(src: RomReader) {
+export function decode02(src: RomReader): Uint8Array {
   // IMAGE TYPE 0x05 or 0x02                ; EE70h
   //
   // Simple Repeats, Rows

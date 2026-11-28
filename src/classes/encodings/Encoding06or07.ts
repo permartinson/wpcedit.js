@@ -2,7 +2,7 @@ import { WriteTypes } from "../../resources/Constants.js";
 import { RomReader } from "../RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 
-export function decode06(src: RomReader) {
+export function decode06(src: RomReader): Uint8Array[] {
   // IMAGE TYPE 0x09 or 0x06                ; ECE6h
   //
   // XOR-Repeat, Columns
@@ -19,7 +19,7 @@ export function decode06(src: RomReader) {
   return decode06or07(src, WriteTypes.Columns);
 }
 
-export function decode07(src: RomReader) {
+export function decode07(src: RomReader): Uint8Array[] {
   // IMAGE TYPE 0x0A or 0x07                ; ED80h
   //
   // XOR-Repeat, Rows

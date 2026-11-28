@@ -3,7 +3,7 @@ import { RomReader } from "../RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 import { BitReader } from "../BitReader.js";
 
-export function decode04(src: RomReader) {
+export function decode04(src: RomReader): Uint8Array {
   //  IMAGE TYPE 0x07 or 0x04      ; Byte1 = byte AFTER bitmap type
   //
   // Complex Repeats, 9-byte header, Columns
@@ -89,7 +89,7 @@ export function decode04(src: RomReader) {
   return decode04or05(src, WriteTypes.Columns);
 }
 
-export function decode05(src: RomReader) {
+export function decode05(src: RomReader): Uint8Array {
   // Complex Repeats, 9-byte header, Rows
   //
   // Format:

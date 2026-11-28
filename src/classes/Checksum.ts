@@ -47,7 +47,7 @@ export class Checksum {
     );
   }
 
-  public static disable() {
+  public static disable(): { data: Uint8Array; status: number } {
     const romDelta = this._getRomDelta();
     const romData = ROM.data;
     let status = 0;
@@ -59,7 +59,7 @@ export class Checksum {
     return { data: romData, status: status };
   }
 
-  public static update(version: number, force = false) {
+  public static update(version: number, force = false): { data: Uint8Array; status: number } {
     // The version number is the low byte of the checksum, but in hex.
     // Hence, some translation back and force from decimal is needed:
     version &= version;

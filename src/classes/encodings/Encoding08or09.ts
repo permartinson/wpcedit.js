@@ -2,7 +2,7 @@ import { WriteTypes } from "../../resources/Constants.js";
 import { RomReader } from "../RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 
-export function decode08(src: RomReader) {
+export function decode08(src: RomReader): Uint8Array[] {
   // IMAGE TYPE 0x0B or 0x08                ; EC91h
   //
   // Bulk Skips and Bulk Repeats, Columns
@@ -51,7 +51,7 @@ export function decode08(src: RomReader) {
   return decode08or09(src, WriteTypes.Columns);
 }
 
-export function decode09(src: RomReader) {
+export function decode09(src: RomReader): Uint8Array[] {
   // IMAGE TYPE 0x0C or 0x09                ; EBFEh
   //
   // Bulk Skips and Bulk Repeats, Rows

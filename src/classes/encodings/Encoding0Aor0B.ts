@@ -3,7 +3,7 @@ import { RomReader } from "../RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 import { BitReader } from "../BitReader.js";
 
-export function decode0A(src: RomReader) {
+export function decode0A(src: RomReader): Uint8Array[] {
   // IMAGE TYPE 0x0D or 0x0A                ; EBFEh
   //
   // Write Data Bytes or Multiple Skips, Columns
@@ -64,7 +64,7 @@ export function decode0A(src: RomReader) {
   return decode0Aor0B(src, WriteTypes.Columns);
 }
 
-export function decode0B(src: RomReader) {
+export function decode0B(src: RomReader): Uint8Array[] {
   // IMAGE TYPE 0x0E or 0x0B                ; EBC6h
   //
   // Write Data Bytes or Multiple Skips, Rows

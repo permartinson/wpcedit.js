@@ -83,7 +83,7 @@ export class FullFrameImage {
     return FullFrameImage.currentPlane;
   }
 
-  public mergeImages(img1: Uint8Array, img2: Uint8Array, mask: Uint8Array) {
+  public mergeImages(img1: Uint8Array, img2: Uint8Array, mask: Uint8Array): Uint8Array {
     // make sure the data stays within bounds if the planes would have different sizes (though they SHOULD always be the same):
     const imageSize = Math.min(img1.length, img2.length, mask.length);
 
@@ -99,7 +99,7 @@ export class FullFrameImage {
     return mergedImage;
   }
 
-  public mergePlanes(img1: Uint8Array, plane2: Plane) {
+  public mergePlanes(img1: Uint8Array, plane2: Plane): Uint8Array {
     const img2 = plane2.image;
     const mask = plane2.mask;
     const xor = plane2.xor;
