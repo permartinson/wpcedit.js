@@ -18,10 +18,9 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "warn",
       "@typescript-eslint/no-namespace": "warn",
 
-      // Naming standard for the project. Set to "warn" while the old names
-      // from the C++ port are being renamed; switch to "error" when done.
+      // Naming standard for the project.
       "@typescript-eslint/naming-convention": [
-        "warn",
+        "error",
         { selector: "default", format: ["camelCase"], leadingUnderscore: "allow" },
         { selector: "import", format: ["camelCase", "PascalCase"] },
         { selector: "variable", modifiers: ["const", "global"], format: ["camelCase", "UPPER_CASE"] },

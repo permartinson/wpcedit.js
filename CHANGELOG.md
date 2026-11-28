@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - TypeScript 5.9 instead of 4.9 as the dev dependency for building. `moduleResolution` is now `bundler`, because `node` is removed in TypeScript 7. The public methods get explicit `Uint8Array` return types, so the type declarations stay readable for TypeScript versions before 5.7. The JavaScript and type declarations in `dist/` are byte-for-byte the same as before. The code also builds with TypeScript 7.0 without errors.
 - The internal state (the ROM data in `RomData`, `FullFrameImageData`, `VariableSizedImageData`) and `DataParser` and `DmdDecoder` are now instances instead of static classes, collected in a `RomContext` per ROM, like the members of the `DMD` class in the original WPC Edit. This makes it possible to have more than one ROM open in the coming 1.0 API. The old static API (`WPCEdit.setRom`, `fullFrameImage`, `variableSizedImage`, `checksum`) works as before on one shared context. Output unchanged.
+- The lint rule for names (`@typescript-eslint/naming-convention`) is now an error instead of a warning. All code already follows it.
 
 ### Fixed
 - Bi-color sprites with both planes included (header byte 0xFF) got plane 0 from the same place as plane 1, so both planes were the same. Plane 0 is now read right after plane 1, like in the original WPC Edit, and the new API gives both planes in `planes`. The facit changes for 73 font and sprite tables in all 11 test ROMs.
