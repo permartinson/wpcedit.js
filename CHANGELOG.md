@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING CHANGE:** the old static API: `WPCEdit.init()`, `WPCEdit.setRom()`, `WPCEdit.fullFrameImage`, `WPCEdit.variableSizedImage` and `WPCEdit.checksum`, with their navigation (`next()`, `prev()`, `index`, `table`) and the `Plane` type. Use `WPCEdit.load()` and the `Rom` it returns instead. `WPCEdit.verbose` stays.
 
 ### Changed
+- `dist/` is no longer in git. `npm run build` empties `dist/` and builds it from scratch (with `tsc`, without the `.tsbuildinfo` cache), and `npm pack` / `npm publish` run the build first (`prepack`). The built files are the same as before.
 - The facit test decodes through the new API (`WPCEdit.load()`) instead of the old static API. The facit is unchanged for all 11 test ROMs.
 
 ## [0.7.0] - 2026-11-28

@@ -1,6 +1,7 @@
 node_modules/
 roms/
-dist/src/
+# Built by npm run build (and before npm pack / npm publish)
+dist/
 *.tsbuildinfo
 
 # Test coverage report (npm run test:coverage)
