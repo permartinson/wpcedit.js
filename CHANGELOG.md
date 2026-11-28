@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+
 ### Removed
 - **BREAKING CHANGE:** the old static API: `WPCEdit.init()`, `WPCEdit.setRom()`, `WPCEdit.fullFrameImage`, `WPCEdit.variableSizedImage` and `WPCEdit.checksum`, with their navigation (`next()`, `prev()`, `index`, `table`) and the `Plane` type. Use `WPCEdit.load()` and the `Rom` it returns instead. `WPCEdit.verbose` stays.
 
@@ -102,7 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/permartinson/wpcedit.js/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/permartinson/wpcedit.js/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/permartinson/wpcedit.js/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/permartinson/wpcedit.js/compare/v0.5.1...v0.5.2
