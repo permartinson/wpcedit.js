@@ -3,8 +3,9 @@
  * non-banked WPC addresses 0x8000-0xFFFF are at ROM positions 0x38000-0x3FFFF.
  */
 import { describe, expect, test } from "vitest";
-import { ROM } from "../src/stores/ROM.js";
-import { DataParser } from "../src/classes/DataParser.js";
+import { RomContext } from "../src/classes/RomContext.js";
+
+const ctx = new RomContext();
 import { HitTypes } from "../src/resources/Constants.js";
 
 function loadRom(pointers: [number, number[]][]) {
@@ -12,13 +13,13 @@ function loadRom(pointers: [number, number[]][]) {
   for (const [pos, bytes] of pointers) {
     data.set(bytes, pos);
   }
-  ROM.setRom(data);
+  ctx.rom.setRom(data);
 }
 
 // processHitType() is private; this gives the tests access to it.
 const processHitType = (hitType: number, hitTablePtr: number) =>
   (
-    DataParser as unknown as {
+    ctx.parser as unknown as {
       processHitType(t: number, p: number, pp: number, ptr: number): number | null;
     }
   ).processHitType(hitType, hitTablePtr, hitTablePtr + 2, hitTablePtr);
@@ -55,11 +56,11 @@ describe("processHitType", () => {
 describe("getROMAddressFrom3ByteWPCAddrPage", () => {
   test("reads a non-banked address from its three bytes", () => {
     loadRom([]);
-    expect(DataParser.getROMAddressFrom3ByteWPCAddrPage(0x81, 0x23, 0xff)).toBe(0x38123);
+    expect(ctx.parser.getROMAddressFrom3ByteWPCAddrPage(0x81, 0x23, 0xff)).toBe(0x38123);
   });
 
   test("returns null for an address outside the WPC ROM areas", () => {
     loadRom([]);
-    expect(DataParser.getROMAddressFrom3ByteWPCAddrPage(0x12, 0x34, 0xff)).toBeNull();
+    expect(ctx.parser.getROMAddressFrom3ByteWPCAddrPage(0x12, 0x34, 0xff)).toBeNull();
   });
 });

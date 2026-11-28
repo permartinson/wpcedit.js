@@ -1,6 +1,8 @@
 import { WPC } from "../resources/Constants.js";
 export class FullFrameImageData {
     constructor() {
+        this.tableAddress = 0;
+        this.currentImageIndex = 0;
         const plane = new Uint8Array(WPC.DmdPageBytes);
         const dmdPlane = {
             status: 0,
@@ -13,18 +15,9 @@ export class FullFrameImageData {
             address: 0,
             tableAddress: 0,
         };
-        FullFrameImageData.planes = {
+        this.planes = {
             plane0: dmdPlane,
             plane1: dmdPlane,
         };
     }
-    static init() {
-        if (FullFrameImageData.instance) {
-            return this.instance;
-        }
-        this.instance = new FullFrameImageData();
-        return this.instance;
-    }
 }
-FullFrameImageData.tableAddress = 0;
-FullFrameImageData.currentImageIndex = 0;

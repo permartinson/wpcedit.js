@@ -1,13 +1,13 @@
-import { ROM } from "../stores/ROM.js";
 export class RomReader {
-    constructor(pos) {
+    constructor(rom, pos) {
+        this.rom = rom;
         this.pos = pos;
     }
     peek(offset = 0) {
-        return ROM.byteAtAddr(this.pos + offset);
+        return this.rom.byteAtAddr(this.pos + offset);
     }
     u8() {
-        const value = ROM.byteAtAddr(this.pos);
+        const value = this.rom.byteAtAddr(this.pos);
         this.pos++;
         return value;
     }
@@ -15,6 +15,6 @@ export class RomReader {
         this.pos += count;
     }
     get atEnd() {
-        return this.pos >= ROM.endPtr;
+        return this.pos >= this.rom.endPtr;
     }
 }

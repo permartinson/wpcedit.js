@@ -1,4 +1,4 @@
-import { ROM } from "../stores/ROM.js";
+import type { RomData } from "../stores/ROM.js";
 
 /**
  * Reads bytes from the ROM and remembers its position.
@@ -12,16 +12,19 @@ import { ROM } from "../stores/ROM.js";
  *   TS: ch = src.u8();
  */
 export class RomReader {
-  constructor(public pos: number) {}
+  constructor(
+    private readonly rom: RomData,
+    public pos: number
+  ) {}
 
   /** Returns the byte at the current position (plus `offset`) without moving. */
   public peek(offset = 0): number {
-    return ROM.byteAtAddr(this.pos + offset);
+    return this.rom.byteAtAddr(this.pos + offset);
   }
 
   /** Returns the byte at the current position and moves one byte forward. */
   public u8(): number {
-    const value = ROM.byteAtAddr(this.pos);
+    const value = this.rom.byteAtAddr(this.pos);
     this.pos++;
     return value;
   }
@@ -33,6 +36,6 @@ export class RomReader {
 
   /** True when the position has reached the end of the ROM (`CommonData.EndPtr` in DMD.cpp). */
   public get atEnd(): boolean {
-    return this.pos >= ROM.endPtr;
+    return this.pos >= this.rom.endPtr;
   }
 }

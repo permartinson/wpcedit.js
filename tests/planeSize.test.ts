@@ -4,9 +4,7 @@
  * This test uses a made-up ROM with one graphics table entry.
  */
 import { describe, expect, test } from "vitest";
-import { ROM } from "../src/stores/ROM.js";
-import { DmdDecoder } from "../src/classes/DmdDecoder.js";
-import { FullFrameImageData } from "../src/stores/FullFrameImageData.js";
+import { RomContext } from "../src/classes/RomContext.js";
 
 const tableAddress = 0x100;
 const imageAddress = 0x38010; // WPC address 0x8010 in non-banked ROM (256 KB ROM)
@@ -15,11 +13,11 @@ function decodeImage(image: number[]) {
   const data = new Uint8Array(0x40000);
   data.set([0x80, 0x10, 0xff], tableAddress); // graphics table entry 0 -> 0x8010
   data.set(image, imageAddress);
-  ROM.setRom(data);
-  FullFrameImageData.init();
-  FullFrameImageData.tableAddress = tableAddress;
-  DmdDecoder.decodeFullFrameGraphic(0);
-  return FullFrameImageData.planes.plane0;
+  const ctx = new RomContext();
+  ctx.rom.setRom(data);
+  ctx.ffData.tableAddress = tableAddress;
+  ctx.decoder.decodeFullFrameGraphic(0);
+  return ctx.ffData.planes.plane0;
 }
 
 describe("size", () => {

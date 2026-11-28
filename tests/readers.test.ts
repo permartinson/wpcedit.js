@@ -4,7 +4,9 @@
  * without any real ROM files.
  */
 import { describe, expect, test } from "vitest";
-import { ROM } from "../src/stores/ROM.js";
+import { RomData } from "../src/stores/ROM.js";
+
+const rom = new RomData();
 import { RomReader } from "../src/classes/RomReader.js";
 import { BitReader } from "../src/classes/BitReader.js";
 import { PlaneWriter } from "../src/classes/PlaneWriter.js";
@@ -13,13 +15,13 @@ import { WriteTypes } from "../src/resources/Constants.js";
 function loadRom(bytes: number[]) {
   const data = new Uint8Array(0x40000);
   data.set(bytes);
-  ROM.setRom(data);
+  rom.setRom(data);
 }
 
 describe("RomReader", () => {
   test("reads bytes and moves forward", () => {
     loadRom([0x11, 0x22, 0x33]);
-    const src = new RomReader(0);
+    const src = new RomReader(rom, 0);
     expect(src.peek()).toBe(0x11);
     expect(src.u8()).toBe(0x11);
     expect(src.u8()).toBe(0x22);
@@ -30,7 +32,7 @@ describe("RomReader", () => {
 
   test("knows when it reaches the end of the ROM", () => {
     loadRom([]);
-    const src = new RomReader(ROM.endPtr - 1);
+    const src = new RomReader(rom, rom.endPtr - 1);
     expect(src.atEnd).toBe(false);
     src.u8();
     expect(src.atEnd).toBe(true);
@@ -38,7 +40,7 @@ describe("RomReader", () => {
 
   test("shares its position with every function that gets it", () => {
     loadRom([1, 2, 3, 4]);
-    const src = new RomReader(0);
+    const src = new RomReader(rom, 0);
     const readTwo = (reader: RomReader) => reader.u8() + reader.u8();
     expect(readTwo(src)).toBe(3);
     expect(src.u8()).toBe(3);
@@ -49,7 +51,7 @@ describe("BitReader", () => {
   test("reads a plain 8-bit value after a 0 bit", () => {
     // 0 1010101 1 ... -> value 0b10101011
     loadRom([0b01010101, 0b11000000]);
-    const src = new RomReader(0);
+    const src = new RomReader(rom, 0);
     const bits = new BitReader(src, [0, 0, 0, 0, 0, 0, 0, 0]);
     expect(bits.readValue()).toBe(0b10101011);
     expect(src.pos).toBe(1);
@@ -59,7 +61,7 @@ describe("BitReader", () => {
   test("uses the repeat bytes after an extension bit", () => {
     // 1 0 -> repeat byte 0; 1 1 1 0 -> repeat byte 2; 1 1111111 -> repeat byte 7
     loadRom([0b10111011, 0b11111100]);
-    const src = new RomReader(0);
+    const src = new RomReader(rom, 0);
     const bits = new BitReader(src, [10, 11, 12, 13, 14, 15, 16, 17]);
     expect(bits.readValue()).toBe(10);
     expect(bits.readValue()).toBe(12);
@@ -68,7 +70,7 @@ describe("BitReader", () => {
 
   test("moves the RomReader one byte forward per 8 bits", () => {
     loadRom([0xff, 0x00]);
-    const src = new RomReader(0);
+    const src = new RomReader(rom, 0);
     const bits = new BitReader(src, []);
     for (let i = 0; i < 8; i++) {
       expect(bits.readBit()).not.toBe(0);

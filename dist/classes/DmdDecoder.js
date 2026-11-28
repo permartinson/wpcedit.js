@@ -1,9 +1,5 @@
 import { WriteTypes, ImageCodes, DataTypes, PlaneStatuses, WPC, } from "../resources/Constants.js";
-import { DataParser } from "./DataParser.js";
 import { toHex, logStr } from "../resources/Helpers.js";
-import { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
-import { FullFrameImageData } from "../stores/FullFrameImageData.js";
-import { ROM } from "../stores/ROM.js";
 import { RomReader } from "./RomReader.js";
 import { PlaneWriter } from "./PlaneWriter.js";
 import { decode00 } from "./encodings/Encoding00.js";
@@ -14,42 +10,51 @@ import { decode06, decode07 } from "./encodings/Encoding06or07.js";
 import { decode08, decode09 } from "./encodings/Encoding08or09.js";
 import { decode0A, decode0B } from "./encodings/Encoding0Aor0B.js";
 export class DmdDecoder {
-    static decodeNextIndex(count, dataType) {
+    constructor(ctx) {
+        this.ctx = ctx;
+        this.rom = ctx.rom;
+        this.vsData = ctx.vsData;
+        this.ffData = ctx.ffData;
+    }
+    get parser() {
+        return this.ctx.parser;
+    }
+    decodeNextIndex(count, dataType) {
         var _a, _b;
         switch (dataType) {
             case DataTypes.Graphics:
                 while (count--) {
                     {
-                        FullFrameImageData.currentImageIndex++;
+                        this.ffData.currentImageIndex++;
                     }
                 }
                 break;
             case DataTypes.FontData:
             case DataTypes.AniData:
-                if (VariableSizedImageData.planes.plane0.status ==
+                if (this.vsData.planes.plane0.status ==
                     PlaneStatuses.Valid) {
-                    if (VariableSizedImageData.currentImageXShift + WPC.DmdCols <
-                        VariableSizedImageData.currentImageXSize) {
-                        VariableSizedImageData.currentImageXShift +=
+                    if (this.vsData.currentImageXShift + WPC.DmdCols <
+                        this.vsData.currentImageXSize) {
+                        this.vsData.currentImageXShift +=
                             WPC.ImageShiftXPixelCount * count;
                         break;
                     }
-                    if (VariableSizedImageData.currentImageYShift + WPC.DmdRows <
-                        VariableSizedImageData.currentImageYSize) {
-                        VariableSizedImageData.currentImageYShift +=
+                    if (this.vsData.currentImageYShift + WPC.DmdRows <
+                        this.vsData.currentImageYSize) {
+                        this.vsData.currentImageYShift +=
                             WPC.ImageShiftYPixelCount * count;
                         break;
                     }
                 }
-                VariableSizedImageData.currentImageXShift = -1;
-                VariableSizedImageData.currentImageYShift = -1;
+                this.vsData.currentImageXShift = -1;
+                this.vsData.currentImageYShift = -1;
                 while (count--) {
-                    const next = DmdDecoder.incrementVariableSizedImageIndex({
-                        tableIndex: VariableSizedImageData.currentTableIndex,
-                        imageIndex: VariableSizedImageData.currentImageIndex,
+                    const next = this.incrementVariableSizedImageIndex({
+                        tableIndex: this.vsData.currentTableIndex,
+                        imageIndex: this.vsData.currentImageIndex,
                     });
-                    VariableSizedImageData.currentTableIndex = (_a = next === null || next === void 0 ? void 0 : next.tableIndex) !== null && _a !== void 0 ? _a : -1;
-                    VariableSizedImageData.currentImageIndex = (_b = next === null || next === void 0 ? void 0 : next.imageIndex) !== null && _b !== void 0 ? _b : -1;
+                    this.vsData.currentTableIndex = (_a = next === null || next === void 0 ? void 0 : next.tableIndex) !== null && _a !== void 0 ? _a : -1;
+                    this.vsData.currentImageIndex = (_b = next === null || next === void 0 ? void 0 : next.imageIndex) !== null && _b !== void 0 ? _b : -1;
                     if (next === null) {
                         logStr(`Unexpected error advancing image indexes`);
                     }
@@ -59,25 +64,25 @@ export class DmdDecoder {
                 break;
         }
     }
-    static incrementVariableSizedImageIndex(position) {
+    incrementVariableSizedImageIndex(position) {
         let { tableIndex, imageIndex } = position;
         if (tableIndex == null || imageIndex == null) {
             return null;
         }
-        const lastImageIndex = DataParser.getLastImageIndex(imageIndex, tableIndex).last;
+        const lastImageIndex = this.parser.getLastImageIndex(imageIndex, tableIndex).last;
         if (lastImageIndex == -1) {
             return null;
         }
         if ((imageIndex & 0xff) < (lastImageIndex & 0xff)) {
-            imageIndex = DataParser.getNextImageIndex(imageIndex, tableIndex);
+            imageIndex = this.parser.getNextImageIndex(imageIndex, tableIndex);
             if (imageIndex == -1) {
                 return null;
             }
             return { tableIndex, imageIndex };
         }
-        if (tableIndex < VariableSizedImageData.maxTableIndex) {
+        if (tableIndex < this.vsData.maxTableIndex) {
             tableIndex++;
-            imageIndex = DataParser.getFirstImageIndex(tableIndex);
+            imageIndex = this.parser.getFirstImageIndex(tableIndex);
             if (imageIndex == -1) {
                 return null;
             }
@@ -85,114 +90,114 @@ export class DmdDecoder {
         }
         return { tableIndex: 0, imageIndex: 0 };
     }
-    static decrementVariableSizedImageIndex(position) {
+    decrementVariableSizedImageIndex(position) {
         let { tableIndex, imageIndex } = position;
         if (tableIndex == null || imageIndex == null) {
             return null;
         }
-        const firstImageIndex = DataParser.getFirstImageIndex(tableIndex);
+        const firstImageIndex = this.parser.getFirstImageIndex(tableIndex);
         if (firstImageIndex == -1) {
             return null;
         }
         if ((imageIndex & 0xff) > (firstImageIndex & 0xff)) {
-            imageIndex = DataParser.getPrevImageIndex(imageIndex, tableIndex);
+            imageIndex = this.parser.getPrevImageIndex(imageIndex, tableIndex);
             if (imageIndex == -1) {
                 return null;
             }
             return { tableIndex, imageIndex };
         }
-        if (tableIndex > VariableSizedImageData.minTableIndex) {
+        if (tableIndex > this.vsData.minTableIndex) {
             tableIndex = tableIndex - 1;
-            imageIndex = DataParser.getLastImageIndex(imageIndex, tableIndex).last;
+            imageIndex = this.parser.getLastImageIndex(imageIndex, tableIndex).last;
             return { tableIndex, imageIndex };
         }
         return { tableIndex, imageIndex };
     }
-    static decodePreviousIndex(count, dataType) {
+    decodePreviousIndex(count, dataType) {
         var _a, _b;
         switch (dataType) {
             case DataTypes.Graphics:
-                while (count-- && FullFrameImageData.currentImageIndex) {
-                    FullFrameImageData.currentImageIndex--;
+                while (count-- && this.ffData.currentImageIndex) {
+                    this.ffData.currentImageIndex--;
                 }
                 break;
             case DataTypes.FontData:
             case DataTypes.AniData:
-                if (VariableSizedImageData.planes.plane0.status ==
+                if (this.vsData.planes.plane0.status ==
                     PlaneStatuses.Valid) {
-                    if (VariableSizedImageData.currentImageYShift > 0) {
-                        VariableSizedImageData.currentImageYShift -=
+                    if (this.vsData.currentImageYShift > 0) {
+                        this.vsData.currentImageYShift -=
                             WPC.ImageShiftYPixelCount * count;
-                        if (VariableSizedImageData.currentImageYShift < 0) {
-                            VariableSizedImageData.currentImageYShift = 0;
+                        if (this.vsData.currentImageYShift < 0) {
+                            this.vsData.currentImageYShift = 0;
                         }
                         break;
                     }
-                    if (VariableSizedImageData.currentImageXShift > 0) {
-                        VariableSizedImageData.currentImageXShift -=
+                    if (this.vsData.currentImageXShift > 0) {
+                        this.vsData.currentImageXShift -=
                             WPC.ImageShiftXPixelCount * count;
-                        if (VariableSizedImageData.currentImageXShift < 0) {
-                            VariableSizedImageData.currentImageXShift = 0;
+                        if (this.vsData.currentImageXShift < 0) {
+                            this.vsData.currentImageXShift = 0;
                         }
                         break;
                     }
                 }
-                VariableSizedImageData.currentImageXShift = -1;
-                VariableSizedImageData.currentImageYShift = -1;
+                this.vsData.currentImageXShift = -1;
+                this.vsData.currentImageYShift = -1;
                 while (count--) {
-                    const prev = DmdDecoder.decrementVariableSizedImageIndex({
-                        tableIndex: VariableSizedImageData.currentTableIndex,
-                        imageIndex: VariableSizedImageData.currentImageIndex,
+                    const prev = this.decrementVariableSizedImageIndex({
+                        tableIndex: this.vsData.currentTableIndex,
+                        imageIndex: this.vsData.currentImageIndex,
                     });
-                    VariableSizedImageData.currentTableIndex = (_a = prev === null || prev === void 0 ? void 0 : prev.tableIndex) !== null && _a !== void 0 ? _a : -1;
-                    VariableSizedImageData.currentImageIndex = (_b = prev === null || prev === void 0 ? void 0 : prev.imageIndex) !== null && _b !== void 0 ? _b : -1;
+                    this.vsData.currentTableIndex = (_a = prev === null || prev === void 0 ? void 0 : prev.tableIndex) !== null && _a !== void 0 ? _a : -1;
+                    this.vsData.currentImageIndex = (_b = prev === null || prev === void 0 ? void 0 : prev.imageIndex) !== null && _b !== void 0 ? _b : -1;
                 }
                 break;
             default:
                 break;
         }
     }
-    static decodeFullFrameGraphic(graphicIndex) {
-        FullFrameImageData.planes.plane0 = this.decodeImageToPlane(graphicIndex);
-        FullFrameImageData.planes.plane1 = this.decodeImageToPlane(graphicIndex + 1);
+    decodeFullFrameGraphic(graphicIndex) {
+        this.ffData.planes.plane0 = this.decodeImageToPlane(graphicIndex);
+        this.ffData.planes.plane1 = this.decodeImageToPlane(graphicIndex + 1);
     }
-    static decodeVariableSizedImageData() {
-        VariableSizedImageData.planes =
-            DmdDecoder.decodeVariableSizedImageIndexToPlane(VariableSizedImageData.currentTableIndex, VariableSizedImageData.currentImageIndex);
-        if (VariableSizedImageData.planes.plane0.status != PlaneStatuses.Valid) {
-            VariableSizedImageData.currentImageXSize = 0;
-            VariableSizedImageData.currentImageYSize = 0;
-            VariableSizedImageData.currentImageXShift = 0;
-            VariableSizedImageData.currentImageYShift = 0;
+    decodeVariableSizedImageData() {
+        this.vsData.planes =
+            this.decodeVariableSizedImageIndexToPlane(this.vsData.currentTableIndex, this.vsData.currentImageIndex);
+        if (this.vsData.planes.plane0.status != PlaneStatuses.Valid) {
+            this.vsData.currentImageXSize = 0;
+            this.vsData.currentImageYSize = 0;
+            this.vsData.currentImageXShift = 0;
+            this.vsData.currentImageYShift = 0;
         }
     }
-    static decodeVariableSizedImageIndexToPlane(tableIndex, imageIndex) {
+    decodeVariableSizedImageIndexToPlane(tableIndex, imageIndex) {
         const planes = {
-            plane0: DmdDecoder.decodePlaneInit(),
-            plane1: DmdDecoder.decodePlaneInit(),
+            plane0: this.decodePlaneInit(),
+            plane1: this.decodePlaneInit(),
         };
-        VariableSizedImageData.currentImageXSize = 0;
-        VariableSizedImageData.currentImageYSize = 0;
-        const addr = DataParser.getROMAddressOfVariableSizedImageIndex(tableIndex, imageIndex);
-        VariableSizedImageData.address = addr !== null && addr !== void 0 ? addr : -1;
+        this.vsData.currentImageXSize = 0;
+        this.vsData.currentImageYSize = 0;
+        const addr = this.parser.getROMAddressOfVariableSizedImageIndex(tableIndex, imageIndex);
+        this.vsData.address = addr !== null && addr !== void 0 ? addr : -1;
         if (addr === null) {
             planes.plane0.status = PlaneStatuses.BadDimension;
             planes.plane1.status = PlaneStatuses.BadDimension;
             return planes;
         }
-        return DmdDecoder.decodeVariableSizedImage(addr, planes, tableIndex);
+        return this.decodeVariableSizedImage(addr, planes, tableIndex);
     }
-    static decodeVariableSizedImage(source, planes, tableIndex) {
-        VariableSizedImageData.address = source;
-        const src = new RomReader(source);
+    decodeVariableSizedImage(source, planes, tableIndex) {
+        this.vsData.address = source;
+        const src = new RomReader(this.rom, source);
         const ch = src.peek();
-        const metadata = DataParser.getVariableSizedImageTableMetadata(tableIndex);
+        const metadata = this.parser.getVariableSizedImageTableMetadata(tableIndex);
         if (metadata === null) {
             logStr(`Unexpected problem looking up TableIndex ${tableIndex} height & spacing`);
             return planes;
         }
         if (ch > 0 && ch <= WPC.DmdCols) {
-            planes = DmdDecoder.decodeVariableSizedImageNoHeader(src, planes, metadata.height);
+            planes = this.decodeVariableSizedImageNoHeader(src, planes, metadata.height);
         }
         else {
             switch (ch) {
@@ -205,30 +210,30 @@ export class DmdDecoder {
                     logStr(`Unrecognized Header Byte ${ch}`);
                     break;
             }
-            planes = DmdDecoder.decodeVariableSizedImageHeader(src, planes, tableIndex);
+            planes = this.decodeVariableSizedImageHeader(src, planes, tableIndex);
         }
         return planes;
     }
-    static decodeVariableSizedImageToBits(src, imageHeight, imageWidth) {
+    decodeVariableSizedImageToBits(src, imageHeight, imageWidth) {
         const out = new PlaneWriter(new Uint8Array(Math.ceil(Math.ceil(imageWidth / 8) * 8 * imageHeight) / 8), WriteTypes.Rows, imageWidth, imageHeight);
         if (src.atEnd) {
             return [PlaneStatuses.ImageOutOfRange, out.data];
         }
-        if (VariableSizedImageData.currentImageYShift == -1) {
-            VariableSizedImageData.currentImageYShift = 0;
-            while (WPC.DmdRows + VariableSizedImageData.currentImageYShift <
+        if (this.vsData.currentImageYShift == -1) {
+            this.vsData.currentImageYShift = 0;
+            while (WPC.DmdRows + this.vsData.currentImageYShift <
                 imageHeight) {
-                VariableSizedImageData.currentImageYShift += WPC.ImageShiftYPixelCount;
+                this.vsData.currentImageYShift += WPC.ImageShiftYPixelCount;
             }
         }
-        if (VariableSizedImageData.currentImageXShift == -1) {
-            VariableSizedImageData.currentImageXShift = 0;
-            while (WPC.DmdCols + VariableSizedImageData.currentImageXShift <
+        if (this.vsData.currentImageXShift == -1) {
+            this.vsData.currentImageXShift = 0;
+            while (WPC.DmdCols + this.vsData.currentImageXShift <
                 imageWidth) {
-                VariableSizedImageData.currentImageXShift += WPC.ImageShiftXPixelCount;
+                this.vsData.currentImageXShift += WPC.ImageShiftXPixelCount;
             }
         }
-        for (let i = 0; i < VariableSizedImageData.currentImageYShift; i++) {
+        for (let i = 0; i < this.vsData.currentImageYShift; i++) {
             for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
                 if (src.atEnd) {
                     return [PlaneStatuses.ImageOutOfRange, out.data];
@@ -243,16 +248,16 @@ export class DmdDecoder {
                 }
                 const ch = src.u8();
                 if (j >=
-                    Math.floor((VariableSizedImageData.currentImageXShift + 7) / 8) &&
+                    Math.floor((this.vsData.currentImageXShift + 7) / 8) &&
                     j <
-                        Math.floor(imageWidth + VariableSizedImageData.currentImageXShift + 7) /
+                        Math.floor(imageWidth + this.vsData.currentImageXShift + 7) /
                             8) {
                     out.write(ch);
                 }
             }
         }
         for (let i = 0; i <
-            imageHeight - (WPC.DmdRows + VariableSizedImageData.currentImageYShift); i++) {
+            imageHeight - (WPC.DmdRows + this.vsData.currentImageYShift); i++) {
             for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
                 if (src.atEnd) {
                     return [PlaneStatuses.ImageOutOfRange, out.data];
@@ -260,11 +265,11 @@ export class DmdDecoder {
                 src.skip();
             }
         }
-        VariableSizedImageData.currentImageXSize = imageWidth;
-        VariableSizedImageData.currentImageYSize = imageHeight;
+        this.vsData.currentImageXSize = imageWidth;
+        this.vsData.currentImageYSize = imageHeight;
         return [PlaneStatuses.Valid, out.data];
     }
-    static decodeVariableSizedImageNoHeader(src, planes, tableHeight) {
+    decodeVariableSizedImageNoHeader(src, planes, tableHeight) {
         planes.plane0.status = PlaneStatuses.Invalid;
         planes.plane1.status = PlaneStatuses.Invalid;
         planes.plane0.size = 0;
@@ -279,7 +284,7 @@ export class DmdDecoder {
         planes.plane0.data = result[1];
         return planes;
     }
-    static decodeVariableSizedImageHeader(src, planes, tableIndex) {
+    decodeVariableSizedImageHeader(src, planes, tableIndex) {
         planes.plane0.status = PlaneStatuses.Invalid;
         planes.plane1.status = PlaneStatuses.Invalid;
         planes.plane0.size = 0;
@@ -308,16 +313,16 @@ export class DmdDecoder {
         }
         switch (headerByte) {
             case ImageCodes.BicolorDirect: {
-                const result1 = this.decodeVariableSizedImageToBits(new RomReader(src.pos), imageHeight, imageWidth);
+                const result1 = this.decodeVariableSizedImageToBits(new RomReader(this.rom, src.pos), imageHeight, imageWidth);
                 planes.plane1.status = result1[0];
                 planes.plane1.data = result1[1];
-                const result0 = this.decodeVariableSizedImageToBits(new RomReader(src.pos), imageHeight, imageWidth);
+                const result0 = this.decodeVariableSizedImageToBits(new RomReader(this.rom, src.pos), imageHeight, imageWidth);
                 planes.plane0.status = result0[0];
                 planes.plane0.data = result0[1];
                 break;
             }
             case ImageCodes.BicolorIndirect: {
-                const pointer = DataParser.extractWPCAddrAndPageOfImageTable(tableIndex);
+                const pointer = this.parser.extractWPCAddrAndPageOfImageTable(tableIndex);
                 if (pointer === null) {
                     logStr(`decodeVariableSizedImageHeader(), Unexpected problem looking up TableIndex ${tableIndex} WPC Page`);
                     return planes;
@@ -332,12 +337,12 @@ export class DmdDecoder {
                     return planes;
                 }
                 tmpBuf[2] = pointer.page & 0xff;
-                const addr = DataParser.getROMAddressFrom3ByteWPCAddrPage(tmpBuf[0], tmpBuf[1], tmpBuf[2]);
+                const addr = this.parser.getROMAddressFrom3ByteWPCAddrPage(tmpBuf[0], tmpBuf[1], tmpBuf[2]);
                 if (addr === null) {
                     logStr(`decodeVariableSizedImageHeader(), Unexpected problem looking up ROM address of bi-color plane from 3-byte WPC Addr ${tmpBuf[0] & 0xff} ${tmpBuf[1] & 0xff} ${tmpBuf[2] & 0xff}`);
                     return planes;
                 }
-                const result1 = this.decodeVariableSizedImageToBits(new RomReader(addr), imageHeight, imageWidth);
+                const result1 = this.decodeVariableSizedImageToBits(new RomReader(this.rom, addr), imageHeight, imageWidth);
                 planes.plane1.status = result1[0];
                 planes.plane1.data = result1[1];
                 const result0 = this.decodeVariableSizedImageToBits(src, imageHeight, imageWidth);
@@ -355,34 +360,34 @@ export class DmdDecoder {
         }
         return planes;
     }
-    static getImageEncoding(index) {
+    getImageEncoding(index) {
         const plane = this.decodeImageToPlane(index);
         return plane.encoding;
     }
-    static decodeImageToPlane(index, skipDecoding = false) {
-        const plane = DmdDecoder.decodePlaneInit();
-        plane.tableAddress = FullFrameImageData.tableAddress;
-        const addr = FullFrameImageData.tableAddress + index * 3;
-        if (addr >= ROM.size) {
+    decodeImageToPlane(index, skipDecoding = false) {
+        const plane = this.decodePlaneInit();
+        plane.tableAddress = this.ffData.tableAddress;
+        const addr = this.ffData.tableAddress + index * 3;
+        if (addr >= this.rom.size) {
             plane.status = PlaneStatuses.TableEntryOutOfRange;
             return plane;
         }
-        const romAddr = DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(addr);
+        const romAddr = this.parser.getROMAddressFromAddrOf3ByteWPCAddrPage(addr);
         if (romAddr === null) {
             logStr(`decodeImageToPlane() got error from GetROMAddressFromAddrOf3ByteWPCAddrPage()`);
             plane.status = PlaneStatuses.TableEntryOutOfRange;
             return plane;
         }
-        if (romAddr >= ROM.size) {
+        if (romAddr >= this.rom.size) {
             plane.status = PlaneStatuses.TableEntryOutOfRange;
             return plane;
         }
-        const src = new RomReader(romAddr);
+        const src = new RomReader(this.rom, romAddr);
         this.decodeFullFrameGraphicImage(src, plane, skipDecoding);
         plane.size = src.pos - romAddr;
         return plane;
     }
-    static decodePlaneInit() {
+    decodePlaneInit() {
         const plane = {
             size: 0,
             data: new Uint8Array(WPC.DmdPageBytes),
@@ -396,7 +401,7 @@ export class DmdDecoder {
         };
         return plane;
     }
-    static decodeFullFrameGraphicImage(src, plane, skipDecoding) {
+    decodeFullFrameGraphicImage(src, plane, skipDecoding) {
         const ch = src.peek();
         plane.encoding = ch & 0x0f;
         plane.address = src.pos;

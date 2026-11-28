@@ -1,8 +1,9 @@
 import { HitTypes, DataTypes, WPC } from "../resources/Constants.js";
 import { toHex, logStr } from "../resources/Helpers.js";
-import { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
-import { FullFrameImageData } from "../stores/FullFrameImageData.js";
-import { ROM } from "../stores/ROM.js";
+import type { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
+import type { FullFrameImageData } from "../stores/FullFrameImageData.js";
+import type { RomData } from "../stores/ROM.js";
+import type { RomContext } from "./RomContext.js";
 
 //
 // WPC Games
@@ -76,10 +77,6 @@ export type WpcPointer = {
   page: number;
 };
 
-/** Reads a 16-bit big-endian WPC address at a ROM position. */
-function wordAt(pos: number) {
-  return (((ROM.byteAtAddr(pos) & 0xff) << 8) | (ROM.byteAtAddr(pos + 1) & 0xff)) & 0xffff;
-}
 
 function isNonpagedAddr(addr: number) {
   return (
@@ -96,19 +93,22 @@ function isPagedAddr(addr: number) {
 }
 
 export class DataParser {
-  private static instance: DataParser;
+  private readonly rom: RomData;
+  private readonly vsData: VariableSizedImageData;
+  private readonly ffData: FullFrameImageData;
 
-  private constructor() {}
-
-  public static init() {
-    if (DataParser.instance) {
-      return this.instance;
-    }
-    this.instance = new DataParser();
-    return this.instance;
+  constructor(ctx: RomContext) {
+    this.rom = ctx.rom;
+    this.vsData = ctx.vsData;
+    this.ffData = ctx.ffData;
   }
 
-  public static initTableAddrs(dataType: number) {
+  /** Reads a 16-bit big-endian WPC address at a ROM position. */
+  private wordAt(pos: number) {
+  return (((this.rom.byteAtAddr(pos) & 0xff) << 8) | (this.rom.byteAtAddr(pos + 1) & 0xff)) & 0xffff;
+  }
+
+  public initTableAddrs(dataType: number) {
     // Example assembly for loading font table (IJ_L7):
     //-------------------------------------------------------------------------------------------------------------------------
     // D891: BE 82 A9    LDX   $82A9            ; X gets bytes from $82A9 Font Table pointer address
@@ -137,9 +137,9 @@ export class DataParser {
 
     logStr(`Searching ROM for Master Animation Table Address`);
 
-    for (let page = 0; page < ROM.totalPages; page++) {
+    for (let page = 0; page < this.rom.totalPages; page++) {
       for (let pageByteIdx = 0; pageByteIdx < WPC.PageLength; pageByteIdx++) {
-        if ((ROM.byteAtAddr(ptr++) & 0xff) != 0xbe) {
+        if ((this.rom.byteAtAddr(ptr++) & 0xff) != 0xbe) {
           continue;
         }
         //
@@ -154,16 +154,16 @@ export class DataParser {
         }
         if (
           !(
-            (ROM.byteAtAddr(ptr + 2) & 0xff) == 0x3a &&
-            (ROM.byteAtAddr(ptr + 3) & 0xff) == 0x58 &&
-            (ROM.byteAtAddr(ptr + 4) & 0xff) == 0x3a &&
-            (ROM.byteAtAddr(ptr + 5) & 0xff) == 0xd6 &&
-            (ROM.byteAtAddr(ptr + 7) & 0xff) == 0x34 &&
-            (ROM.byteAtAddr(ptr + 8) & 0xff) == 0x04 &&
-            ((ROM.byteAtAddr(ptr + 9) & 0xff) == 0xf6 ||
-              (ROM.byteAtAddr(ptr + 9) & 0xff) == 0xbd) &&
-            ((ROM.byteAtAddr(ptr + 12) & 0xff) == 0xbd ||
-              (ROM.byteAtAddr(ptr + 12) & 0xff) == 0xf6)
+            (this.rom.byteAtAddr(ptr + 2) & 0xff) == 0x3a &&
+            (this.rom.byteAtAddr(ptr + 3) & 0xff) == 0x58 &&
+            (this.rom.byteAtAddr(ptr + 4) & 0xff) == 0x3a &&
+            (this.rom.byteAtAddr(ptr + 5) & 0xff) == 0xd6 &&
+            (this.rom.byteAtAddr(ptr + 7) & 0xff) == 0x34 &&
+            (this.rom.byteAtAddr(ptr + 8) & 0xff) == 0x04 &&
+            ((this.rom.byteAtAddr(ptr + 9) & 0xff) == 0xf6 ||
+              (this.rom.byteAtAddr(ptr + 9) & 0xff) == 0xbd) &&
+            ((this.rom.byteAtAddr(ptr + 12) & 0xff) == 0xbd ||
+              (this.rom.byteAtAddr(ptr + 12) & 0xff) == 0xf6)
           )
         ) {
           continue;
@@ -172,12 +172,12 @@ export class DataParser {
         //
         let hitTablePtr = ptr;
         let hitPagePtr = ptr + 2; // not used by HitTypes.AddrAddr, but setting to a known value here
-        let romAddr = DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(hitTablePtr);
+        let romAddr = this.getROMAddressFromAddrOf3ByteWPCAddrPage(hitTablePtr);
         if (romAddr === null) {
           logStr(
             `Error from getROMAddressFromAddrOf3ByteWPCAddrPage(), Passed it WPC Font Table Pointer opcode: ${toHex(
-              ROM.byteAtAddr(hitTablePtr)
-            )} ${toHex(ROM.byteAtAddr(hitTablePtr + 1))}`
+              this.rom.byteAtAddr(hitTablePtr)
+            )} ${toHex(this.rom.byteAtAddr(hitTablePtr + 1))}`
           );
           return -1;
         }
@@ -186,31 +186,31 @@ export class DataParser {
         logStr(`Address in ROM of Font Table Pointer ${toHex(romAddr)}`);
 
         if (dataType == DataTypes.FontData) {
-          const fontTable = DataParser.processHitType(
+          const fontTable = this.processHitType(
             HitTypes.AddrAddr,
             hitTablePtr,
             hitPagePtr,
             ptr
           );
-          VariableSizedImageData.tableAddress = fontTable ?? -1;
+          this.vsData.tableAddress = fontTable ?? -1;
           if (fontTable === null) {
             logStr(
               `Error from ProcessHitType while trying to process Font Table Pointer opcode: ${toHex(
-                ROM.byteAtAddr(hitTablePtr)
-              )} ${toHex(ROM.byteAtAddr(hitTablePtr + 1))}`
+                this.rom.byteAtAddr(hitTablePtr)
+              )} ${toHex(this.rom.byteAtAddr(hitTablePtr + 1))}`
             );
             continue;
           }
           //
           logStr(
             `Found Address in ROM of Font Table ${toHex(
-              VariableSizedImageData.tableAddress
+              this.vsData.tableAddress
             )}`
           );
         }
 
         // Now re-load Font table Addr Pointer and advance to Graphic Table....
-        romAddr = DataParser.skipPointer(romAddr);
+        romAddr = this.skipPointer(romAddr);
 
         //
         logStr(`Address in ROM of Graphics Table Pointer ${toHex(romAddr)}`);
@@ -226,12 +226,12 @@ export class DataParser {
           hitPagePtr,
           ptr
         );
-        FullFrameImageData.tableAddress = graphicsTable ?? -1;
+        this.ffData.tableAddress = graphicsTable ?? -1;
         if (graphicsTable === null) {
           logStr(
             `Error from processHitType while trying to process Graphic Table Pointer: ${toHex(
-              ROM.byteAtAddr(hitTablePtr)
-            )} ${toHex(ROM.byteAtAddr(hitTablePtr + 1))}`
+              this.rom.byteAtAddr(hitTablePtr)
+            )} ${toHex(this.rom.byteAtAddr(hitTablePtr + 1))}`
           );
           if (dataType == DataTypes.FontData) {
             return 0; // just return, we found font addr but couldn't find graphic table, no big deal
@@ -242,7 +242,7 @@ export class DataParser {
         //
         logStr(
           `Found Address in ROM of Graphics Table ${toHex(
-            FullFrameImageData.tableAddress
+            this.ffData.tableAddress
           )}`
         );
 
@@ -251,7 +251,7 @@ export class DataParser {
         }
 
         // Now re-load Graphics table Addr Pointer and advance to Animation Table....
-        romAddr = DataParser.skipPointer(romAddr);
+        romAddr = this.skipPointer(romAddr);
 
         logStr(`Address in ROM of Animation Table Pointer ${toHex(romAddr)}`);
 
@@ -266,23 +266,23 @@ export class DataParser {
           hitPagePtr,
           ptr
         );
-        VariableSizedImageData.tableAddress = animationTable ?? -1;
+        this.vsData.tableAddress = animationTable ?? -1;
         if (animationTable === null) {
           logStr(
             `Error from processHitType while trying to process Animation Table Pointer: ${toHex(
-              ROM.byteAtAddr(hitTablePtr)
-            )} ${toHex(ROM.byteAtAddr(hitTablePtr + 1))}`
+              this.rom.byteAtAddr(hitTablePtr)
+            )} ${toHex(this.rom.byteAtAddr(hitTablePtr + 1))}`
           );
           return -1; // looking for animation table, some problem happened, return error
         }
         //
         logStr(
           `Found Address in ROM of Animation Table ${toHex(
-            VariableSizedImageData.tableAddress
+            this.vsData.tableAddress
           )}`
         );
 
-        ROM.startPtr = ptr;
+        this.rom.startPtr = ptr;
 
         return 0;
       }
@@ -294,29 +294,29 @@ export class DataParser {
    * takes 2 bytes when it points into non-banked ROM and is not followed by
    * the 0xFF page byte, otherwise 3 bytes.
    */
-  private static skipPointer(pos: number) {
-    const wpcAddr = wordAt(pos);
+  private skipPointer(pos: number) {
+    const wpcAddr = this.wordAt(pos);
     if (
       isNonpagedAddr(wpcAddr) &&
-      (ROM.byteAtAddr(pos + 2) & 0xff) != WPC.NonpagedBankIndicator
+      (this.rom.byteAtAddr(pos + 2) & 0xff) != WPC.NonpagedBankIndicator
     ) {
       return pos + 2; // PagePtr will end up pointing to invalid page but it will get fixed up to 0xff
     }
     return pos + 3;
   }
 
-  public static getFirstImageIndex(tableIndex: number) {
+  public getFirstImageIndex(tableIndex: number) {
     const imageIndex = this.getNextImageIndex(0, tableIndex);
     if (imageIndex == -1) {
       return -1;
     }
-    VariableSizedImageData.currentImageIndex = imageIndex;
+    this.vsData.currentImageIndex = imageIndex;
     return imageIndex;
   }
 
-  public static getNextImageIndex(imageIndex: number, tableIndex: number) {
+  public getNextImageIndex(imageIndex: number, tableIndex: number) {
     // Standard validations and sanity checks
-    if (!DataParser.isValidTableIndex(tableIndex)) {
+    if (!this.isValidTableIndex(tableIndex)) {
       return -1;
     }
 
@@ -327,9 +327,9 @@ export class DataParser {
 
     // Get pointer to area in ROM of actual table
     let ptr = addr;
-    while ((ROM.byteAtAddr(ptr) & 0xff) != 0x00) {
-      const imageIndexMin = ROM.byteAtAddr(ptr++) & 0xff;
-      const imageIndexMax = ROM.byteAtAddr(ptr++) & 0xff;
+    while ((this.rom.byteAtAddr(ptr) & 0xff) != 0x00) {
+      const imageIndexMin = this.rom.byteAtAddr(ptr++) & 0xff;
+      const imageIndexMax = this.rom.byteAtAddr(ptr++) & 0xff;
       //
       if (imageIndexMin > imageIndexMax) {
         return -1;
@@ -348,7 +348,7 @@ export class DataParser {
    * Returns the last image index of a table, and a list of all its image
    * indexes. If the table has no images, `last` is the `imageIndex` passed in.
    */
-  public static getLastImageIndex(
+  public getLastImageIndex(
     imageIndex: number,
     tableIndex: number
   ): { last: number; indices: number[] } {
@@ -362,9 +362,9 @@ export class DataParser {
     return { last: imageIndex, indices };
   }
 
-  public static getPrevImageIndex(imageIndex: number, tableIndex: number) {
+  public getPrevImageIndex(imageIndex: number, tableIndex: number) {
     // Standard validations and sanity checks
-    if (!DataParser.isValidTableIndex(tableIndex)) {
+    if (!this.isValidTableIndex(tableIndex)) {
       return -1;
     }
     if (imageIndex == null) {
@@ -380,7 +380,7 @@ export class DataParser {
     let ptr = addr;
     // Need to start at last min/max pair and work down
     let windUp = 0;
-    while ((ROM.byteAtAddr(ptr) & 0xff) != 0x00) {
+    while ((this.rom.byteAtAddr(ptr) & 0xff) != 0x00) {
       ptr += 2; // walk past the min/max pair
       windUp++;
     }
@@ -390,8 +390,8 @@ export class DataParser {
       ptr -= 2;
       windUp--;
 
-      const imageIndexMin = ROM.byteAtAddr(ptr) & 0xff;
-      const imageIndexMax = ROM.byteAtAddr(ptr + 1) & 0xff;
+      const imageIndexMin = this.rom.byteAtAddr(ptr) & 0xff;
+      const imageIndexMax = this.rom.byteAtAddr(ptr + 1) & 0xff;
 
       //
       if (imageIndexMin > imageIndexMax) {
@@ -408,23 +408,23 @@ export class DataParser {
   }
 
   /** The standard validations and sanity checks on the font table address and a table index. */
-  private static isValidTableIndex(tableIndex: number) {
-    if (!VariableSizedImageData.tableAddress) {
+  private isValidTableIndex(tableIndex: number) {
+    if (!this.vsData.tableAddress) {
       return false;
     }
-    if (VariableSizedImageData.tableAddress >= ROM.size) {
+    if (this.vsData.tableAddress >= this.rom.size) {
       return false;
     }
     if (
-      tableIndex < VariableSizedImageData.minTableIndex ||
-      tableIndex > VariableSizedImageData.maxTableIndex
+      tableIndex < this.vsData.minTableIndex ||
+      tableIndex > this.vsData.maxTableIndex
     ) {
       return false;
     }
     return true;
   }
 
-  public static getROMAddressOfVariableSizedImageTable(tableIndex: number) {
+  public getROMAddressOfVariableSizedImageTable(tableIndex: number) {
     const pointer = this.extractWPCAddrAndPageOfImageTable(tableIndex);
     if (pointer === null) {
       return null;
@@ -432,22 +432,22 @@ export class DataParser {
     return this.getROMAddressFromWPCAddrAndPage(pointer.addr, pointer.page);
   }
 
-  public static extractWPCAddrAndPageOfImageTable(
+  public extractWPCAddrAndPageOfImageTable(
     tableIndex: number
   ): WpcPointer | null {
     // Standard validations and sanity checks
-    if (!DataParser.isValidTableIndex(tableIndex)) {
+    if (!this.isValidTableIndex(tableIndex)) {
       return null;
     }
 
     let romAddr =
-      DataParser.getAddrToWPCAddressOfVariableSizedImageTable(tableIndex);
+      this.getAddrToWPCAddressOfVariableSizedImageTable(tableIndex);
     if (romAddr === null) {
       return null;
     }
 
-    let addr = wordAt(romAddr);
-    const page = ROM.byteAtAddr(romAddr + 2) & 0xff;
+    let addr = this.wordAt(romAddr);
+    const page = this.rom.byteAtAddr(romAddr + 2) & 0xff;
 
     {
       // Some ROMs have another pointer that needs de-referenced.  Instead of pointing to
@@ -458,8 +458,8 @@ export class DataParser {
         return null;
       }
 
-      const tempAddr = wordAt(romAddr);
-      const tempPage = ROM.byteAtAddr(romAddr + 2) & 0xff;
+      const tempAddr = this.wordAt(romAddr);
+      const tempPage = this.rom.byteAtAddr(romAddr + 2) & 0xff;
 
       logStr(`Testing Tempaddr ${toHex(tempAddr)} and Page ${toHex(tempPage)}`);
 
@@ -476,7 +476,7 @@ export class DataParser {
     return { addr, page };
   }
 
-  private static getROMAddressFromWPCAddrAndPage(addr: number, page: number) {
+  private getROMAddressFromWPCAddrAndPage(addr: number, page: number) {
     // In  : The raw 16-bit address and 8-bit page from the WPC 3-byte address
     // Out : The 32-bit address in the ROM image corresponding to the WPC Addr and Page
 
@@ -493,28 +493,28 @@ export class DataParser {
 
     if (page == WPC.NonpagedBankIndicator && isNonpagedAddr(addr)) {
       romAddr =
-        (ROM.totalPages - 2) * WPC.PageLength +
+        (this.rom.totalPages - 2) * WPC.PageLength +
         (addr - WPC.BaseCodeAddrNonpagedRom);
     } else if (
-      page >= ROM.basePageIndex &&
-      page < ROM.basePageIndex + ROM.totalPages - 2 &&
+      page >= this.rom.basePageIndex &&
+      page < this.rom.basePageIndex + this.rom.totalPages - 2 &&
       addr >= WPC.BaseCodeAddrPagedRom &&
       addr < WPC.BaseCodeAddrNonpagedRom
     ) {
       romAddr =
-        (page - ROM.basePageIndex) * WPC.PageLength +
+        (page - this.rom.basePageIndex) * WPC.PageLength +
         (addr - WPC.BaseCodeAddrPagedRom);
     } else {
       logStr(
         `Invalid WPC Addr and Page, ${toHex(addr)},${toHex(
           page
-        )}, BasePage ${toHex(ROM.basePageIndex)}, TotalPages ${ROM.totalPages}`
+        )}, BasePage ${toHex(this.rom.basePageIndex)}, TotalPages ${this.rom.totalPages}`
       );
       return null;
     }
-    if (romAddr >= ROM.size) {
+    if (romAddr >= this.rom.size) {
       logStr(
-        `Unexpected: Calculated addr in ROM ${romAddr} is greater than determined ROM size ${ROM.size}`
+        `Unexpected: Calculated addr in ROM ${romAddr} is greater than determined ROM size ${this.rom.size}`
       );
       return null;
     }
@@ -522,48 +522,48 @@ export class DataParser {
     return romAddr;
   }
 
-  private static getAddrToWPCAddressOfVariableSizedImageTable(
+  private getAddrToWPCAddressOfVariableSizedImageTable(
     tableIndex: number
   ) {
     // Standard validations and sanity checks
-    if (!DataParser.isValidTableIndex(tableIndex)) {
+    if (!this.isValidTableIndex(tableIndex)) {
       return null;
     }
 
-    const romAddr = VariableSizedImageData.tableAddress + 3 * tableIndex;
+    const romAddr = this.vsData.tableAddress + 3 * tableIndex;
 
-    if (romAddr >= ROM.size) {
+    if (romAddr >= this.rom.size) {
       return null;
     }
 
     return romAddr;
   }
 
-  public static getROMAddressFromAddrOf3ByteWPCAddrPage(src: number) {
+  public getROMAddressFromAddrOf3ByteWPCAddrPage(src: number) {
     // In  : Address of memory containg a 3-byte WPC Address notation
     // Out : Address in ROM image to which the WPC 3-byte address refers
-    const pointer = DataParser.extractWPCAddrAndPageFromBuffer(src);
+    const pointer = this.extractWPCAddrAndPageFromBuffer(src);
     if (pointer === null) {
       logStr(
         `Error from ExtractWPCAddrAndPageFromBuffer(), Passed it ptr to: ${
-          ROM.byteAtAddr(src) & 0xff
-        } ${ROM.byteAtAddr(src + 1) & 0xff} ${ROM.byteAtAddr(src + 2) & 0xff}`
+          this.rom.byteAtAddr(src) & 0xff
+        } ${this.rom.byteAtAddr(src + 1) & 0xff} ${this.rom.byteAtAddr(src + 2) & 0xff}`
       );
       return null;
     }
-    return DataParser.getROMAddressFromWPCPointer(pointer);
+    return this.getROMAddressFromWPCPointer(pointer);
   }
 
   /**
    * Like getROMAddressFromAddrOf3ByteWPCAddrPage(), for a 3-byte WPC address
    * that is not read straight from the ROM (like TmpBuf in DMD.cpp).
    */
-  public static getROMAddressFrom3ByteWPCAddrPage(
+  public getROMAddressFrom3ByteWPCAddrPage(
     addrHigh: number,
     addrLow: number,
     page: number
   ) {
-    const pointer = DataParser.validateWPCPointer(
+    const pointer = this.validateWPCPointer(
       (((addrHigh & 0xff) << 8) | (addrLow & 0xff)) & 0xffff,
       page & 0xff
     );
@@ -575,18 +575,18 @@ export class DataParser {
       );
       return null;
     }
-    return DataParser.getROMAddressFromWPCPointer(pointer);
+    return this.getROMAddressFromWPCPointer(pointer);
   }
 
   /** Like getROMAddressFromAddrOf3ByteWPCAddrPage(), for a pointer that has already been read. */
-  private static getROMAddressFromWPCPointer(pointer: WpcPointer) {
+  private getROMAddressFromWPCPointer(pointer: WpcPointer) {
     logStr(
       `getROMAddressFromAddrOf3ByteWPCAddrPage() WPC TableAddress ${toHex(
         pointer.addr
       )},${toHex(pointer.page)}`
     );
 
-    const romAddr = DataParser.getROMAddressFromWPCAddrAndPage(
+    const romAddr = this.getROMAddressFromWPCAddrAndPage(
       pointer.addr,
       pointer.page
     );
@@ -606,17 +606,17 @@ export class DataParser {
     return romAddr;
   }
 
-  public static getROMAddressOfVariableSizedImageIndex(
+  public getROMAddressOfVariableSizedImageIndex(
     tableIndex: number,
     imageIndex: number
   ) {
-    let addr = DataParser.getROMAddressOfVariableSizedImageTable(tableIndex);
+    let addr = this.getROMAddressOfVariableSizedImageTable(tableIndex);
     if (addr === null) {
       return null;
     }
 
     // sanity check (maybe a bit redundant at this point)
-    if (addr >= ROM.size) {
+    if (addr >= this.rom.size) {
       return null;
     }
 
@@ -626,9 +626,9 @@ export class DataParser {
     let imageFound = false;
 
     // Figure out which Nth image number this is in the table, there are min/max groups which cause gaps which we account for here
-    while ((ROM.byteAtAddr(ptr) & 0xff) != 0x00) {
-      let imageIndexMin = ROM.byteAtAddr(ptr++) & 0xff;
-      const imageIndexMax = ROM.byteAtAddr(ptr++) & 0xff;
+    while ((this.rom.byteAtAddr(ptr) & 0xff) != 0x00) {
+      let imageIndexMin = this.rom.byteAtAddr(ptr++) & 0xff;
+      const imageIndexMax = this.rom.byteAtAddr(ptr++) & 0xff;
 
       //
       if (imageIndexMin > imageIndexMax) {
@@ -651,22 +651,22 @@ export class DataParser {
 
     //
     ptr++; // get past the 0x00 byte
-    const tableHeight = ROM.byteAtAddr(ptr++);
-    const tableSpacing = ROM.byteAtAddr(ptr++); // not sure at this point, 0x01 follows TableHeight
+    const tableHeight = this.rom.byteAtAddr(ptr++);
+    const tableSpacing = this.rom.byteAtAddr(ptr++); // not sure at this point, 0x01 follows TableHeight
 
     // advance to desired image
     ptr += imageNum * 2;
 
     // Addr comes from pointer in table
-    addr = wordAt(ptr);
+    addr = this.wordAt(ptr);
 
     // Page is looked up from the current table index
-    const pointer = DataParser.extractWPCAddrAndPageOfImageTable(tableIndex);
+    const pointer = this.extractWPCAddrAndPageOfImageTable(tableIndex);
     if (pointer === null) {
       return null;
     }
 
-    const romAddr = DataParser.getROMAddressFromWPCAddrAndPage(
+    const romAddr = this.getROMAddressFromWPCAddrAndPage(
       addr,
       pointer.page
     );
@@ -682,17 +682,17 @@ export class DataParser {
     return romAddr;
   }
 
-  private static extractWPCAddrAndPageFromBuffer(src: number) {
+  private extractWPCAddrAndPageFromBuffer(src: number) {
     // In  : Address of memory containg a 3-byte WPC Address notation
     // Out : The raw 16-bit address and 8-bit page from the WPC 3-byte address
-    return DataParser.validateWPCPointer(
-      wordAt(src),
-      ROM.byteAtAddr(src + 2) & 0xff
+    return this.validateWPCPointer(
+      this.wordAt(src),
+      this.rom.byteAtAddr(src + 2) & 0xff
     );
   }
 
   /** Checks that a WPC address and page make sense. Returns null if not. */
-  private static validateWPCPointer(
+  private validateWPCPointer(
     addr: number,
     page: number
   ): WpcPointer | null {
@@ -719,20 +719,20 @@ export class DataParser {
     // Validate that the page makes sense
     if (
       !(
-        (page >= ROM.basePageIndex &&
-          page < ROM.basePageIndex + ROM.totalPages) ||
+        (page >= this.rom.basePageIndex &&
+          page < this.rom.basePageIndex + this.rom.totalPages) ||
         page == WPC.NonpagedBankIndicator
       )
     ) {
       logStr(
-        `Expected a WPC Page Number, but read ${page}, Base is ${ROM.basePageIndex}, Total Pages ${ROM.totalPages}`
+        `Expected a WPC Page Number, but read ${page}, Base is ${this.rom.basePageIndex}, Total Pages ${this.rom.totalPages}`
       );
       return null;
     }
     return { addr, page };
   }
 
-  private static processHitType(
+  private processHitType(
     hitType: number,
     hitTablePtr: number,
     hitPagePtr: number | null,
@@ -744,19 +744,19 @@ export class DataParser {
         //
         logStr(
           `Potential Match. HitType ${toHex(
-            ROM.byteAtAddr(ptr - 1) & 0xff
-          )}, HitBytes ${toHex(ROM.byteAtAddr(hitTablePtr) & 0xff)} ${toHex(
-            ROM.byteAtAddr(hitTablePtr + 1) & 0xff
+            this.rom.byteAtAddr(ptr - 1) & 0xff
+          )}, HitBytes ${toHex(this.rom.byteAtAddr(hitTablePtr) & 0xff)} ${toHex(
+            this.rom.byteAtAddr(hitTablePtr + 1) & 0xff
           )}`
         );
 
         //
-        const addr = DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(hitTablePtr);
+        const addr = this.getROMAddressFromAddrOf3ByteWPCAddrPage(hitTablePtr);
         if (addr === null) {
           logStr(
             `Error from getROMAddressFromAddrOf3ByteWPCAddrPage(), Passed it WPC Ptr to ${toHex(
-              ROM.byteAtAddr(hitTablePtr)
-            )} ${toHex(ROM.byteAtAddr(hitTablePtr + 1))}`
+              this.rom.byteAtAddr(hitTablePtr)
+            )} ${toHex(this.rom.byteAtAddr(hitTablePtr + 1))}`
           );
           return null;
         }
@@ -774,18 +774,18 @@ export class DataParser {
         //
         logStr(
           `Potential Match. HitType ${toHex(
-            ROM.byteAtAddr(ptr - 1) & 0xff
-          )}, HitBytes ${toHex(ROM.byteAtAddr(hitTablePtr) & 0xff)} ${toHex(
-            ROM.byteAtAddr(hitTablePtr + 1) & 0xff
+            this.rom.byteAtAddr(ptr - 1) & 0xff
+          )}, HitBytes ${toHex(this.rom.byteAtAddr(hitTablePtr) & 0xff)} ${toHex(
+            this.rom.byteAtAddr(hitTablePtr + 1) & 0xff
           )}`
         );
         //
-        const addr = DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(hitTablePtr);
+        const addr = this.getROMAddressFromAddrOf3ByteWPCAddrPage(hitTablePtr);
         if (addr === null) {
           logStr(
             `Error from GetROMAddressFromAddrOf3ByteWPCAddrPage(), Passed it WPC Ptr to ${toHex(
-              ROM.byteAtAddr(hitTablePtr)
-            )} ${toHex(ROM.byteAtAddr(hitTablePtr + 1))}`
+              this.rom.byteAtAddr(hitTablePtr)
+            )} ${toHex(this.rom.byteAtAddr(hitTablePtr + 1))}`
           );
           return null;
         }
@@ -804,7 +804,7 @@ export class DataParser {
 
       case HitTypes.Addr: {
         //
-        const hitAddr = wordAt(hitTablePtr);
+        const hitAddr = this.wordAt(hitTablePtr);
         let hitPage: number;
         if (hitPagePtr === null) {
           // Null HitPagePtr is okay if the address is in non-paged ROM
@@ -816,20 +816,20 @@ export class DataParser {
           }
           hitPage = WPC.NonpagedBankIndicator;
         } else {
-          hitPage = ROM.byteAtAddr(hitPagePtr) & 0xff;
+          hitPage = this.rom.byteAtAddr(hitPagePtr) & 0xff;
         }
         //
         logStr(
           `Potential Match. HitType ${toHex(
-            ROM.byteAtAddr(ptr - 1) & 0xff
+            this.rom.byteAtAddr(ptr - 1) & 0xff
           )}, HitBytes ${toHex(hitAddr >> 8)} ${toHex(hitAddr & 0xff)} ${toHex(
             hitPage
           )}`
         );
         //
-        const pointer = DataParser.validateWPCPointer(hitAddr, hitPage);
+        const pointer = this.validateWPCPointer(hitAddr, hitPage);
         const table =
-          pointer === null ? null : DataParser.getROMAddressFromWPCPointer(pointer);
+          pointer === null ? null : this.getROMAddressFromWPCPointer(pointer);
         if (table !== null) {
           logStr("Table Found!");
           return table;
@@ -837,7 +837,7 @@ export class DataParser {
         //
         logStr(
           `Error deriving table addr from hit, HitType ${toHex(
-            ROM.byteAtAddr(ptr - 1) & 0xff
+            this.rom.byteAtAddr(ptr - 1) & 0xff
           )}, HitBytes ${toHex(hitAddr >> 8)} ${toHex(hitAddr & 0xff)} ${toHex(
             hitPage
           )}. Will keep looking. May need to debug by opening window while pressing <shift>`
@@ -854,37 +854,37 @@ export class DataParser {
     }
   }
 
-  public static preAnalyzeVariableSizedImageTable() {
+  public preAnalyzeVariableSizedImageTable() {
     let tableCount = 0;
-    ROM.vSImageTableMap.length = 0; // Reset the index map
+    this.rom.vSImageTableMap.length = 0; // Reset the index map
 
     // Standard validations and sanity checks
-    if (!VariableSizedImageData.tableAddress) {
-      logStr(`Unexpected NULL ${VariableSizedImageData.tableAddress}`);
+    if (!this.vsData.tableAddress) {
+      logStr(`Unexpected NULL ${this.vsData.tableAddress}`);
     }
-    if (VariableSizedImageData.tableAddress >= ROM.size) {
+    if (this.vsData.tableAddress >= this.rom.size) {
       logStr(
-        `Unexpected table address ${VariableSizedImageData.tableAddress} is >= ${ROM.size}`
+        `Unexpected table address ${this.vsData.tableAddress} is >= ${this.rom.size}`
       );
     }
 
-    let ptr = VariableSizedImageData.tableAddress;
+    let ptr = this.vsData.tableAddress;
 
     // We're now at the start of the table, lets count up the number table entries
-    while (DataParser.getROMAddressFromAddrOf3ByteWPCAddrPage(ptr) !== null) {
-      VariableSizedImageData.maxTableIndex++;
-      const result = DataParser.getLastImageIndex(
+    while (this.getROMAddressFromAddrOf3ByteWPCAddrPage(ptr) !== null) {
+      this.vsData.maxTableIndex++;
+      const result = this.getLastImageIndex(
         -1,
-        VariableSizedImageData.maxTableIndex - 1
+        this.vsData.maxTableIndex - 1
       );
       // Add the index to a table so we can fetch the data later without having to parse the entire rom again
-      ROM.vSImageTableMap.push(result.indices);
+      this.rom.vSImageTableMap.push(result.indices);
       ptr += 3;
       tableCount++;
       if (result.last == -1) {
-        VariableSizedImageData.maxTableIndex--;
+        this.vsData.maxTableIndex--;
         logStr(
-          `Stopped looking for image tables due to getLastImageIndex() error on TableIndex ${VariableSizedImageData.maxTableIndex}`
+          `Stopped looking for image tables due to getLastImageIndex() error on TableIndex ${this.vsData.maxTableIndex}`
         );
         break;
       }
@@ -898,48 +898,48 @@ export class DataParser {
     }
 
     // Last 0-based, valid, image table index
-    VariableSizedImageData.minTableIndex = 0;
-    VariableSizedImageData.maxTableIndex = tableCount - 1;
+    this.vsData.minTableIndex = 0;
+    this.vsData.maxTableIndex = tableCount - 1;
 
     //
-    VariableSizedImageData.maxImageIndex = DataParser.getLastImageIndex(
-      VariableSizedImageData.maxImageIndex,
-      VariableSizedImageData.maxTableIndex
+    this.vsData.maxImageIndex = this.getLastImageIndex(
+      this.vsData.maxImageIndex,
+      this.vsData.maxTableIndex
     ).last;
-    if (VariableSizedImageData.maxImageIndex == -1) {
+    if (this.vsData.maxImageIndex == -1) {
       logStr(
-        `Error looking up max image index for last table index ${VariableSizedImageData.maxTableIndex}`
+        `Error looking up max image index for last table index ${this.vsData.maxTableIndex}`
       );
       return -1;
     }
 
     //
-    VariableSizedImageData.minImageIndex = DataParser.getFirstImageIndex(
-      VariableSizedImageData.minTableIndex
+    this.vsData.minImageIndex = this.getFirstImageIndex(
+      this.vsData.minTableIndex
     );
-    if (VariableSizedImageData.minImageIndex == -1) {
+    if (this.vsData.minImageIndex == -1) {
       logStr(
-        `Error looking up min image index for first table index ${VariableSizedImageData.maxTableIndex})`
+        `Error looking up min image index for first table index ${this.vsData.maxTableIndex})`
       );
       return -1;
     }
 
     //
     logStr(
-      `Determined maxTableIndex ${VariableSizedImageData.maxTableIndex}, maxImageIndex ${VariableSizedImageData.maxImageIndex}`
+      `Determined maxTableIndex ${this.vsData.maxTableIndex}, maxImageIndex ${this.vsData.maxImageIndex}`
     );
 
     return 0;
   }
 
-  public static getVariableSizedImageTableMetadata(tableIndex: number) {
-    const addr = DataParser.getROMAddressOfVariableSizedImageTable(tableIndex);
+  public getVariableSizedImageTableMetadata(tableIndex: number) {
+    const addr = this.getROMAddressOfVariableSizedImageTable(tableIndex);
     if (addr === null) {
       return null;
     }
 
     // sanity check (maybe a bit redundant at this point)
-    if (addr >= ROM.size) {
+    if (addr >= this.rom.size) {
       return null;
     }
 
@@ -947,9 +947,9 @@ export class DataParser {
     let ptr = addr;
 
     // Past the 0x00
-    while ((ROM.byteAtAddr(ptr++) & 0xff) != 0x00);
-    const height = ROM.byteAtAddr(ptr++);
-    const spacing = ROM.byteAtAddr(ptr++); // not sure at this point, 0x01 follows TableHeight
+    while ((this.rom.byteAtAddr(ptr++) & 0xff) != 0x00);
+    const height = this.rom.byteAtAddr(ptr++);
+    const spacing = this.rom.byteAtAddr(ptr++); // not sure at this point, 0x01 follows TableHeight
     return { height, spacing };
   }
 }

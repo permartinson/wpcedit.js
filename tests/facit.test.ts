@@ -21,9 +21,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
-import { ROM } from "../src/stores/ROM.js";
-import { FullFrameImageData } from "../src/stores/FullFrameImageData.js";
-import { VariableSizedImageData } from "../src/stores/VariableSizedImageData.js";
+import { legacy } from "../src/stores/Legacy.js";
 import type { Plane } from "../src/resources/Plane.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
@@ -65,23 +63,23 @@ function describeRom(data: Uint8Array) {
   const summary = {
     romSha1: createHash("sha1").update(data).digest("hex"),
     status,
-    size: hex(ROM.size),
-    basePage: hex(ROM.basePageIndex),
-    fontTableAddress: hex(VariableSizedImageData.tableAddress),
-    graphicsTableAddress: hex(FullFrameImageData.tableAddress),
+    size: hex(legacy.ctx.rom.size),
+    basePage: hex(legacy.ctx.rom.basePageIndex),
+    fontTableAddress: hex(legacy.ctx.vsData.tableAddress),
+    graphicsTableAddress: hex(legacy.ctx.ffData.tableAddress),
     checksum: {
       valid: WPCEdit.checksum.isValid,
       stored: hex(WPCEdit.checksum.stored),
       calculated: hex(WPCEdit.checksum.calculated),
       delta: hex(WPCEdit.checksum.delta),
     },
-    fontCount: ROM.vSImageTableMap.length,
+    fontCount: legacy.ctx.rom.vSImageTableMap.length,
     fullFrameCount: 0,
   };
 
   // Variable sized images (fonts and sprites): one line per font.
   const fonts: string[] = [];
-  ROM.vSImageTableMap.forEach((indices, table) => {
+  legacy.ctx.rom.vSImageTableMap.forEach((indices, table) => {
     const glyphs = indices.map((index) =>
       planeFingerprint(WPCEdit.variableSizedImage.getImageAt(table, index))
     );

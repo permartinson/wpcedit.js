@@ -1,26 +1,26 @@
+import { legacy } from "../stores/Legacy.js";
 import { toHex, logStr } from "../resources/Helpers.js";
-import { ROM } from "../stores/ROM.js";
 import { WPC } from "../resources/Constants.js";
 
 export class Checksum {
   public static get stored(): number {
     return (
-      ROM.byteAtAddr(ROM.nonPagedBankAddr + WPC.ChecksumOffset) * 256 +
-      ROM.byteAtAddr(ROM.nonPagedBankAddr + WPC.ChecksumOffset + 1)
+      legacy.ctx.rom.byteAtAddr(legacy.ctx.rom.nonPagedBankAddr + WPC.ChecksumOffset) * 256 +
+      legacy.ctx.rom.byteAtAddr(legacy.ctx.rom.nonPagedBankAddr + WPC.ChecksumOffset + 1)
     );
   }
 
   private static _getRomDelta() {
     return (
-      ROM.byteAtAddr(ROM.nonPagedBankAddr + WPC.DeltaOffset) * 256 +
-      ROM.byteAtAddr(ROM.nonPagedBankAddr + WPC.DeltaOffset + 1)
+      legacy.ctx.rom.byteAtAddr(legacy.ctx.rom.nonPagedBankAddr + WPC.DeltaOffset) * 256 +
+      legacy.ctx.rom.byteAtAddr(legacy.ctx.rom.nonPagedBankAddr + WPC.DeltaOffset + 1)
     );
   }
 
   public static get calculated(): number {
     let checksum = 0;
-    for (let i = 0; i < ROM.size; i++) {
-      checksum += ROM.byteAtAddr(i);
+    for (let i = 0; i < legacy.ctx.rom.size; i++) {
+      checksum += legacy.ctx.rom.byteAtAddr(i);
     }
     checksum %= 65536;
     return checksum;
@@ -49,10 +49,10 @@ export class Checksum {
 
   public static disable(): { data: Uint8Array; status: number } {
     const romDelta = this._getRomDelta();
-    const romData = ROM.data;
+    const romData = legacy.ctx.rom.data;
     let status = 0;
     if (romDelta != 0x00ff) {
-      romData.set([0x00, 0xff], ROM.nonPagedBankAddr + WPC.DeltaOffset);
+      romData.set([0x00, 0xff], legacy.ctx.rom.nonPagedBankAddr + WPC.DeltaOffset);
       status = 1;
       logStr("ROM modified to disable checksum.");
     }
@@ -64,7 +64,7 @@ export class Checksum {
     // Hence, some translation back and force from decimal is needed:
     version &= version;
     version = parseInt(version.toString(), 16);
-    const romData = ROM.data;
+    const romData = legacy.ctx.rom.data;
     const clearedChecksum = this._subtractChecksumAndDeltaBytes(
       this.calculated
     );
@@ -100,11 +100,11 @@ export class Checksum {
             newDelta = delta;
             romData.set(
               [(newDelta >> 8) & 0xff, newDelta & 0xff],
-              ROM.nonPagedBankAddr + WPC.DeltaOffset
+              legacy.ctx.rom.nonPagedBankAddr + WPC.DeltaOffset
             );
             romData.set(
               [(newChecksum >> 8) & 0xff, newChecksum & 0xff],
-              ROM.nonPagedBankAddr + WPC.ChecksumOffset
+              legacy.ctx.rom.nonPagedBankAddr + WPC.ChecksumOffset
             );
             logStr(
               `New checksum is ${toHex(newChecksum)} and delta is ${toHex(

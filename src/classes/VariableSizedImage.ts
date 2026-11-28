@@ -1,9 +1,6 @@
-import { DataParser } from "./DataParser.js";
-import { DmdDecoder } from "./DmdDecoder.js";
+import { legacy } from "../stores/Legacy.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
-import { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
 import { Plane } from "../resources/Plane.js";
-import { ROM } from "../stores/ROM.js";
 
 export class VariableSizedImage {
   private static instance: VariableSizedImage;
@@ -31,56 +28,55 @@ export class VariableSizedImage {
   }
 
   private constructor() {
-    VariableSizedImageData.init();
   }
 
   public prev(steps: number) {
-    DmdDecoder.decodePreviousIndex(steps, DataTypes.FontData);
+    legacy.ctx.decoder.decodePreviousIndex(steps, DataTypes.FontData);
   }
 
   public next(steps: number) {
-    DmdDecoder.decodeNextIndex(steps, DataTypes.FontData);
+    legacy.ctx.decoder.decodeNextIndex(steps, DataTypes.FontData);
   }
 
   public get maxImageIndex() {
-    return VariableSizedImageData.maxImageIndex;
+    return legacy.ctx.vsData.maxImageIndex;
   }
 
   public get minImageIndex() {
-    return VariableSizedImageData.minImageIndex;
+    return legacy.ctx.vsData.minImageIndex;
   }
 
   public get maxTableIndex() {
-    return VariableSizedImageData.maxTableIndex;
+    return legacy.ctx.vsData.maxTableIndex;
   }
 
   public get minTableIndex() {
-    return VariableSizedImageData.minTableIndex;
+    return legacy.ctx.vsData.minTableIndex;
   }
 
   public get indexMap() {
-    return ROM.vSImageTableMap;
+    return legacy.ctx.rom.vSImageTableMap;
   }
 
   public set index(index: number) {
-    VariableSizedImageData.currentImageIndex = index;
+    legacy.ctx.vsData.currentImageIndex = index;
   }
 
   public get index() {
-    return VariableSizedImageData.currentImageIndex;
+    return legacy.ctx.vsData.currentImageIndex;
   }
 
   public set table(table: number) {
-    VariableSizedImageData.currentTableIndex = table;
+    legacy.ctx.vsData.currentTableIndex = table;
   }
 
   public get table() {
-    return VariableSizedImageData.currentTableIndex;
+    return legacy.ctx.vsData.currentTableIndex;
   }
 
   public getImageAt(table: number, index: number) {
-    VariableSizedImageData.currentTableIndex = table;
-    VariableSizedImageData.currentImageIndex = index;
+    legacy.ctx.vsData.currentTableIndex = table;
+    legacy.ctx.vsData.currentImageIndex = index;
     VariableSizedImage._getCurrent();
     return VariableSizedImage.currentPlane;
   }
@@ -160,28 +156,28 @@ export class VariableSizedImage {
   }
 
   private static _getCurrent() {
-    DmdDecoder.decodeVariableSizedImageData();
+    legacy.ctx.decoder.decodeVariableSizedImageData();
     VariableSizedImage.currentPlane.image =
-      VariableSizedImageData.planes.plane0.data;
+      legacy.ctx.vsData.planes.plane0.data;
     VariableSizedImage.currentPlane.mask =
-      VariableSizedImageData.planes.plane0.skipped;
+      legacy.ctx.vsData.planes.plane0.skipped;
     VariableSizedImage.currentPlane.xor =
-      VariableSizedImageData.planes.plane0.xorBits;
+      legacy.ctx.vsData.planes.plane0.xorBits;
     VariableSizedImage.currentPlane.type =
-      VariableSizedImageData.planes.plane0.encoding;
+      legacy.ctx.vsData.planes.plane0.encoding;
     VariableSizedImage.currentPlane.width =
-      VariableSizedImageData.currentImageXSize;
+      legacy.ctx.vsData.currentImageXSize;
     VariableSizedImage.currentPlane.height =
-      VariableSizedImageData.currentImageYSize;
+      legacy.ctx.vsData.currentImageYSize;
     VariableSizedImage.currentPlane.xOffset =
-      VariableSizedImageData.currentImageXShift;
+      legacy.ctx.vsData.currentImageXShift;
     VariableSizedImage.currentPlane.yOffset =
-      VariableSizedImageData.currentImageYShift;
-    VariableSizedImage.currentPlane.address = VariableSizedImageData.address;
+      legacy.ctx.vsData.currentImageYShift;
+    VariableSizedImage.currentPlane.address = legacy.ctx.vsData.address;
     // The ROM address of this font or sprite table (not of the list of tables)
     VariableSizedImage.currentPlane.tableAddress =
-      DataParser.getROMAddressOfVariableSizedImageTable(
-        VariableSizedImageData.currentTableIndex
+      legacy.ctx.parser.getROMAddressOfVariableSizedImageTable(
+        legacy.ctx.vsData.currentTableIndex
       ) ?? -1;
   }
 }

@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
-import { VariableSizedImageData } from "../src/stores/VariableSizedImageData.js";
+import { legacy } from "../src/stores/Legacy.js";
 import { PlaneStatuses } from "../src/resources/Constants.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
@@ -21,7 +21,7 @@ describe.skipIf(!existsSync(romFile))("bi-color sprites (0xFE)", () => {
     const plane = WPCEdit.variableSizedImage.plane;
     expect([plane.width, plane.height]).toEqual([42, 31]);
     expect(plane.image.some((byte) => byte != 0)).toBe(true);
-    const planes = VariableSizedImageData.planes;
+    const planes = legacy.ctx.vsData.planes;
     expect(planes.plane1.status).toBe(PlaneStatuses.Valid);
     expect(planes.plane1.data.some((byte) => byte != 0)).toBe(true);
   });

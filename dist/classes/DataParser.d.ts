@@ -1,34 +1,37 @@
+import type { RomContext } from "./RomContext.js";
 export type WpcPointer = {
     addr: number;
     page: number;
 };
 export declare class DataParser {
-    private static instance;
-    private constructor();
-    static init(): DataParser;
-    static initTableAddrs(dataType: number): 0 | -1 | undefined;
-    private static skipPointer;
-    static getFirstImageIndex(tableIndex: number): number;
-    static getNextImageIndex(imageIndex: number, tableIndex: number): number;
-    static getLastImageIndex(imageIndex: number, tableIndex: number): {
+    private readonly rom;
+    private readonly vsData;
+    private readonly ffData;
+    constructor(ctx: RomContext);
+    private wordAt;
+    initTableAddrs(dataType: number): 0 | -1 | undefined;
+    private skipPointer;
+    getFirstImageIndex(tableIndex: number): number;
+    getNextImageIndex(imageIndex: number, tableIndex: number): number;
+    getLastImageIndex(imageIndex: number, tableIndex: number): {
         last: number;
         indices: number[];
     };
-    static getPrevImageIndex(imageIndex: number, tableIndex: number): number;
-    private static isValidTableIndex;
-    static getROMAddressOfVariableSizedImageTable(tableIndex: number): number | null;
-    static extractWPCAddrAndPageOfImageTable(tableIndex: number): WpcPointer | null;
-    private static getROMAddressFromWPCAddrAndPage;
-    private static getAddrToWPCAddressOfVariableSizedImageTable;
-    static getROMAddressFromAddrOf3ByteWPCAddrPage(src: number): number | null;
-    static getROMAddressFrom3ByteWPCAddrPage(addrHigh: number, addrLow: number, page: number): number | null;
-    private static getROMAddressFromWPCPointer;
-    static getROMAddressOfVariableSizedImageIndex(tableIndex: number, imageIndex: number): number | null;
-    private static extractWPCAddrAndPageFromBuffer;
-    private static validateWPCPointer;
-    private static processHitType;
-    static preAnalyzeVariableSizedImageTable(): 0 | -1;
-    static getVariableSizedImageTableMetadata(tableIndex: number): {
+    getPrevImageIndex(imageIndex: number, tableIndex: number): number;
+    private isValidTableIndex;
+    getROMAddressOfVariableSizedImageTable(tableIndex: number): number | null;
+    extractWPCAddrAndPageOfImageTable(tableIndex: number): WpcPointer | null;
+    private getROMAddressFromWPCAddrAndPage;
+    private getAddrToWPCAddressOfVariableSizedImageTable;
+    getROMAddressFromAddrOf3ByteWPCAddrPage(src: number): number | null;
+    getROMAddressFrom3ByteWPCAddrPage(addrHigh: number, addrLow: number, page: number): number | null;
+    private getROMAddressFromWPCPointer;
+    getROMAddressOfVariableSizedImageIndex(tableIndex: number, imageIndex: number): number | null;
+    private extractWPCAddrAndPageFromBuffer;
+    private validateWPCPointer;
+    private processHitType;
+    preAnalyzeVariableSizedImageTable(): 0 | -1;
+    getVariableSizedImageTableMetadata(tableIndex: number): {
         height: number;
         spacing: number;
     } | null;

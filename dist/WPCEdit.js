@@ -1,18 +1,13 @@
-import { DataParser } from "./classes/DataParser.js";
+import { legacy } from "./stores/Legacy.js";
 import { Settings } from "./stores/Settings.js";
-import { VariableSizedImageData } from "./stores/VariableSizedImageData.js";
-import { FullFrameImageData } from "./stores/FullFrameImageData.js";
 import { VariableSizedImage } from "./classes/VariableSizedImage.js";
 import { FullFrameImage } from "./classes/FullFrameImage.js";
-import { ROM } from "./stores/ROM.js";
 import { DataTypes } from "./resources/Constants.js";
 import { Checksum } from "./classes/Checksum.js";
 export { DmdImage } from "./classes/DmdImage.js";
 export class WPCEdit {
     constructor() {
         Settings.init();
-        FullFrameImageData.init();
-        VariableSizedImageData.init();
     }
     static init() {
         if (WPCEdit.instance) {
@@ -23,29 +18,29 @@ export class WPCEdit {
     }
     static reloadData() {
         let status = { error: false, msg: '' };
-        VariableSizedImageData.currentImageIndex = 0;
-        VariableSizedImageData.currentTableIndex = 0;
-        VariableSizedImageData.maxImageIndex = 0;
-        VariableSizedImageData.maxTableIndex = 0;
-        VariableSizedImageData.minImageIndex = 0;
-        VariableSizedImageData.minTableIndex = 0;
-        if (DataParser.initTableAddrs(DataTypes.FontData) != 0) {
+        legacy.ctx.vsData.currentImageIndex = 0;
+        legacy.ctx.vsData.currentTableIndex = 0;
+        legacy.ctx.vsData.maxImageIndex = 0;
+        legacy.ctx.vsData.maxTableIndex = 0;
+        legacy.ctx.vsData.minImageIndex = 0;
+        legacy.ctx.vsData.minTableIndex = 0;
+        if (legacy.ctx.parser.initTableAddrs(DataTypes.FontData) != 0) {
             const msg = "Could not determine data table location in ROM image.";
             console.warn(msg);
             status.error = true;
             status.msg = msg;
         }
-        FullFrameImageData.currentImageIndex = 0;
-        if (DataParser.preAnalyzeVariableSizedImageTable() == -1) {
-            const msg = "Error from DataParser.preAnalyzeVariableSizedImageTable()";
+        legacy.ctx.ffData.currentImageIndex = 0;
+        if (legacy.ctx.parser.preAnalyzeVariableSizedImageTable() == -1) {
+            const msg = "Error from legacy.ctx.parser.preAnalyzeVariableSizedImageTable()";
             console.warn(msg);
             status.error = true;
             status.msg = msg;
             return status;
         }
-        VariableSizedImageData.currentTableIndex = VariableSizedImageData.minTableIndex;
-        VariableSizedImageData.currentImageIndex = DataParser.getFirstImageIndex(VariableSizedImageData.currentTableIndex);
-        if (VariableSizedImageData.currentImageIndex == -1) {
+        legacy.ctx.vsData.currentTableIndex = legacy.ctx.vsData.minTableIndex;
+        legacy.ctx.vsData.currentImageIndex = legacy.ctx.parser.getFirstImageIndex(legacy.ctx.vsData.currentTableIndex);
+        if (legacy.ctx.vsData.currentImageIndex == -1) {
             const msg = "Error setting up first image index.";
             status.error = true;
             status.msg = msg;
@@ -54,7 +49,7 @@ export class WPCEdit {
         return status;
     }
     static setRom(data) {
-        const result = ROM.setRom(data);
+        const result = legacy.ctx.rom.setRom(data);
         let status = { error: false, msg: '' };
         if (!result.error) {
             const reload = this.reloadData();

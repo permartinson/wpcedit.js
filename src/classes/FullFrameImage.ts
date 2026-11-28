@@ -1,6 +1,5 @@
+import { legacy } from "../stores/Legacy.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
-import { DmdDecoder } from "./DmdDecoder.js";
-import { FullFrameImageData } from "../stores/FullFrameImageData.js";
 import { Plane } from "../resources/Plane.js";
 
 export class FullFrameImage {
@@ -29,15 +28,14 @@ export class FullFrameImage {
   }
 
   private constructor() {
-    FullFrameImageData.init();
   }
 
   public prev(steps: number) {
-    DmdDecoder.decodePreviousIndex(steps, DataTypes.Graphics);
+    legacy.ctx.decoder.decodePreviousIndex(steps, DataTypes.Graphics);
   }
 
   public next(steps: number) {
-    DmdDecoder.decodeNextIndex(steps, DataTypes.Graphics);
+    legacy.ctx.decoder.decodeNextIndex(steps, DataTypes.Graphics);
   }
 
   public get minImageIndex() {
@@ -65,11 +63,11 @@ export class FullFrameImage {
   }
 
   public set index(index: number) {
-    FullFrameImageData.currentImageIndex = Math.max(0, index);
+    legacy.ctx.ffData.currentImageIndex = Math.max(0, index);
   }
 
   public get index() {
-    return FullFrameImageData.currentImageIndex;
+    return legacy.ctx.ffData.currentImageIndex;
   }
 
   public get plane(): Plane {
@@ -78,7 +76,7 @@ export class FullFrameImage {
   }
 
   public getPlaneAt(index: number) {
-    FullFrameImageData.currentImageIndex = Math.max(0, index);
+    legacy.ctx.ffData.currentImageIndex = Math.max(0, index);
     FullFrameImage._getCurrent();
     return FullFrameImage.currentPlane;
   }
@@ -140,20 +138,20 @@ export class FullFrameImage {
   }
 
   private static _getCurrent() {
-    DmdDecoder.decodeFullFrameGraphic(FullFrameImageData.currentImageIndex);
+    legacy.ctx.decoder.decodeFullFrameGraphic(legacy.ctx.ffData.currentImageIndex);
     FullFrameImage.currentPlane.image =
-      FullFrameImageData.planes.plane0.data;
+      legacy.ctx.ffData.planes.plane0.data;
     FullFrameImage.currentPlane.mask =
-      FullFrameImageData.planes.plane0.skipped;
+      legacy.ctx.ffData.planes.plane0.skipped;
     FullFrameImage.currentPlane.xor =
-      FullFrameImageData.planes.plane0.xorBits;
+      legacy.ctx.ffData.planes.plane0.xorBits;
     FullFrameImage.currentPlane.flags =
-      FullFrameImageData.planes.plane0.xorFlags;
+      legacy.ctx.ffData.planes.plane0.xorFlags;
     FullFrameImage.currentPlane.type =
-      FullFrameImageData.planes.plane0.encoding;
+      legacy.ctx.ffData.planes.plane0.encoding;
     FullFrameImage.currentPlane.address =
-      FullFrameImageData.planes.plane0.address;
+      legacy.ctx.ffData.planes.plane0.address;
     FullFrameImage.currentPlane.tableAddress =
-      FullFrameImageData.planes.plane0.tableAddress;
+      legacy.ctx.ffData.planes.plane0.tableAddress;
   }
 }

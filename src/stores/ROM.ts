@@ -1,37 +1,24 @@
 import { WPC } from "../resources/Constants.js";
 import { logStr } from "../resources/Helpers.js";
 
-export class ROM {
-    private static instance: ROM;
+/** The ROM image and its layout, like CommonData in the original WPC Edit. */
+export class RomData {
+    private currentData: Uint8Array = new Uint8Array(0);
+    public size: number = 0;
+    public startPtr: number = 0;
+    public endPtr: number = 0;
+    public totalPages: number = 0; // includes non-banked, conceptual pages (2 pages nonbanked)
+    public basePageIndex: number = 0;
+    public vSImageTableMap: number[][] = [[0]]; // a map of all variable sized image tables, and images
 
-    private static currentData: Uint8Array;
-    public static size: number = 0;
-    public static startPtr: number = 0;
-    public static endPtr: number = 0;
-    public static totalPages: number = 0; // includes non-banked, conceptual pages (2 pages nonbanked)
-    public static basePageIndex: number = 0;
-    public static vSImageTableMap: number[][]; // a map of all variable sized image tables, and images
-
-    private constructor(data: Uint8Array) {
-        ROM.setRom(data);
-    }
-
-    public static init(data: Uint8Array) {
-        if(ROM.instance) {
-            return this.instance;
-        }
-        this.instance = new ROM(data);
-        return this.instance;
-    }
-
-    public static byteAtAddr(addr:number) {
-        if (addr > ROM.size) {
+    public byteAtAddr(addr:number) {
+        if (addr > this.size) {
           logStr("ERROR: Address is out of range!");
         }
         return this.currentData[addr] & 0xFF;
     }
 
-    public static setRom(data: Uint8Array) {
+    public setRom(data: Uint8Array) {
         const length = data.length;
         const status = {error:false,msg:''}
         if (length != 0x40000 && length != 0x80000 && length != 0x100000) {
@@ -41,26 +28,26 @@ export class ROM {
             status.msg = msg;
             return status;
         }
-        ROM.size = length;
-        ROM.endPtr = length;
-        ROM.currentData = data;
-        ROM.totalPages = Math.floor( (length + (WPC.PageLength - 1)) / WPC.PageLength );
-        ROM.startPtr = 0;
-        ROM.endPtr = ROM.size - 1;
-        ROM.basePageIndex = ROM.byteAtAddr(ROM.startPtr) & 0xff;
-        ROM.vSImageTableMap = [[0]];
+        this.size = length;
+        this.endPtr = length;
+        this.currentData = data;
+        this.totalPages = Math.floor( (length + (WPC.PageLength - 1)) / WPC.PageLength );
+        this.startPtr = 0;
+        this.endPtr = this.size - 1;
+        this.basePageIndex = this.byteAtAddr(this.startPtr) & 0xff;
+        this.vSImageTableMap = [[0]];
         return status;
     }
 
-    public static get data():Uint8Array {
-        return ROM.currentData;
+    public get data():Uint8Array {
+        return this.currentData;
     }
 
-    public static set data(data: Uint8Array) {
-        ROM.setRom(data);
+    public set data(data: Uint8Array) {
+        this.setRom(data);
     }
 
-    public static get nonPagedBankAddr() {
-        return ROM.size -  WPC.BaseCodeAddrNonpagedRom;
+    public get nonPagedBankAddr() {
+        return this.size -  WPC.BaseCodeAddrNonpagedRom;
     }
 };

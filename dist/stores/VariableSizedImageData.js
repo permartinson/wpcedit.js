@@ -1,6 +1,18 @@
 import { WPC } from "../resources/Constants.js";
 export class VariableSizedImageData {
     constructor() {
+        this.tableAddress = 0;
+        this.address = 0;
+        this.currentTableIndex = 0;
+        this.currentImageIndex = 0;
+        this.currentImageXSize = 0;
+        this.currentImageYSize = 0;
+        this.currentImageXShift = 0;
+        this.currentImageYShift = 0;
+        this.minTableIndex = 0;
+        this.minImageIndex = 0;
+        this.maxTableIndex = 0;
+        this.maxImageIndex = 0;
         const plane = new Uint8Array(WPC.DmdPageBytes);
         const dmdPlane = {
             status: 0,
@@ -13,28 +25,9 @@ export class VariableSizedImageData {
             address: 0,
             tableAddress: 0,
         };
-        VariableSizedImageData.planes = {
+        this.planes = {
             plane0: dmdPlane,
             plane1: dmdPlane,
         };
     }
-    static init() {
-        if (VariableSizedImageData.instance) {
-            return this.instance;
-        }
-        this.instance = new VariableSizedImageData();
-        return this.instance;
-    }
 }
-VariableSizedImageData.tableAddress = 0;
-VariableSizedImageData.address = 0;
-VariableSizedImageData.currentTableIndex = 0;
-VariableSizedImageData.currentImageIndex = 0;
-VariableSizedImageData.currentImageXSize = 0;
-VariableSizedImageData.currentImageYSize = 0;
-VariableSizedImageData.currentImageXShift = 0;
-VariableSizedImageData.currentImageYShift = 0;
-VariableSizedImageData.minTableIndex = 0;
-VariableSizedImageData.minImageIndex = 0;
-VariableSizedImageData.maxTableIndex = 0;
-VariableSizedImageData.maxImageIndex = 0;
