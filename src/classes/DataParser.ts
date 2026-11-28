@@ -424,7 +424,7 @@ export class DataParser {
     return true;
   }
 
-  private static getROMAddressOfVariableSizedImageTable(tableIndex: number) {
+  public static getROMAddressOfVariableSizedImageTable(tableIndex: number) {
     const pointer = this.extractWPCAddrAndPageOfImageTable(tableIndex);
     if (pointer === null) {
       return null;

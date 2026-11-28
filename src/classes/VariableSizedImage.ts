@@ -1,3 +1,4 @@
+import { DataParser } from "./DataParser.js";
 import { DmdDecoder } from "./DmdDecoder.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
 import { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
@@ -177,7 +178,10 @@ export class VariableSizedImage {
     VariableSizedImage.currentPlane.yOffset =
       VariableSizedImageData.currentImageYShift;
     VariableSizedImage.currentPlane.address = VariableSizedImageData.address;
+    // The ROM address of this font or sprite table (not of the list of tables)
     VariableSizedImage.currentPlane.tableAddress =
-      VariableSizedImageData.tableAddress;
+      DataParser.getROMAddressOfVariableSizedImageTable(
+        VariableSizedImageData.currentTableIndex
+      ) ?? -1;
   }
 }

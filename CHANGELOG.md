@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Image encoding 0x0A/0x0B read one more skip count after the image was full, and could write 0x00 over the last byte. It now stops when the image is full, like the original WPC Edit. The facit changes for 25 full frame images: 24 in Dirty Harry and 1 in Fish Tales.
 - A repeat count of 0 in image encodings 0x01/0x02, 0x04/0x05 and 0x06/0x07 repeated the value until the image was full. In the original WPC Edit it means 256 repeats (the count is an unsigned char), and that is what it does now. The facit changes for 1 full frame image (image 14 in Junk Yard, jy_cpu.03).
 - `variableSizedImage.prev()` from the first image of a font or sprite table gave table and image index -1. It now goes to the last image of the table before, like the original WPC Edit. No change in the facit.
+- The `tableAddress` of a font or sprite (`variableSizedImage.plane.tableAddress`) was the same for every table: the address of the list of tables. It is now the ROM address of the font or sprite table itself. `DataParser.getROMAddressOfVariableSizedImageTable()` is now public. No change in the facit (the table address is not part of it).
 
 ## [0.5.2] - 2026-11-28
 

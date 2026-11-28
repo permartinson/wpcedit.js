@@ -1,3 +1,4 @@
+import { DataParser } from "./DataParser.js";
 import { DmdDecoder } from "./DmdDecoder.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
 import { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
@@ -98,6 +99,7 @@ export class VariableSizedImage {
         return fullFrameImage;
     }
     static _getCurrent() {
+        var _a;
         DmdDecoder.decodeVariableSizedImageData();
         VariableSizedImage.currentPlane.image =
             VariableSizedImageData.planes.plane0.data;
@@ -117,7 +119,7 @@ export class VariableSizedImage {
             VariableSizedImageData.currentImageYShift;
         VariableSizedImage.currentPlane.address = VariableSizedImageData.address;
         VariableSizedImage.currentPlane.tableAddress =
-            VariableSizedImageData.tableAddress;
+            (_a = DataParser.getROMAddressOfVariableSizedImageTable(VariableSizedImageData.currentTableIndex)) !== null && _a !== void 0 ? _a : -1;
     }
 }
 VariableSizedImage.currentPlane = {

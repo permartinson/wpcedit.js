@@ -25,3 +25,23 @@ describe.skipIf(!existsSync(romFile))("prev()", () => {
     expect(lastOfTable0).toBeGreaterThan(0);
   });
 });
+
+describe.skipIf(!existsSync(romFile))("tableAddress", () => {
+  test("is the address of each font or sprite table", () => {
+    WPCEdit.setRom(new Uint8Array(readFileSync(romFile)));
+    const images = WPCEdit.variableSizedImage;
+    const addresses = [0, 1, 2].map((table) => {
+      images.table = table;
+      images.index = DataParser.getFirstImageIndex(table);
+      return images.plane.tableAddress;
+    });
+    expect(new Set(addresses).size).toBe(3);
+    for (const [table, address] of addresses.entries()) {
+      expect(address).toBe(DataParser.getROMAddressOfVariableSizedImageTable(table));
+      // the first image of the table comes after the table itself
+      images.table = table;
+      images.index = DataParser.getFirstImageIndex(table);
+      expect(images.plane.address).toBeGreaterThan(address);
+    }
+  });
+});
