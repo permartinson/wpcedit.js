@@ -1,3 +1,4 @@
+import { mergePlanes } from "./Compose.js";
 import { legacy } from "../stores/Legacy.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
 export class FullFrameImage {
@@ -61,40 +62,7 @@ export class FullFrameImage {
         return mergedImage;
     }
     mergePlanes(img1, plane2) {
-        const img2 = plane2.image;
-        const mask = plane2.mask;
-        const xor = plane2.xor;
-        const flags = plane2.flags;
-        const imageSize = Math.min(img1.length, img2.length);
-        let mergedImage = new Uint8Array(imageSize);
-        let i;
-        for (i = 0; i < imageSize; i++) {
-            let skip = false;
-            let img1Byte = img1[i];
-            let img2Byte = img2[i];
-            if (flags[i] > 0) {
-                for (let j = 0; j < 8; j++) {
-                    const xorBit = (xor[i] >> j) & 0x01;
-                    const flagBit = (flags[i] >> j) & 0x01;
-                    const img1Bit = (img1Byte >> j) & 0x01;
-                    if (flagBit) {
-                        if (xorBit) {
-                            img2Byte |= (~img1Bit & 0x01) << j;
-                        }
-                        else {
-                            img2Byte |= img1Bit << j;
-                        }
-                    }
-                }
-            }
-            if (mask[i] == 0xff) {
-                mergedImage[i] = img1Byte;
-            }
-            else {
-                mergedImage[i] = img2Byte;
-            }
-        }
-        return mergedImage;
+        return mergePlanes(img1, plane2.image, plane2.mask, plane2.xor, plane2.flags);
     }
     static _getCurrent() {
         legacy.ctx.decoder.decodeFullFrameGraphic(legacy.ctx.ffData.currentImageIndex);

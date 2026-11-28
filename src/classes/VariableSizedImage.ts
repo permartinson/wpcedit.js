@@ -1,3 +1,4 @@
+import { placeInFullFrame } from "./Compose.js";
 import { legacy } from "../stores/Legacy.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
 import { Plane } from "../resources/Plane.js";
@@ -92,67 +93,7 @@ export class VariableSizedImage {
     yOffset: number,
     fullFrameImage: Uint8Array = new Uint8Array(WPC.DmdPageBytes)
   ): Uint8Array {
-    const vsByteWidth = Math.ceil(vsPlane.width / 8); // The size of the VS image, rounded up to full bytes
-    // The bits will be moved this amount within the destination bytes (0-7, also when xOffset is negative):
-    const bitOffset = ((xOffset % 8) + 8) % 8;
-    const rowBytes = WPC.DmdCols / 8;
-
-    // Calculate how many bytes the VS image will need when the offset has been applied:
-    const bytesPerRow = Math.ceil((bitOffset + vsPlane.width + 1) / 8);
-    const vsImageLength = bytesPerRow * vsPlane.height;
-
-    // Masks values for merging the fullframe image with the VS image
-    const startMask = 0xff >> (8 - bitOffset);
-    const endBits = (bitOffset + vsPlane.width) % 8; // The number of bits used in the last byte of a row (0 = all 8)
-    const endMask = (0xff << endBits) & 0xff;
-
-    for (let i = 0; i < vsImageLength; i++) {
-      const col = i % bytesPerRow;
-      const row = Math.floor(i / bytesPerRow);
-
-      // References to the original bytes in the VS image:
-      const prevByteIndex = vsByteWidth * row + (col - 1);
-      const thisByteIndex = vsByteWidth * row + col;
-
-      // Calculate the byte position in the fullframe image that will be written over by the new bytes:
-      const destXPos = Math.floor(xOffset / 8) + col;
-      const destYPos = yOffset + row;
-      const destPos = destYPos * rowBytes + destXPos;
-
-      // Cut off the parts that are outside the full frame image. Without this, a byte past the
-      // right edge would be written at the start of the next row.
-      if (destXPos < 0 || destXPos >= rowBytes || destYPos < 0 || destYPos >= WPC.DmdRows) {
-        continue;
-      }
-
-      // Store the original value of that byte so that we can merge them:
-      const sourceByte = fullFrameImage[destPos];
-      let mergeByte = sourceByte & startMask; // removing the bits that should contain the VS image
-
-      // Figuring out the new byte values, after the offset has been applied:
-      let prevByte = 0x00;
-      let thisByte = 0x00;
-
-      // Move the bits to their new position:
-      if (col > 0) {
-        prevByte = (vsPlane.image[prevByteIndex] >> (8 - bitOffset)) & 0xff;
-        mergeByte = 0x00; // Only merge with the fullframe image if it is the first byte in the line
-      }
-      if (col < bytesPerRow) {
-        thisByte = (vsPlane.image[thisByteIndex] << bitOffset) & 0xff;
-        thisByte = (mergeByte + thisByte) & 0xff;
-      }
-      let destByte = prevByte + thisByte; // Combine the bytes
-
-      // Remove the last bits and merge with the fullframe image:
-      if (col == bytesPerRow - 1) {
-        destByte = destByte & (0xff >> (8 - endBits));
-        destByte = destByte + (sourceByte & endMask);
-      }
-      // Store the byte back into the fullframe image:
-      fullFrameImage[destPos] = destByte;
-    }
-    return fullFrameImage;
+    return placeInFullFrame(vsPlane.image, vsPlane.width, vsPlane.height, xOffset, yOffset, fullFrameImage);
   }
 
   private static _getCurrent() {

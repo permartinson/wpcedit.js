@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `DmdImage`, the image class of the coming 1.0 API, with `toPixels()` (one byte per pixel, row by row from the top) and `toBmp()` (a complete 1-bit BMP file in the image's own size, optionally inverted). The BMP rows are padded to a multiple of 4 bytes, so images of any width can be exported; for 128 x 32 the file is the same as the app's export today. Not used by the rest of the library yet.
+- The 1.0 API, next to the old one: `WPCEdit.load(data)` returns a `Rom` with its own copy of the data, so several ROMs can be open at once. `rom.fullFrames` (`count`, `get(i)`), `rom.fonts` (each with `index`, `address`, `indices`, `glyph(i)`, and iterable) and `rom.checksum` (`stored`, `calculated`, `delta`, `isValid`, `update()`, `disable()`) give `DmdImage`s and checksum data. `rom.isModified`, `rom.revert()` and `rom.toBytes()` handle changes. `WPCEdit.placeInFrame(glyph, x, y, background?)` and `WPCEdit.mergePlanes(frame, other)` compose images. A test checks that the new API decodes every full frame and glyph exactly like the old one.
 
 ### Changed
 - TypeScript 5.9 instead of 4.9 as the dev dependency for building. `moduleResolution` is now `bundler`, because `node` is removed in TypeScript 7. The public methods get explicit `Uint8Array` return types, so the type declarations stay readable for TypeScript versions before 5.7. The JavaScript and type declarations in `dist/` are byte-for-byte the same as before. The code also builds with TypeScript 7.0 without errors.

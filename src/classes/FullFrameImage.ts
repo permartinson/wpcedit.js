@@ -1,3 +1,4 @@
+import { mergePlanes } from "./Compose.js";
 import { legacy } from "../stores/Legacy.js";
 import { DataTypes, WPC } from "../resources/Constants.js";
 import { Plane } from "../resources/Plane.js";
@@ -98,43 +99,7 @@ export class FullFrameImage {
   }
 
   public mergePlanes(img1: Uint8Array, plane2: Plane): Uint8Array {
-    const img2 = plane2.image;
-    const mask = plane2.mask;
-    const xor = plane2.xor;
-    const flags = plane2.flags;
-    // make sure the data stays within bounds if the planes would have different sizes (though they SHOULD always be the same):
-    const imageSize = Math.min(img1.length, img2.length);
-
-    let mergedImage = new Uint8Array(imageSize);
-    let i;
-    for (i = 0; i < imageSize; i++) {
-      let skip = false;
-      let img1Byte = img1[i];
-      let img2Byte = img2[i];
-      if (flags[i] > 0) {
-        // if it got an xor flag, loop the byte and apply it
-        for (let j = 0; j < 8; j++) {
-          const xorBit = (xor[i] >> j) & 0x01;
-          const flagBit = (flags[i] >> j) & 0x01;
-          const img1Bit = (img1Byte >> j) & 0x01;
-          if (flagBit) {
-            if (xorBit) {
-              // XOR flag <and> XOR bit then flip bit from previous display
-              img2Byte |= (~img1Bit & 0x01) << j;
-            } else {
-              // XOR flag <and NOT> XOR bit, then treat it as a skip
-              img2Byte |= img1Bit << j;
-            }
-          }
-        }
-      }
-      if (mask[i] == 0xff) {
-        mergedImage[i] = img1Byte;
-      } else {
-        mergedImage[i] = img2Byte;
-      }
-    }
-    return mergedImage;
+    return mergePlanes(img1, plane2.image, plane2.mask, plane2.xor, plane2.flags);
   }
 
   private static _getCurrent() {

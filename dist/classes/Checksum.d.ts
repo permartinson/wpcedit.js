@@ -1,10 +1,22 @@
+import type { RomData } from "../stores/ROM.js";
+export declare class ChecksumCalc {
+    private readonly rom;
+    constructor(rom: RomData);
+    private word;
+    get stored(): number;
+    get delta(): number;
+    get calculated(): number;
+    get isValid(): boolean;
+    private static byteSumOf16bitVal;
+    disable(): number;
+    update(version: number, force?: boolean): number;
+}
 export declare class Checksum {
+    private static get current();
     static get stored(): number;
-    private static _getRomDelta;
     static get calculated(): number;
     static get delta(): number;
-    private static _byteSumOf16bitVal;
-    private static _subtractChecksumAndDeltaBytes;
+    static get isValid(): boolean;
     static disable(): {
         data: Uint8Array;
         status: number;
@@ -13,5 +25,4 @@ export declare class Checksum {
         data: Uint8Array;
         status: number;
     };
-    static get isValid(): boolean;
 }
