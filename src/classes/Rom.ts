@@ -305,6 +305,6 @@ export class Rom {
     );
     this.fullFrames.reset();
     const found = new StringFinder(rom).find();
-    this._strings = new RomStrings(found.languages, found.lookupAddress, found.tables);
+    this._strings = new RomStrings(found.languages, found.lookupAddress, found.tables, rom.data);
   }
 }

@@ -1,5 +1,6 @@
 import type { RomData } from "../stores/ROM.js";
 import { WPC } from "../resources/Constants.js";
+import { sha1 } from "../resources/Sha1.js";
 
 /**
  * Where the game's code finds a string table:
@@ -662,6 +663,31 @@ export class StringFinder {
   }
 }
 
+/** The version of the JSON format of `RomStrings.toJSON()`. */
+export const STRINGS_FORMAT_VERSION = 1;
+
+/** One string in the JSON export. See `RomStrings.toJSON()`. */
+export interface StringExportEntry {
+  /** Stays the same for the same string in the same ROM: see `RomStrings.key()`. */
+  key: string;
+  index: number;
+  address: number;
+  text: string;
+  length: number;
+  maxLength: number;
+  sameAs?: number;
+  codeAddress?: number;
+}
+
+/** The JSON export of the strings of a ROM. */
+export interface StringExport {
+  format: "wpcedit-strings";
+  version: number;
+  rom: { sha1: string; size: number };
+  languages: number;
+  tables: (Omit<StringTable, "entries"> & { entries: StringExportEntry[] })[];
+}
+
 /** The strings of a ROM. */
 export class RomStrings {
   private readonly byKey = new Map<string, StringTable>();
@@ -671,7 +697,8 @@ export class RomStrings {
     public readonly languages: number,
     /** The position of the game's string lookup function in the ROM, or -1. */
     public readonly lookupAddress: number,
-    private readonly all: readonly StringTable[]
+    private readonly all: readonly StringTable[],
+    private readonly data: Uint8Array = new Uint8Array(0)
   ) {
     for (const table of all) {
       this.byKey.set(`${table.source}/${table.group}/${table.language}`, table);
@@ -686,6 +713,53 @@ export class RomStrings {
   /** The table for a source, group and language, or null. */
   public table(source: StringSource, group: number, language: number | null = 0): StringTable | null {
     return this.byKey.get(`${source}/${group}/${language}`) ?? null;
+  }
+
+  /**
+   * A key for a string that stays the same as long as the ROM is the same:
+   * `source/group/language/index` (language `-` when there is none), and
+   * `code/0x<address>` for text the code loads directly, which has no
+   * number of its own.
+   */
+  public key(table: StringTable, entry: RomString): string {
+    if (table.source == "code") {
+      return `code/0x${entry.address.toString(16)}`;
+    }
+    return `${table.source}/${table.group}/${table.language ?? "-"}/${entry.index}`;
+  }
+
+  /**
+   * All strings as a plain object for JSON (`JSON.stringify(rom.strings)`).
+   * The format is made so that a changed file can be read in again later:
+   * it has a format version, the SHA-1 of the ROM and a stable key per
+   * string, and the text is escaped so that it turns back into the same
+   * bytes (`unescapeText()`). Positions are ROM positions, as numbers.
+   */
+  public toJSON(): StringExport {
+    return {
+      format: "wpcedit-strings",
+      version: STRINGS_FORMAT_VERSION,
+      rom: { sha1: sha1(this.data), size: this.data.length },
+      languages: this.languages,
+      tables: this.all.map((table) => ({
+        source: table.source,
+        group: table.group,
+        language: table.language,
+        address: table.address,
+        pointerAddress: table.pointerAddress,
+        codeAddress: table.codeAddress,
+        entries: table.entries.map((entry) => ({
+          key: this.key(table, entry),
+          index: entry.index,
+          address: entry.address,
+          text: entry.text,
+          length: entry.length,
+          maxLength: entry.maxLength,
+          ...(entry.sameAs !== undefined ? { sameAs: entry.sameAs } : {}),
+          ...(entry.codeAddress !== undefined ? { codeAddress: entry.codeAddress } : {}),
+        })),
+      })),
+    };
   }
 
   /**

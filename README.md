@@ -39,6 +39,10 @@ for (let i = 0; i < rom.fullFrames.count; i++) {
 for (const [index, glyph] of rom.fonts[2]) {
   if (glyph) writeFileSync(`font2-${index}.bmp`, glyph.toBmp());
 }
+
+// The game's texts
+console.log(rom.strings.get(0x0f).text); // the game's own string number 0x0F
+writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 ```
 
 ## API
@@ -55,6 +59,9 @@ for (const [index, glyph] of rom.fonts[2]) {
 - `rom.fullFrames.count`: the number of full frame images. The graphics table has no length in the ROM, so it ends at the first entry that isn't a valid image.
 - `rom.fullFrames.get(index)`: the full frame image at the index as a `DmdImage`, or `null` if it can't be decoded. `rom.fullFrames` can also be used in a `for...of` loop.
 - `rom.fonts`: an array with one `Font` per font or sprite table.
+- `rom.strings`: the texts of the game, see [Strings](#strings).
+- `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer).
+- `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
 - `rom.checksum`: the checksum, see below.
 - `rom.size`: the size of the ROM in bytes.
 - `rom.isModified`: `true` if the ROM has changed since it was loaded.
@@ -67,6 +74,7 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 
 - `font.index`: the index of the table in `rom.fonts`.
 - `font.address`: the ROM address of the table, or -1.
+- `font.pointerAddress`: the ROM address of the pointer to the table in the list of tables.
 - `font.indices`: the glyph indices the table holds.
 - `font.glyph(index)`: the glyph as a `DmdImage`, or `null` if the table doesn't hold it or it can't be decoded.
 - `for (const [index, glyph] of font)`: goes through all glyphs in the table.
@@ -81,6 +89,64 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 - `disable()`: sets the delta to 0x00FF, which turns off the checksum test (and some other startup tests) in the game. Returns 1 if the ROM changed, otherwise 0. When the modified ROM is ready, write a correct checksum with `update()`, so that the game warns you about errors.
 
 `update()` and `disable()` change the ROM: `rom.isModified` becomes `true`, and `rom.toBytes()` gives the new data.
+
+## Strings
+
+`rom.strings` holds the texts the game shows, read when the ROM is loaded. The library follows the same way as the game's code: it finds the game's string lookup function (described by Garrett Lee for Indiana Jones L-7), reads the number of languages from the code, and goes from the code to the tables and from the tables to the strings. Only what the code reaches is taken, so there are no guesses.
+
+Each table has a `source`, which says what kind of code reaches it:
+
+| `source` | What |
+|---|---|
+| `"game"` | The game list of the lookup function. Group 0 holds the string numbers 0x0000-0x7FFF; the next groups (solenoid test, switches, adjustments, audits ...) are loaded by other code. |
+| `"menu"` | The menu list: string numbers 0x8000-0xBFFF. |
+| `"diag"` | The diagnostics list: string numbers 0xC000-0xFFFF. |
+| `"list"` | A list of its own that the code picks by language, like award and instruction texts in Medieval Madness or the quiz in NBA Fastbreak. |
+| `"code"` | Text the code loads directly, mostly credits. One table with `language: null`. |
+
+- `rom.strings.languages`: the number of languages (3 or 4), or 0 if the ROM has no string lookup function.
+- `rom.strings.get(id, language = 0)`: the string with the game's own number, the way the lookup function finds it, or `null`. Language 0 is English. If the game has only one language, that one is returned.
+- `rom.strings.tables()`: all tables. `rom.strings.table(source, group, language)` finds one.
+- `rom.strings.lookupAddress`: the ROM address of the lookup function.
+
+A table has `source`, `group` (its number in the list), `language` (or `null`), `address`, `pointerAddress` (the 3-byte pointer to it, or -1) and `codeAddress` (the instruction that loads the list, or -1), and `entries`. Each string has:
+
+- `index`: its place in the table.
+- `address`: the ROM address of its first byte.
+- `bytes` and `text`: the bytes without the ending 0x00, and the same as text (see below).
+- `length` and `maxLength`: the number of bytes, and how many fit at the address (up to the next known string, over 0x00 or 0xFF padding). Strings are packed tightly, so a longer text has to be moved.
+- `sameAs`: the index of an earlier string in the same table with the same address, if any.
+- `codeAddress`: for `code` strings, the `LDX` instruction that loads it.
+
+All addresses are positions in the ROM file.
+
+### Text
+
+The bytes 0x20-0x7E are written as themselves, except the backslash, which is written `\\`. All other bytes are written `\xNN`, for example `\x0A`, which often starts a layout code such as `\x0AC2`. Spanish and French texts use bytes below 0x20 for some letters. `escapeText(bytes)` and `unescapeText(text)` convert both ways, so text turns back into exactly the same bytes.
+
+### JSON export
+
+`rom.strings.toJSON()`, also used by `JSON.stringify(rom.strings)`, gives all tables as plain data. Shortened, for Indiana Jones L-7:
+
+```json
+{
+ "format": "wpcedit-strings",
+ "version": 1,
+ "rom": { "sha1": "a1b2…", "size": 524288 },
+ "languages": 3,
+ "tables": [
+  {
+   "source": "game", "group": 0, "language": 0,
+   "address": 68806, "pointerAddress": 492093, "codeAddress": 500736,
+   "entries": [
+    { "key": "game/0/0/15", "index": 15, "address": 69601, "text": "GAME OVER", "length": 9, "maxLength": 9 }
+   ]
+  }
+ ]
+}
+```
+
+The format is made so that a changed file can be read back in a later version: `rom.sha1` ties the file to its ROM, and `key` stays the same for the same string in the same ROM (`source/group/language/index`, with `-` for no language, or `code/0x<address>` for code strings). `rom.strings.key(table, entry)` gives the key.
 
 ## Images
 
@@ -168,7 +234,7 @@ To run `npm run check` with your ROM files before every push, turn on the git ho
 
 ### Facit tests
 
-The tests decode every font glyph and full frame image in a set of ROM files and compare fingerprints of the results with the saved files in `tests/facit/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
+The tests decode every font glyph and full frame image, and read every string table, in a set of ROM files and compare fingerprints of the results with the saved files in `tests/facit/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
 
 ROM files are copyrighted and are not part of the repository. Put your ROM files in a `roms/` folder in the project root (it is ignored by git), or set `WPCEDIT_ROMS` to another folder. ROMs that are not present are simply skipped. See `tests/facit/README.md` for the ROMs the facit was made from.
 

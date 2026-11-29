@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 import { escapeText, unescapeText, WPCEdit } from "../src/WPCEdit.js";
 import { StringFinder } from "../src/classes/Strings.js";
 import { RomData } from "../src/stores/ROM.js";
+import { sha1 } from "../src/resources/Sha1.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
@@ -161,4 +162,45 @@ describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
     expect(rom.findReferences(-1)).toEqual([]);
     expect(rom.findReferences(rom.size)).toEqual([]);
   });
+});
+
+describe("sha1", () => {
+  test("is the same as node:crypto", () => {
+    for (const length of [0, 1, 55, 56, 63, 64, 65, 1000, 0x40000]) {
+      const data = new Uint8Array(length).map((_, i) => (i * 7 + length) & 0xff);
+      expect(sha1(data)).toBe(createHash("sha1").update(data).digest("hex"));
+    }
+  });
+});
+
+describe.skipIf(romFiles.length === 0)("rom.strings.toJSON", () => {
+  for (const name of romFiles) {
+    test(`${name} exports every string with a unique key and text that reads back`, () => {
+      let rom;
+      try {
+        rom = WPCEdit.load(read(name));
+      } catch {
+        return;
+      }
+      const data = rom.toBytes();
+      const exported = JSON.parse(JSON.stringify(rom.strings));
+      expect(exported.format).toBe("wpcedit-strings");
+      expect(exported.version).toBe(1);
+      expect(exported.rom).toEqual({ sha1: createHash("sha1").update(data).digest("hex"), size: data.length });
+      const keys = new Set<string>();
+      const wrong: string[] = [];
+      for (const table of exported.tables) {
+        for (const entry of table.entries) {
+          keys.add(entry.key);
+          const bytes = unescapeText(entry.text);
+          if (bytes.length != entry.length || bytes.some((c, i) => c != data[entry.address + i])) {
+            wrong.push(entry.key);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+      const count = exported.tables.reduce((n: number, t: { entries: unknown[] }) => n + t.entries.length, 0);
+      expect(keys.size).toBe(count);
+    });
+  }
 });
