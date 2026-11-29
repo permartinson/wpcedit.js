@@ -64,7 +64,11 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
       for (const table of strings.tables()) {
         const where = `${table.source} ${table.group} ${table.language}`;
         const isCode = table.source == "code";
-        if (table.entries.length == 0 || (!isCode && (table.pointerAddress < 0 || table.codeAddress < 0))) {
+        // Every table but code strings and the quiz (list tables loaded
+        // directly by the code) has a pointer; every table but code strings
+        // has the instruction that loads it.
+        const hasPointer = !isCode && !(table.source == "list" && table.pointerAddress == -1);
+        if (table.entries.length == 0 || (!isCode && table.codeAddress < 0) || (hasPointer && table.pointerAddress < 0)) {
           wrong.push(where);
         }
         // Text the code loads directly: the instruction is LDX #address.

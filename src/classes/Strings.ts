@@ -166,6 +166,7 @@ export class StringFinder {
       drafts.push(...this.walkList(source, lookup));
     }
     drafts.push(...this.findLanguageLists(lookup, drafts));
+    drafts.push(...this.findQuizTables(lookup, drafts));
     const code = this.findCodeStrings(drafts);
     if (code !== null) {
       drafts.push(code);
@@ -395,6 +396,96 @@ export class StringFinder {
       }
     }
     return drafts;
+  }
+
+  /**
+   * Finds quiz tables (NBA Fastbreak): the code loads the table
+   * (`LDX #table; JSR`), which has the usual header (2 bytes count, 1 byte
+   * entry width) but 17 bytes per question: the question in each of the 4
+   * languages, the 4 answers (the same in every language) and the number of
+   * the right answer. The questions become one table per language and the
+   * answers one table with `language: null`, 4 entries per question, all in
+   * the same `list` group. The number of the right answer is left out,
+   * since it isn't text.
+   */
+  private findQuizTables(lookup: Lookup, known: Draft[]): Draft[] {
+    const d = this.data;
+    const languages = 4;
+    const width = 2 * (languages + 4) + 1;
+    if (lookup.languages != languages) {
+      return [];
+    }
+    let group = new Set(known.filter((t) => t.source == "list").map((t) => t.group)).size;
+    const drafts: Draft[] = [];
+    const seen = new Set<number>();
+    for (let i = 0; i < this.size - 5; i++) {
+      if (d[i] != LDX_IMMEDIATE || d[i + 3] != JSR_EXTENDED) {
+        continue;
+      }
+      const page = i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : WPC.NonpagedBankIndicator;
+      const pos = this.position(this.u16(i + 1), page);
+      if (pos === null || seen.has(pos) || d[pos + 2] != width) {
+        continue;
+      }
+      const count = this.u16(pos);
+      if (count == 0 || count > 255 || pos + 3 + count * width > this.size) {
+        continue;
+      }
+      // Every pointer must lead to a string in the same page.
+      const columns: RawTable["entries"][] = Array.from({ length: languages + 1 }, () => []);
+      let valid = true;
+      for (let q = 0; q < count && valid; q++) {
+        for (let k = 0; k < languages + 4 && valid; k++) {
+          const addr = this.u16(pos + 3 + q * width + 2 * k);
+          const start = addr < WPC.BaseCodeAddrNonpagedRom ? this.position(addr, page) : null;
+          const end = start === null ? -1 : this.readableEnd(start);
+          if (start === null || end < 0) {
+            valid = false;
+            break;
+          }
+          const entry = { address: start, bytes: d.subarray(start, end) };
+          if (k < languages) {
+            columns[k].push({ index: q, ...entry });
+          } else {
+            columns[languages].push({ index: q * 4 + k - languages, ...entry });
+          }
+        }
+      }
+      if (!valid) {
+        continue;
+      }
+      seen.add(pos);
+      columns.forEach((raw, k) =>
+        drafts.push({
+          source: "list",
+          group,
+          language: k < languages ? k : null,
+          address: pos,
+          pointerAddress: -1,
+          codeAddress: i,
+          raw,
+        })
+      );
+      group++;
+    }
+    return drafts;
+  }
+
+  /**
+   * The end of a zero-terminated string of at most 255 bytes, or -1. Any
+   * byte is allowed, since the Spanish and French texts use bytes below
+   * 0x20 for accented letters.
+   */
+  private readableEnd(pos: number): number {
+    const d = this.data;
+    let end = pos;
+    while (end < this.size && d[end] != 0) {
+      if (end - pos >= 255) {
+        return -1;
+      }
+      end++;
+    }
+    return end < this.size ? end : -1;
   }
 
   /**
