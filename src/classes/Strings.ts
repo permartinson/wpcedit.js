@@ -111,6 +111,18 @@ const LOOKUP_SIGNATURE = [
 // Opcodes (6809).
 const LDX_IMMEDIATE = 0x8e;
 const JSR_EXTENDED = 0xbd;
+const PREFIX_10 = 0x10; // LDY is 10 8E
+const LDY_IMMEDIATE = 0x8e; // after the 10 prefix
+const LDU_IMMEDIATE = 0xce;
+const LDD_IMMEDIATE = 0xcc;
+
+// The game's text buffer in RAM (Garrett's notes on Indiana Jones L-7).
+const TEXT_BUFFER = 0x0326;
+
+// Text the code loads directly: at least this many LDX #text; JSR calls in a row ...
+const MIN_CALLS_IN_A_ROW = 4;
+// ... with at most this many bytes of other code between them.
+const MAX_BYTES_BETWEEN_CALLS = 32;
 
 /** The string lookup function and what it tells about the ROM. */
 interface Lookup {
@@ -154,6 +166,10 @@ export class StringFinder {
       drafts.push(...this.walkList(source, lookup));
     }
     drafts.push(...this.findLanguageLists(lookup, drafts));
+    const code = this.findCodeStrings(drafts);
+    if (code !== null) {
+      drafts.push(code);
+    }
     return {
       languages: lookup.languages,
       lookupAddress: lookup.address,
@@ -379,6 +395,125 @@ export class StringFinder {
       }
     }
     return drafts;
+  }
+
+  /**
+   * The end of a text that the code loads at `pos`, or -1 if it isn't one:
+   * zero-terminated, at most 255 bytes, not starting in the middle of
+   * another text, and only characters the display shows (0x20-0x5F:
+   * capitals, digits and punctuation). The last rule leaves out the
+   * developers' debug texts (lower case, line feeds), which some ROMs print
+   * with the same kind of code. With `letters`, the text must also have at
+   * least that many capital letters.
+   */
+  private textEnd(pos: number, letters = 0): number {
+    const d = this.data;
+    const isDisplayText = (c: number) => c >= 0x20 && c < 0x60;
+    if (pos <= 0 || (d[pos - 1] >= 0x20 && d[pos - 1] < 0x7f) || d[pos] == 0) {
+      return -1;
+    }
+    let end = pos;
+    let capitals = 0;
+    while (end < this.size && d[end] != 0) {
+      if (!isDisplayText(d[end]) || end - pos >= 255) {
+        return -1;
+      }
+      if (d[end] >= 0x41 && d[end] <= 0x5a) {
+        capitals++;
+      }
+      end++;
+    }
+    return end < this.size && capitals >= letters ? end : -1;
+  }
+
+  /**
+   * Finds text that the code loads directly, without a table. Two patterns
+   * are used, each checked against 40 ROMs without false hits:
+   * - `LDX #text; LDY #$0326`: the text is copied to the game's text buffer.
+   * - At least 4 calls in a row of `LDX #text; JSR function` (with an
+   *   optional `LDY`, `LDU` or `LDD #value` before the JSR), at most 32
+   *   bytes apart, where each text has at least 2 capital letters: the
+   *   credits of many games.
+   * Each pattern gives exactly the string the instruction points to.
+   */
+  private findCodeStrings(known: Draft[]): Draft | null {
+    const d = this.data;
+    const inTables = new Set<number>();
+    for (const table of known) {
+      for (const entry of table.raw) {
+        inTables.add(entry.address);
+      }
+    }
+    const found = new Map<number, { end: number; codeAddress: number }>();
+    const take = (codeAddress: number, pos: number, end: number) => {
+      if (!inTables.has(pos) && !found.has(pos)) {
+        found.set(pos, { end, codeAddress });
+      }
+    };
+    // The text an LDX #address at i points to: in the fixed area, or in the
+    // same banked page as the code.
+    const target = (i: number) => {
+      const addr = this.u16(i + 1);
+      const page = i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : -1;
+      const pos = this.position(addr, page);
+      return pos === null ? -1 : pos;
+    };
+    let run: { i: number; next: number; pos: number; end: number }[] = [];
+    const endRun = () => {
+      if (run.length >= MIN_CALLS_IN_A_ROW) {
+        for (const call of run) {
+          take(call.i, call.pos, call.end);
+        }
+      }
+      run = [];
+    };
+    for (let i = 0; i < this.size - 10; i++) {
+      if (d[i] != LDX_IMMEDIATE) {
+        continue;
+      }
+      const pos = target(i);
+      if (pos < 0) {
+        continue;
+      }
+      let j = i + 3;
+      if (d[j] == PREFIX_10 && d[j + 1] == LDY_IMMEDIATE) {
+        const end = this.u16(j + 2) == TEXT_BUFFER ? this.textEnd(pos) : -1;
+        if (end >= 0) {
+          take(i, pos, end);
+        }
+        j += 4;
+      } else if (d[j] == LDU_IMMEDIATE || d[j] == LDD_IMMEDIATE) {
+        j += 3;
+      }
+      const end = this.textEnd(pos, 2);
+      if (d[j] != JSR_EXTENDED || end < 0) {
+        continue;
+      }
+      const last = run[run.length - 1];
+      if (
+        last &&
+        (i - last.next > MAX_BYTES_BETWEEN_CALLS ||
+          Math.floor(i / WPC.PageLength) != Math.floor(last.i / WPC.PageLength))
+      ) {
+        endRun();
+      }
+      run.push({ i, next: j + 3, pos, end });
+    }
+    endRun();
+    if (found.size == 0) {
+      return null;
+    }
+    const raw = [...found.entries()].sort((a, b) => a[0] - b[0]);
+    return {
+      source: "code",
+      group: 0,
+      language: null,
+      address: -1,
+      pointerAddress: -1,
+      codeAddress: -1,
+      raw: raw.map(([pos, { end }], index) => ({ index, address: pos, bytes: d.subarray(pos, end) })),
+      codeAddresses: raw.map(([, { codeAddress }]) => codeAddress),
+    };
   }
 
   /** Gives every string its maxLength and sameAs. */

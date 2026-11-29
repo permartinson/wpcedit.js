@@ -1411,3 +1411,4 @@ diag 0 0: table 0x74001, pointer 0x7a2f4, code 0x7a315 (230 strings): 49fe19a77d
 diag 0 1: table 0x74c82, pointer 0x7a2f7, code 0x7a315 (230 strings): 33c557b47f66
 diag 0 2: table 0x75117, pointer 0x7a2fa, code 0x7a315 (230 strings): 3e6ca7afdf3d
 diag 0 3: table 0x759f7, pointer 0x7a2fd, code 0x7a315 (230 strings): 49fe19a77dcd
+code 0 -: table -, pointer -, code - (70 strings): e42dae2f1d4e

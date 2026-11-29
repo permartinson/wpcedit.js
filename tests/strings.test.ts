@@ -63,8 +63,13 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
       const wrong: string[] = [];
       for (const table of strings.tables()) {
         const where = `${table.source} ${table.group} ${table.language}`;
-        if (table.entries.length == 0 || table.pointerAddress < 0 || table.codeAddress < 0) {
+        const isCode = table.source == "code";
+        if (table.entries.length == 0 || (!isCode && (table.pointerAddress < 0 || table.codeAddress < 0))) {
           wrong.push(where);
+        }
+        // Text the code loads directly: the instruction is LDX #address.
+        if (isCode && table.entries.some((e) => data[e.codeAddress!] != 0x8e)) {
+          wrong.push(`${where} LDX`);
         }
         for (const entry of table.entries) {
           const back = unescapeText(entry.text);
