@@ -2,6 +2,7 @@ import { RomContext } from "./RomContext.js";
 import { ChecksumCalc } from "./Checksum.js";
 import { DmdImage } from "./DmdImage.js";
 import { DataTypes, PlaneStatuses } from "../resources/Constants.js";
+import { RomStrings, StringFinder } from "./Strings.js";
 
 /** The full frame images of a ROM. */
 export class FullFrames {
@@ -145,6 +146,7 @@ export class Rom {
   public readonly fullFrames = new FullFrames(this.ctx);
   public readonly checksum = new RomChecksum(this, new ChecksumCalc(this.ctx.rom));
   private _fonts: Font[] = [];
+  private _strings = new RomStrings(0, -1, []);
 
   private constructor(data: Uint8Array) {
     this.original = data.slice();
@@ -169,6 +171,11 @@ export class Rom {
   /** The font and sprite tables. */
   public get fonts(): readonly Font[] {
     return this._fonts;
+  }
+
+  /** The string tables that the game's code uses. */
+  public get strings(): RomStrings {
+    return this._strings;
   }
 
   /** True if the ROM has changed since it was loaded. */
@@ -215,5 +222,7 @@ export class Rom {
         new Font(this.ctx, index, [...indices], parser.getROMAddressOfVariableSizedImageTable(index) ?? -1)
     );
     this.fullFrames.reset();
+    const found = new StringFinder(rom).find();
+    this._strings = new RomStrings(found.languages, found.lookupAddress, found.tables);
   }
 }

@@ -8,6 +8,8 @@ export { DmdImage } from "./classes/DmdImage.js";
 export type { BmpOptions, DmdImageData } from "./classes/DmdImage.js";
 export { Rom } from "./classes/Rom.js";
 export type { Font, FullFrames, RomChecksum } from "./classes/Rom.js";
+export { escapeText, unescapeText } from "./classes/Strings.js";
+export type { RomString, RomStrings, StringSource, StringTable } from "./classes/Strings.js";
 
 const frameSize = WPC.DmdPageBytes;
 const composed = (planes: Uint8Array[]) =>
