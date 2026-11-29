@@ -193,6 +193,8 @@ export class DataParser {
             ptr
           );
           this.vsData.tableAddress = fontTable ?? -1;
+          this.vsData.pointerAddress = fontTable === null ? -1 : romAddr;
+          this.vsData.codeAddress = fontTable === null ? -1 : ptr - 1;
           if (fontTable === null) {
             logStr(
               `Error from ProcessHitType while trying to process Font Table Pointer opcode: ${toHex(
@@ -227,6 +229,8 @@ export class DataParser {
           ptr
         );
         this.ffData.tableAddress = graphicsTable ?? -1;
+        this.ffData.pointerAddress = graphicsTable === null ? -1 : romAddr;
+        this.ffData.codeAddress = graphicsTable === null ? -1 : ptr - 1;
         if (graphicsTable === null) {
           logStr(
             `Error from processHitType while trying to process Graphic Table Pointer: ${toHex(

@@ -75,3 +75,21 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
     expect(rom.checksum.disable()).toBe(0);
   });
 });
+
+describe.skipIf(romFiles.length === 0)("Rom table locations", () => {
+  for (const name of romFiles) {
+    test(`${name} knows where the pointers to the graphics and font tables are`, () => {
+      const rom = WPCEdit.load(read(name));
+      const data = rom.toBytes();
+      for (const table of [rom.graphicsTable, rom.fontTable]) {
+        // The pointer is found through an LDX from memory (opcode 0xBE) ...
+        expect(data[table.codeAddress]).toBe(0xbe);
+        // ... and points to the table.
+        expect(rom.findReferences(table.address).map((r) => r.address)).toContain(table.pointerAddress);
+      }
+      expect(rom.graphicsTable.address).toBe(rom.context.ffData.tableAddress);
+      expect(rom.fontTable.address).toBe(rom.context.vsData.tableAddress);
+      rom.fonts.forEach((font, i) => expect(font.pointerAddress).toBe(rom.fontTable.address + 3 * i));
+    });
+  }
+});

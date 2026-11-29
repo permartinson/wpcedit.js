@@ -3,6 +3,10 @@ import { WPC } from "../resources/Constants.js";
 
 export class VariableSizedImageData {
   public tableAddress = 0;
+  /** The ROM position of the 3-byte pointer to the table (-1 if not found). */
+  public pointerAddress = -1;
+  /** The ROM position of the instruction where the pointer was found (-1 if not found). */
+  public codeAddress = -1;
   public address = 0;
 
   public currentTableIndex = 0;

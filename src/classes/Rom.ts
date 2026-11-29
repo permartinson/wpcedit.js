@@ -61,7 +61,9 @@ export class Font {
     /** The glyph indices that the table holds. */
     public readonly indices: readonly number[],
     /** The ROM address of the table, or -1. */
-    public readonly address: number
+    public readonly address: number,
+    /** The ROM position of the 3-byte pointer to the table in the list of tables (`rom.fontTable`). */
+    public readonly pointerAddress: number
   ) {}
 
   /**
@@ -138,6 +140,16 @@ export class RomChecksum {
   }
 }
 
+/** Where a table is, and how the library found it. All values are ROM positions, or -1. */
+export interface TableLocation {
+  /** The table. */
+  readonly address: number;
+  /** The 3-byte pointer to the table. */
+  readonly pointerAddress: number;
+  /** The instruction (`LDX` from memory) through which the pointer was found. */
+  readonly codeAddress: number;
+}
+
 /** A place in the ROM that may refer to an address. See `Rom.findReferences()`. */
 export interface Reference {
   /** The position of the reference in the ROM. */
@@ -177,6 +189,24 @@ export class Rom {
   /** The size of the ROM in bytes. */
   public get size(): number {
     return this.ctx.rom.size;
+  }
+
+  /**
+   * The graphics table (the full frame images): where it is, where the
+   * pointer to it is, and the instruction that led to the pointer.
+   */
+  public get graphicsTable(): TableLocation {
+    const { tableAddress, pointerAddress, codeAddress } = this.ctx.ffData;
+    return { address: tableAddress, pointerAddress, codeAddress };
+  }
+
+  /**
+   * The list of font and sprite tables: where it is, where the pointer to
+   * it is, and the instruction that loads the pointer.
+   */
+  public get fontTable(): TableLocation {
+    const { tableAddress, pointerAddress, codeAddress } = this.ctx.vsData;
+    return { address: tableAddress, pointerAddress, codeAddress };
   }
 
   /** The font and sprite tables. */
@@ -265,7 +295,13 @@ export class Rom {
     }
     this._fonts = rom.vSImageTableMap.map(
       (indices, index) =>
-        new Font(this.ctx, index, [...indices], parser.getROMAddressOfVariableSizedImageTable(index) ?? -1)
+        new Font(
+          this.ctx,
+          index,
+          [...indices],
+          parser.getROMAddressOfVariableSizedImageTable(index) ?? -1,
+          vsData.tableAddress + 3 * index
+        )
     );
     this.fullFrames.reset();
     const found = new StringFinder(rom).find();
