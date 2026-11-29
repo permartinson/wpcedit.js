@@ -1,21 +1,21 @@
 /**
- * Facit tests ("golden master").
+ * Snapshot tests (also called "golden master" tests).
  *
  * For every ROM file in the ROM folder, this test decodes everything the
  * library can decode today (images, fonts and string tables), through
  * WPCEdit.load(), and compares a fingerprint of each result with a
- * saved facit file in tests/facit/. If a single pixel in a single image
+ * saved snapshot file in tests/snapshots/. If a single pixel in a single image
  * changes, the test fails and the diff shows which image it was.
  *
- * Facit files are named after the first 10 characters of the ROM's SHA-1, so
- * the ROM files can be named anything. tests/facit/README.md lists which game
+ * Snapshot files are named after the first 10 characters of the ROM's SHA-1, so
+ * the ROM files can be named anything. tests/snapshots/README.md lists which game
  * each file belongs to.
  *
  * ROM files are copyrighted and are NOT stored in the repository. Put them in
  * ./roms (ignored by git) or point WPCEDIT_ROMS to another folder. ROMs that
  * are missing are skipped.
  *
- * To regenerate the facit after an intended change: npm run test:update
+ * To regenerate the snapshots after an intended change: npm run test:update
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import { WPCEdit, type DmdImage } from "../src/WPCEdit.js";
 import type { RomContext } from "../src/classes/RomContext.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const facitDir = join(__dirname, "facit");
+const snapshotDir = join(__dirname, "snapshots");
 
 const romFiles = existsSync(romDir)
   ? readdirSync(romDir).filter((name) => !name.startsWith(".")).sort()
@@ -43,12 +43,12 @@ function fingerprint(...parts: (Uint8Array | number)[]): string {
   return hash.digest("hex").slice(0, 12);
 }
 
-// Fonts and sprites have no mask or XOR data. The facit was made when they
+// Fonts and sprites have no mask or XOR data. The snapshots were made when they
 // were 512 bytes of zeros, so they are fingerprinted as such.
 const zeros = new Uint8Array(512);
 
 // xOffset and yOffset (always 0 here) are part of the fingerprint, from
-// when the facit was made with the old API.
+// when the snapshots were made with the old API.
 function imageFingerprint(image: DmdImage): string {
   return fingerprint(
     image.planes[0],
@@ -64,7 +64,7 @@ function imageFingerprint(image: DmdImage): string {
   );
 }
 
-// A glyph that can't be decoded is null. The facit has a fingerprint of
+// A glyph that can't be decoded is null. The snapshot has a fingerprint of
 // what the decoder left for it, so that is read from the decoding state.
 function invalidFingerprint(ctx: RomContext): string {
   const vs = ctx.vsData;
@@ -141,7 +141,7 @@ function describeRom(data: Uint8Array) {
   ].join("\n");
 }
 
-describe("facit", () => {
+describe("snapshot", () => {
   if (romFiles.length === 0) {
     test.skip(`no ROM files found in ${romDir}`, () => {});
     return;
@@ -152,7 +152,7 @@ describe("facit", () => {
       const data = new Uint8Array(readFileSync(join(romDir, name)));
       const id = createHash("sha1").update(data).digest("hex").slice(0, 10);
       await expect(describeRom(data)).toMatchFileSnapshot(
-        join(facitDir, `${id}.txt`)
+        join(snapshotDir, `${id}.txt`)
       );
     });
   }

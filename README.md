@@ -222,21 +222,21 @@ npm install
 npm run build       # build dist/ from scratch (also run by npm pack / npm publish)
 npm run typecheck
 npm run lint
-npm test            # facit tests, see below
-npm run test:update # regenerate the facit after an intended change
+npm test            # snapshot tests, see below
+npm run test:update # regenerate the snapshots after an intended change
 npm run test:coverage  # which parts of src/ the tests run (report in coverage/)
 npm run check       # typecheck, lint, tests and build; exit code 0 = OK
 ```
 
-`npm run check` also runs on GitHub for every push and pull request (`.github/workflows/check.yml`). The facit tests are skipped there, because the ROM files are not on GitHub.
+`npm run check` also runs on GitHub for every push and pull request (`.github/workflows/check.yml`). The snapshot tests are skipped there, because the ROM files are not on GitHub.
 
 To run `npm run check` with your ROM files before every push, turn on the git hook in `.githooks/` once with `npm run hooks:on`. Turn it off again with `npm run hooks:off`.
 
-### Facit tests
+### Snapshot tests
 
-The tests decode every font glyph and full frame image, and read every string table, in a set of ROM files and compare fingerprints of the results with the saved files in `tests/facit/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
+The tests decode every font glyph and full frame image, and read every string table, in a set of ROM files and compare fingerprints of the results with the saved files in `tests/snapshots/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
 
-ROM files are copyrighted and are not part of the repository. Put your ROM files in a `roms/` folder in the project root (it is ignored by git), or set `WPCEDIT_ROMS` to another folder. ROMs that are not present are simply skipped. See `tests/facit/README.md` for the ROMs the facit was made from.
+ROM files are copyrighted and are not part of the repository. Put your ROM files in a `roms/` folder in the project root (it is ignored by git), or set `WPCEDIT_ROMS` to another folder. ROMs that are not present are simply skipped. See `tests/snapshots/README.md` for the ROMs the snapshots were made from.
 
 ## License
 

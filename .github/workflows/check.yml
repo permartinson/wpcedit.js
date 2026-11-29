@@ -1,5 +1,5 @@
 # Runs npm run check (typecheck, lint, tests and build) on every push and
-# pull request. ROM files are not available on GitHub, so the facit tests
+# pull request. ROM files are not available on GitHub, so the snapshot tests
 # are skipped here; they run on your own computer (see .githooks/pre-push).
 name: Check
 

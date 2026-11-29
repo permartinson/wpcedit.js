@@ -1,8 +1,8 @@
-# Facit files
+# Snapshot files
 
 Each file holds the fingerprints of everything the library decodes from one ROM. Files are named after the first 10 characters of the ROM's SHA-1, so your ROM files can be named anything.
 
-| Facit file | ROM |
+| Snapshot file | ROM |
 |---|---|
 | `b18c4e2cc9.txt` | Cactus Canyon, cc_g11.1_2 |
 | `adaf6b07d2.txt` | Cactus Canyon, cc_g11.1_3 |
@@ -23,4 +23,4 @@ The diff shows which line changed: a font (`font 3 …`) or a full frame image (
 - If the change was **not** intended, the code change broke something.
 - If the change **was** intended (for example a bug fix), run `npm run test:update`, check the diff in git, and explain the change in the pull request and in `CHANGELOG.md`.
 
-A ROM without a facit file gets one written the first time the tests run.
+A ROM without a snapshot file gets one written the first time the tests run.

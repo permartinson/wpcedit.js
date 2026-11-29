@@ -1,7 +1,7 @@
 /**
  * The Rom API (WPCEdit.load): loading, the end of the graphics table,
  * composing images and changing the checksum. What the images look like
- * is checked by the facit test. Skipped when the ROM files are missing.
+ * is checked by the snapshot test. Skipped when the ROM files are missing.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

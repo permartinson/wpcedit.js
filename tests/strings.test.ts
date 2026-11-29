@@ -1,6 +1,6 @@
 /**
  * Strings (rom.strings): the escaping of text, and the tables found in the
- * ROMs. The fingerprints of all tables are in the facit. Tests that need
+ * ROMs. The fingerprints of all tables are in the snapshots. Tests that need
  * ROM files are skipped when they are missing.
  */
 import { createHash } from "node:crypto";
