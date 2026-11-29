@@ -2,7 +2,8 @@
  * Facit tests ("golden master").
  *
  * For every ROM file in the ROM folder, this test decodes everything the
- * library can decode today, through WPCEdit.load(), and compares a fingerprint of each result with a
+ * library can decode today (images, fonts and string tables), through
+ * WPCEdit.load(), and compares a fingerprint of each result with a
  * saved facit file in tests/facit/. If a single pixel in a single image
  * changes, the test fails and the diff shows which image it was.
  *
@@ -31,6 +32,8 @@ const romFiles = existsSync(romDir)
   : [];
 
 const hex = (value: number) => "0x" + value.toString(16);
+// A ROM position that may be missing (-1).
+const position = (value: number) => (value < 0 ? "-" : hex(value));
 
 function fingerprint(...parts: (Uint8Array | number)[]): string {
   const hash = createHash("sha1");
@@ -89,6 +92,8 @@ function describeRom(data: Uint8Array) {
     },
     fontCount: rom.fonts.length,
     fullFrameCount: rom.fullFrames.count,
+    stringLanguages: rom.strings.languages,
+    stringLookupAddress: hex(rom.strings.lookupAddress),
   };
 
   // Variable sized images (fonts and sprites): one line per font.
@@ -108,6 +113,19 @@ function describeRom(data: Uint8Array) {
     fullFrames.push(`${index}: ${imageFingerprint(rom.fullFrames.get(index)!)}`);
   }
 
+  // Strings: one line per table, with a fingerprint of all its strings.
+  const strings: string[] = [];
+  for (const table of rom.strings.tables()) {
+    const parts: (Uint8Array | number)[] = [];
+    for (const entry of table.entries) {
+      parts.push(entry.index, entry.address, entry.bytes, entry.maxLength, entry.sameAs ?? -1, entry.codeAddress ?? -1);
+    }
+    strings.push(
+      `${table.source} ${table.group} ${table.language ?? "-"}: table ${position(table.address)}, pointer ${position(table.pointerAddress)}, ` +
+        `code ${position(table.codeAddress)} (${table.entries.length} strings): ${fingerprint(...parts)}`
+    );
+  }
+
   return [
     JSON.stringify(summary, null, 2),
     "",
@@ -116,6 +134,9 @@ function describeRom(data: Uint8Array) {
     "",
     "# Full frame images",
     ...fullFrames,
+    "",
+    "# Strings",
+    ...strings,
     "",
   ].join("\n");
 }

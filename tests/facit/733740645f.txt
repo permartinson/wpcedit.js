@@ -15,7 +15,9 @@
     "delta": "0xac76"
   },
   "fontCount": 71,
-  "fullFrameCount": 917
+  "fullFrameCount": 917,
+  "stringLanguages": 4,
+  "stringLookupAddress": "0x7a3b8"
 }
 
 # Fonts
@@ -1009,3 +1011,65 @@ font 70 (14 chars, 0x1-0xe): 26c1b61233d9 8736135cff61 fb7aef945bec 6bdc92afa779
 914: bdd0fc1b0e2a
 915: d913e640113a
 916: 9861b6996889
+
+# Strings
+game 0 0: table 0x58001, pointer 0x78270, code 0x7a3bd (446 strings): 7eba3981d292
+game 0 1: table 0x5959c, pointer 0x78273, code 0x7a3bd (446 strings): 40ef09705c2e
+game 0 2: table 0x59db2, pointer 0x78276, code 0x7a3bd (446 strings): fd35791e81ea
+game 0 3: table 0x5a601, pointer 0x78279, code 0x7a3bd (446 strings): 1acbc6be9818
+game 1 0: table 0x54001, pointer 0x7827c, code 0x6a9e4 (14 strings): 319107428013
+game 1 1: table 0x54c55, pointer 0x7827f, code 0x6a9e4 (14 strings): 319107428013
+game 1 2: table 0x54f29, pointer 0x78282, code 0x6a9e4 (14 strings): a3a29c216e4b
+game 1 3: table 0x553d0, pointer 0x78285, code 0x6a9e4 (14 strings): 319107428013
+game 2 0: table 0x540b4, pointer 0x78288, code 0x6aa02 (12 strings): d3783af3c5f7
+game 2 1: table 0x54c74, pointer 0x7828b, code 0x6aa02 (12 strings): d3783af3c5f7
+game 2 2: table 0x54f8b, pointer 0x7828e, code 0x6aa02 (12 strings): 852e98390861
+game 2 3: table 0x553ef, pointer 0x78291, code 0x6aa02 (12 strings): d3783af3c5f7
+game 3 0: table 0x54339, pointer 0x78294, code 0x66e1a (89 strings): 9f649c9b72ce
+game 3 1: table 0x54d6e, pointer 0x78297, code 0x66e1a (89 strings): 9f649c9b72ce
+game 3 2: table 0x55090, pointer 0x7829a, code 0x66e1a (89 strings): d14fbc70919f
+game 3 3: table 0x55449, pointer 0x7829d, code 0x66e1a (89 strings): 9f649c9b72ce
+game 4 0: table 0x54788, pointer 0x782a0, code 0x66e04 (17 strings): 13e84c16757a
+game 4 1: table 0x54e23, pointer 0x782a3, code 0x66e04 (17 strings): ec21ebeb2886
+game 4 2: table 0x55291, pointer 0x782a6, code 0x66e04 (17 strings): c0fab2068738
+game 4 3: table 0x554fe, pointer 0x782a9, code 0x66e04 (17 strings): 13e84c16757a
+game 5 0: table 0x541d8, pointer 0x782ac, code 0x6b8fb (17 strings): d641fa0c0af3
+game 5 1: table 0x54ca0, pointer 0x782af, code 0x6b8fb (17 strings): 589f3cf516c9
+game 5 2: table 0x54fd4, pointer 0x782b2, code 0x6b8fb (17 strings): 69fc25bdf84a
+game 5 3: table 0x5541b, pointer 0x782b5, code 0x6b8fb (17 strings): d641fa0c0af3
+game 6 0: table 0x548f6, pointer 0x782b8, code 0x6a49c (65 strings): 695afbe788bf
+game 6 1: table 0x54ea4, pointer 0x782bb, code 0x6a49c (65 strings): 695afbe788bf
+game 6 2: table 0x5533e, pointer 0x782be, code 0x6a49c (65 strings): 482f79395d6b
+game 6 3: table 0x55523, pointer 0x782c1, code 0x6a49c (65 strings): 695afbe788bf
+game 7 0: table 0x51a28, pointer 0x782c4, code 0x69938 (57 strings): 9ab341a656b6
+game 7 1: table 0x51e23, pointer 0x782c7, code 0x69938 (57 strings): 9ab341a656b6
+game 7 2: table 0x51f5e, pointer 0x782ca, code 0x69938 (57 strings): 6511f78e34fc
+game 7 3: table 0x52028, pointer 0x782cd, code 0x69938 (57 strings): 9ab341a656b6
+game 8 0: table 0x61ffe, pointer 0x782d0, code 0x6993d (113 strings): 3a7980e30376
+game 8 1: table 0x62bb8, pointer 0x782d3, code 0x6993d (113 strings): c587f0d15c53
+game 8 2: table 0x6372d, pointer 0x782d6, code 0x6993d (113 strings): 26a2a65ac8fa
+game 8 3: table 0x63def, pointer 0x782d9, code 0x6993d (113 strings): 3a7980e30376
+game 9 0: table 0x51933, pointer 0x782dc, code 0x69e34 (15 strings): 2f7d128ae9b8
+game 9 1: table 0x51de9, pointer 0x782df, code 0x69e34 (15 strings): b966602b2e57
+game 9 2: table 0x51e98, pointer 0x782e2, code 0x69e34 (15 strings): ca04dabf728b
+game 9 3: table 0x52007, pointer 0x782e5, code 0x69e34 (15 strings): 2f7d128ae9b8
+game 10 0: table 0x61a12, pointer 0x782e8, code 0x69e39 (88 strings): bec0a765e22f
+game 10 1: table 0x626c1, pointer 0x782eb, code 0x69e39 (88 strings): ce7b589ae74b
+game 10 2: table 0x631ca, pointer 0x782ee, code 0x69e39 (88 strings): 33df82cd27fa
+game 10 3: table 0x63d3c, pointer 0x782f1, code 0x69e39 (88 strings): bec0a765e22f
+game 11 0: table 0x54168, pointer 0x782f4, code 0x6b350 (7 strings): 36064b37db81
+game 11 1: table 0x54c8f, pointer 0x782f7, code 0x6b350 (7 strings): 36064b37db81
+game 11 2: table 0x54fb5, pointer 0x782fa, code 0x6b350 (7 strings): 5cd612c7f699
+game 11 3: table 0x5540a, pointer 0x782fd, code 0x6b350 (7 strings): 36064b37db81
+game 12 0: table 0x5431d, pointer 0x78300, code 0x6b55a (3 strings): fd54c0fa7547
+game 12 1: table 0x54d65, pointer 0x78303, code 0x6b55a (3 strings): fd54c0fa7547
+game 12 2: table 0x55087, pointer 0x78306, code 0x6b55a (3 strings): fd54c0fa7547
+game 12 3: table 0x55440, pointer 0x78309, code 0x6b55a (3 strings): fd54c0fa7547
+menu 0 0: table 0x70001, pointer 0x7a395, code 0x7a3c9 (504 strings): 993cfdc01af6
+menu 0 1: table 0x718c6, pointer 0x7a398, code 0x7a3c9 (504 strings): cd212c92c9a5
+menu 0 2: table 0x5cd56, pointer 0x7a39b, code 0x7a3c9 (504 strings): 314c500e276f
+menu 0 3: table 0x7299b, pointer 0x7a39e, code 0x7a3c9 (504 strings): fc733e56b072
+diag 0 0: table 0x74001, pointer 0x7a3a1, code 0x7a3c2 (259 strings): 17ecfeb8b69b
+diag 0 1: table 0x74e18, pointer 0x7a3a4, code 0x7a3c2 (259 strings): 9507ab3f0c67
+diag 0 2: table 0x7533a, pointer 0x7a3a7, code 0x7a3c2 (259 strings): 2646c69ef407
+diag 0 3: table 0x75cfe, pointer 0x7a3aa, code 0x7a3c2 (259 strings): 6dc38b0a903f

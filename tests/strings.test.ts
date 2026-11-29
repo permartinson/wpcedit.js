@@ -3,6 +3,7 @@
  * ROMs. The fingerprints of all tables are in the facit. Tests that need
  * ROM files are skipped when they are missing.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
@@ -86,4 +87,35 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
       expect(strings.get(1, strings.languages)).toBeNull();
     });
   }
+});
+
+// Garrett Lee's notes on Indiana Jones L-7 list the lookup function, the
+// pointer lists and the first table. Runs when ijone_l7 is in the ROM folder
+// (for example WPCEDIT_ROMS=../../roms-extra).
+const indianaJones = romFiles.find(
+  (name) => createHash("sha1").update(read(name)).digest("hex") == "b47ab064ff954bd182919f714ed8930cf0bed896"
+);
+
+describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's notes", () => {
+  // 512 kB ROM: the fixed area $8000-$FFFF is the last 32 kB, page $20 is the first 16 kB.
+  const fixed = (addr: number) => 0x78000 + addr - 0x8000;
+  const paged = (addr: number, page: number) => (page - 0x20) * 0x4000 + addr - 0x4000;
+
+  test("finds the same function, lists and strings", () => {
+    const strings = WPCEdit.load(read(indianaJones!)).strings;
+    expect(strings.lookupAddress).toBe(fixed(0xa3fb));
+    expect(strings.languages).toBe(3);
+    const game = strings.tables().filter((t) => t.source == "game" && t.language == 0);
+    expect(game.map((t) => t.pointerAddress)).toEqual(
+      Array.from({ length: 12 }, (_, g) => fixed(0x823d + 9 * g))
+    );
+    expect(strings.table("menu", 0)!.pointerAddress).toBe(fixed(0xa3de));
+    expect(strings.table("diag", 0)!.pointerAddress).toBe(fixed(0xa3e7));
+    const first = strings.table("game", 0)!;
+    expect(first.address).toBe(paged(0x4cc6, 0x24));
+    expect(first.entries.length).toBe(287);
+    expect(strings.get(0x0f)!.text).toBe("GAME OVER");
+    expect(strings.get(0x0f)!.address).toBe(paged(0x4fe1, 0x24));
+    expect(strings.get(0x54)!.sameAs).toBe(0x50);
+  });
 });
