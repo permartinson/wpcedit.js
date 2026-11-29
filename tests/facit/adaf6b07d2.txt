@@ -1560,3 +1560,7 @@ diag 0 0: table 0xf4001, pointer 0xfa3de, code 0xfa3ff (268 strings): fa6e7b97a5
 diag 0 1: table 0xf4eb5, pointer 0xfa3e1, code 0xfa3ff (268 strings): b753ec17005f
 diag 0 2: table 0xf53e9, pointer 0xfa3e4, code 0xfa3ff (268 strings): 70b0708ab042
 diag 0 3: table 0xf5e2e, pointer 0xfa3e7, code 0xfa3ff (268 strings): c60e16d7ee51
+list 0 0: table 0x73735, pointer 0xd6f31, code 0xd6fa9 (14 strings): b651ef5f7bce
+list 0 1: table 0x737ef, pointer 0xd6f34, code 0xd6fa9 (14 strings): a9a269b4d471
+list 0 2: table 0x7384c, pointer 0xd6f37, code 0xd6fa9 (14 strings): 791411ca9346
+list 0 3: table 0x738a8, pointer 0xd6f3a, code 0xd6fa9 (14 strings): 1d4ee73c2c83

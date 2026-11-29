@@ -110,6 +110,7 @@ const LOOKUP_SIGNATURE = [
 
 // Opcodes (6809).
 const LDX_IMMEDIATE = 0x8e;
+const JSR_EXTENDED = 0xbd;
 
 /** The string lookup function and what it tells about the ROM. */
 interface Lookup {
@@ -152,6 +153,7 @@ export class StringFinder {
     for (const source of ["game", "menu", "diag"] as const) {
       drafts.push(...this.walkList(source, lookup));
     }
+    drafts.push(...this.findLanguageLists(lookup, drafts));
     return {
       languages: lookup.languages,
       lookupAddress: lookup.address,
@@ -323,6 +325,58 @@ export class StringFinder {
         break;
       }
       drafts.push(...tables);
+    }
+    return drafts;
+  }
+
+  /**
+   * Finds pointer lists of their own: the code loads the list
+   * (`LDX #list`) and calls the game's language function (`JSR language`),
+   * which moves X to the pointer for the current language, like the lookup
+   * function does. Medieval Madness, Attack from Mars and Monster Bash keep
+   * their instruction texts like this.
+   */
+  private findLanguageLists(lookup: Lookup, known: Draft[]): Draft[] {
+    const d = this.data;
+    const fn = lookup.languageFunction - this.fixedStart + WPC.BaseCodeAddrNonpagedRom;
+    const knownPointers = new Set(known.map((t) => t.pointerAddress));
+    const drafts: Draft[] = [];
+    for (let i = 0; i < this.size - 5; i++) {
+      if (d[i] != LDX_IMMEDIATE || d[i + 3] != JSR_EXTENDED || this.u16(i + 4) != fn) {
+        continue;
+      }
+      const listAddr = this.u16(i + 1);
+      // A list in a banked page is in the same page as the code that loads it.
+      const page = i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : WPC.NonpagedBankIndicator;
+      const listPos = this.position(listAddr, page);
+      if (listPos === null || knownPointers.has(listPos)) {
+        continue;
+      }
+      const tables: Draft[] = [];
+      for (let language = 0; language < lookup.languages; language++) {
+        const pointerAddress = listPos + 3 * language;
+        const table = this.readTable(this.u16(pointerAddress), d[pointerAddress + 2]);
+        if (table === null) {
+          break;
+        }
+        tables.push({
+          source: "list",
+          group: 0,
+          language,
+          address: table.address,
+          pointerAddress,
+          codeAddress: i,
+          raw: table.entries,
+        });
+      }
+      if (tables.length != lookup.languages) {
+        continue;
+      }
+      const group = new Set(drafts.map((t) => t.group)).size;
+      for (const table of tables) {
+        knownPointers.add(table.pointerAddress);
+        drafts.push({ ...table, group });
+      }
     }
     return drafts;
   }
