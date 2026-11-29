@@ -7,15 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Added
 - `rom.strings`: the string tables that the game's own string lookup function uses (Garrett Lee's notes on Indiana Jones L-7, `$A3F0`). The library finds the function, reads the number of languages from the game's code and goes through the game, menu and diagnostics lists, one table per language. A group in the game list is only taken if the game's code loads it (`LDX #group`). `rom.strings.get(id, language)` returns a string by the game's own number (0x0000-0x7FFF game, 0x8000-0xBFFF menu, 0xC000-0xFFFF diagnostics), `tables()` and `table(source, group, language)` the tables. Each table has `source`, `group`, `language`, `address`, `pointerAddress` and `codeAddress`, and each string `index`, `address`, `bytes`, `text`, `length`, `maxLength` and `sameAs`. `escapeText()` and `unescapeText()` convert between string bytes and text with `\xNN` escapes. Found in all 40 tested ROMs with DMD graphics, from Gilligan's Island (1991) to Cactus Canyon (1998).
-
 - `rom.strings` also has string lists of their own (`source: "list"`): the code loads the list and calls the game's language function, which picks the table for the current language, the same way the lookup function does. Found in Cactus Canyon, Attack from Mars, Monster Bash, Medieval Madness, Tales of the Arabian Nights and Safecracker (award and instruction texts such as "+5 BONUS X", one table per language).
 - `rom.strings` also has the quiz in NBA Fastbreak (21 questions), as `list` tables that the code loads directly (`LDX #table; JSR`, no pointer): one table of questions per language and one table of the 4 answers per question (`language: null`). The number of the right answer is left out, since it isn't text.
 - `rom.strings` also has the text that the code loads directly, without a table (`source: "code"`, one table with `language: null`, each string with the `codeAddress` of its `LDX` instruction): texts copied to the game's text buffer (`LDX #text; LDY #$0326`) and at least 4 calls in a row of `LDX #text; JSR`, mostly credits (Twilight Zone, Demolition Man, Road Show, Corvette, Dirty Harry and others). Only display text (capitals, digits, punctuation) is taken, so the developers' debug texts in some ROMs are left out. No false hits in the 40 tested ROMs.
 - `rom.findReferences(address)`: the places in the ROM that may refer to a ROM position, as a 2-byte WPC address in the same page (anywhere for the fixed area) and as a 3-byte address with the page number. Possible references only: any bytes with the same value are found too. A test checks that it finds the pointer to every string table and the instruction of every code string.
 - `rom.graphicsTable` and `rom.fontTable` tell where the graphics table and the list of font tables are (`address`), where the 3-byte pointer to each is (`pointerAddress`) and the instruction through which the library found the pointer (`codeAddress`). `font.pointerAddress` is the place of each font's pointer in the list. The library already found these when loading a ROM but did not keep them. The facit is unchanged.
 - `rom.strings.toJSON()` (also used by `JSON.stringify(rom.strings)`): all string tables as plain data, described in the README. It has a format name and version, the SHA-1 and size of the ROM, and a stable `key` per string (`source/group/language/index`, or `code/0x<address>` for text the code loads directly), so that a changed file can be read in again later. The text is escaped so that it turns back into the same bytes. `rom.strings.key(table, entry)` gives the key.
+
 ### Changed
 - The facit files have a new section `# Strings` with one line per string table (source, group, language, addresses, number of strings and a fingerprint of the strings), and the summary shows the number of languages and the address of the lookup function. The image and font lines are unchanged for all 11 test ROMs. A test compares Indiana Jones L-7 with Garrett Lee's notes when that ROM is in the ROM folder.
 
@@ -116,7 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/permartinson/wpcedit.js/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/permartinson/wpcedit.js/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/permartinson/wpcedit.js/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/permartinson/wpcedit.js/compare/v0.5.2...v0.6.0
