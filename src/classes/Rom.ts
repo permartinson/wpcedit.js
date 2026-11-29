@@ -1,7 +1,7 @@
 import { RomContext } from "./RomContext.js";
 import { ChecksumCalc } from "./Checksum.js";
 import { DmdImage } from "./DmdImage.js";
-import { DataTypes, PlaneStatuses } from "../resources/Constants.js";
+import { DataTypes, PlaneStatuses, WPC } from "../resources/Constants.js";
 import { RomStrings, StringFinder } from "./Strings.js";
 
 /** The full frame images of a ROM. */
@@ -138,6 +138,17 @@ export class RomChecksum {
   }
 }
 
+/** A place in the ROM that may refer to an address. See `Rom.findReferences()`. */
+export interface Reference {
+  /** The position of the reference in the ROM. */
+  readonly address: number;
+  /**
+   * 2: a 2-byte WPC address (in the same page, or anywhere for the fixed
+   * area). 3: a 2-byte WPC address followed by its page number.
+   */
+  readonly length: 2 | 3;
+}
+
 /** One loaded WPC ROM. Several can be open at the same time. */
 export class Rom {
   private readonly ctx = new RomContext();
@@ -181,6 +192,41 @@ export class Rom {
   /** True if the ROM has changed since it was loaded. */
   public get isModified(): boolean {
     return this._isModified;
+  }
+
+  /**
+   * Finds the places in the ROM that may refer to a ROM position: its WPC
+   * address as 2 bytes in the same page (anywhere for the fixed area
+   * $8000-$FFFF, which every page sees), and as 3 bytes with the page
+   * number anywhere. These are possible references: any two bytes that
+   * happen to have the same value are found too.
+   */
+  public findReferences(address: number): Reference[] {
+    const { data, size } = this.ctx.rom;
+    if (!Number.isInteger(address) || address < 0 || address >= size) {
+      return [];
+    }
+    const fixedStart = size - WPC.NonpagedLength;
+    const fixed = address >= fixedStart;
+    const wpcAddress = fixed
+      ? WPC.BaseCodeAddrNonpagedRom + address - fixedStart
+      : WPC.BaseCodeAddrPagedRom + (address % WPC.PageLength);
+    const page = fixed ? WPC.NonpagedBankIndicator : Math.floor(address / WPC.PageLength) + this.ctx.rom.basePageIndex;
+    const samePage = Math.floor(address / WPC.PageLength);
+    const hi = wpcAddress >> 8;
+    const lo = wpcAddress & 0xff;
+    const found: Reference[] = [];
+    for (let i = 0; i < size - 1; i++) {
+      if (data[i] != hi || data[i + 1] != lo) {
+        continue;
+      }
+      if (i + 2 < size && data[i + 2] == page) {
+        found.push({ address: i, length: 3 });
+      } else if (fixed || Math.floor(i / WPC.PageLength) == samePage) {
+        found.push({ address: i, length: 2 });
+      }
+    }
+    return found;
   }
 
   /** A copy of the ROM data, for example to save it to a file. */

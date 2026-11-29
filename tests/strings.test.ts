@@ -124,3 +124,37 @@ describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's
     expect(strings.get(0x54)!.sameAs).toBe(0x50);
   });
 });
+
+describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
+  for (const name of romFiles) {
+    test(`${name} finds the pointer to every string table`, () => {
+      let rom;
+      try {
+        rom = WPCEdit.load(read(name));
+      } catch {
+        return;
+      }
+      const missing: string[] = [];
+      for (const table of rom.strings.tables()) {
+        if (table.pointerAddress < 0) {
+          continue;
+        }
+        const refs = rom.findReferences(table.address);
+        if (!refs.some((r) => r.address == table.pointerAddress && r.length == 3)) {
+          missing.push(`${table.source} ${table.group} ${table.language}`);
+        }
+      }
+      expect(missing).toEqual([]);
+      // Every code string is found from its LDX instruction.
+      for (const entry of rom.strings.table("code", 0, null)?.entries ?? []) {
+        expect(rom.findReferences(entry.address).map((r) => r.address)).toContain(entry.codeAddress! + 1);
+      }
+    });
+  }
+
+  test("gives nothing for a position outside the ROM", () => {
+    const rom = WPCEdit.load(read(romFiles[0]));
+    expect(rom.findReferences(-1)).toEqual([]);
+    expect(rom.findReferences(rom.size)).toEqual([]);
+  });
+});
