@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
 ### Added
 - Each string in `rom.strings` has `pointerAddress`: where the 2-byte WPC address that points to it is, in its table or right after the `LDX` of a `code` string. The JSON export has it too (format version unchanged, since the field is only added).
 - `rom.strings.usages(entry)`: every string, in all tables, languages and sources, that points to the same place in the ROM. Texts that aren't translated point to the English string, so in the 40 tested ROMs 700-1,900 places are shared, many more than `sameAs` shows within one table.
@@ -133,7 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/permartinson/wpcedit.js/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/permartinson/wpcedit.js/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/permartinson/wpcedit.js/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/permartinson/wpcedit.js/compare/v0.6.0...v0.7.0
