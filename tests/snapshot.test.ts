@@ -126,6 +126,13 @@ function describeRom(data: Uint8Array) {
     );
   }
 
+  // Space: how much is used, free and unknown, and the free space per page.
+  const space = rom.space.summary();
+  const spaceLines = [
+    `used ${space.used}, free ${space.free}, unknown ${space.unknown}`,
+    ...space.pages.filter((p) => p.free > 0).map((p) => `page ${p.page} (${hex(p.wpcPage)}): free ${p.free}`),
+  ];
+
   return [
     JSON.stringify(summary, null, 2),
     "",
@@ -137,6 +144,9 @@ function describeRom(data: Uint8Array) {
     "",
     "# Strings",
     ...strings,
+    "",
+    "# Space",
+    ...spaceLines,
     "",
   ].join("\n");
 }

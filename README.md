@@ -59,7 +59,8 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.fullFrames.count`: the number of full frame images. The graphics table has no length in the ROM, so it ends at the first entry that isn't a valid image.
 - `rom.fullFrames.get(index)`: the full frame image at the index as a `DmdImage`, or `null` if it can't be decoded. `rom.fullFrames` can also be used in a `for...of` loop.
 - `rom.fonts`: an array with one `Font` per font or sprite table.
-- `rom.strings`: the texts of the game, see [Strings](#strings).
+- `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
+- `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer).
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
 - `rom.checksum`: the checksum, see below.
@@ -117,6 +118,7 @@ A table has `source`, `group` (its number in the list), `language` (or `null`), 
 - `length` and `maxLength`: the number of bytes, and how many fit at the address (up to the next known string, over 0x00 or 0xFF padding). Strings are packed tightly, so a longer text has to be moved.
 - `sameAs`: the index of an earlier string in the same table with the same address, if any.
 - `codeAddress`: for `code` strings, the `LDX` instruction that loads it.
+- `pointerAddress`: where the 2-byte WPC address that points to the string is: in the table, or right after the `LDX` of a `code` string.
 
 All addresses are positions in the ROM file.
 
@@ -147,6 +149,46 @@ The bytes 0x20-0x7E are written as themselves, except the backslash, which is wr
 ```
 
 The format is made so that a changed file can be read back in a later version: `rom.sha1` ties the file to its ROM, and `key` stays the same for the same string in the same ROM (`source/group/language/index`, with `-` for no language, or `code/0x<address>` for code strings). `rom.strings.key(table, entry)` gives the key.
+
+### Changing strings
+
+Three small operations change the strings. Each does exactly what it says and nothing more, so that the program using the library decides what should happen. They change the `Rom`'s own copy of the data (the data passed to `WPCEdit.load()` is never changed), and `rom.strings` shows the strings as they are afterwards. `rom.toBytes()` gives the changed ROM, and `rom.revert()` goes back to the loaded one. Each operation throws, and changes nothing, if it isn't possible, or if the change would make the library stop finding a string it knew.
+
+- `rom.strings.usages(entry)`: every string, in all tables, languages and sources, that points to the same place as `entry`, including itself. Texts that aren't translated usually point to the English string, so many strings are shared.
+- `rom.strings.edit(entry, text)`: writes the text where the string is now, followed by 0x00, and fills the rest of its room (`maxLength`) with 0x00. It can't be longer than `maxLength`. Every string that shares the place changes with it; they are returned.
+- `rom.strings.move(entry, address)`: points the string to another place, by changing its pointer. Only this string changes; the bytes and any other strings that shared the place stay. The place must be in the same 16 kB page (or in the fixed area for a string there) and be the start of a string.
+- `rom.strings.add(text, page)`: writes a new string in free space in a page (`Math.floor(address / 0x4000)`) and returns where. Nothing points to it until `move()` does. A string must be in the same page as the table that points to it, so use the page of the string you will move.
+
+```js
+const rom = WPCEdit.load(data);
+const gameOver = rom.strings.get(0x0f);              // "GAME OVER" in Indiana Jones
+
+rom.strings.usages(gameOver);                        // who else shows this text?
+rom.strings.edit(gameOver, "GAME DONE");             // same length or shorter: in place
+
+// Longer, or only for this one string of several that share it:
+const page = Math.floor(gameOver.address / 0x4000);
+const address = rom.strings.add("THE GAME IS OVER", page);
+rom.strings.move(gameOver, address);
+
+// Let a German string show the English text:
+rom.strings.move(rom.strings.get(0x0f, 1), rom.strings.get(0x0f).address);
+
+rom.checksum.update(version);                        // when you are done, see rom.checksum
+const changed = rom.toBytes();
+```
+
+The checksum is not updated by these operations: call `rom.checksum.update()` when you are done.
+
+## Free space
+
+`rom.space` is a map of the ROM, made when it is first used:
+
+- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `system`, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
+- `rom.space.free(page)`: the free areas, in the whole ROM or one page.
+- `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
+
+Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when the game's program didn't fill it: only in banked pages (not the fixed area), only the 0xFF bytes that reach the end of the page, and only from 16 bytes after the last byte that isn't 0xFF or that a known string, table, image or font uses. In 41 ROMs nearly all 0xFF bytes are at the end of pages, and the games run the same in the WPC-EMU emulator with all of this space filled with other bytes. How much there is varies a lot: from about 1 kB in Star Trek: The Next Generation to 470 kB in Cactus Canyon. Strings can only use the free space in their own page.
 
 ## Images
 
@@ -232,9 +274,19 @@ npm run check       # typecheck, lint, tests and build; exit code 0 = OK
 
 To run `npm run check` with your ROM files before every push, turn on the git hook in `.githooks/` once with `npm run hooks:on`. Turn it off again with `npm run hooks:off`.
 
+### Running a ROM in an emulator
+
+`scripts/emulate.cjs` runs a ROM in the [WPC-EMU](https://github.com/neophob/wpc-emu) emulator (a development dependency) without a browser, and shows the display as text. With two ROMs, for example the original and a changed copy, both get the same button presses and only the moments where the displays differ are shown. Time is simulated, so the same ROM and steps always give the same result.
+
+```
+node scripts/emulate.cjs --keys "8,escape,2,enter,2" --out frames roms/original.rom changed.rom
+```
+
+`--keys` is a comma-separated list: a number waits that many seconds, `escape`, `down`, `up` and `enter` press the coin door buttons, `coin` drops a coin, `start` presses the start button, `sw<n>` toggles switch n, and `play<n>` plays for n seconds by hitting playfield switches in a random order that is the same every time. The emulator's own settings for the game (closed switches, hardware) are taken from its game list by file name. `--out` also saves the frames as BMP pictures, and `--reads <file>` (one ROM only) saves which ROM bytes the game's code read. The emulator skips the ROM's own start-up check, so check the checksum with `rom.checksum.isValid`.
+
 ### Snapshot tests
 
-The tests decode every font glyph and full frame image, and read every string table, in a set of ROM files and compare fingerprints of the results with the saved files in `tests/snapshots/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
+The tests decode every font glyph and full frame image, read every string table and map the free space, in a set of ROM files and compare fingerprints of the results with the saved files in `tests/snapshots/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
 
 ROM files are copyrighted and are not part of the repository. Put your ROM files in a `roms/` folder in the project root (it is ignored by git), or set `WPCEDIT_ROMS` to another folder. ROMs that are not present are simply skipped. See `tests/snapshots/README.md` for the ROMs the snapshots were made from.
 

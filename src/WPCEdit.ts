@@ -9,7 +9,17 @@ export type { BmpOptions, DmdImageData } from "./classes/DmdImage.js";
 export { Rom } from "./classes/Rom.js";
 export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./classes/Rom.js";
 export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./classes/Strings.js";
-export type { RomString, RomStrings, StringExport, StringExportEntry, StringSource, StringTable } from "./classes/Strings.js";
+export type { PageSpace, RomSpace, SpaceArea, SpaceKind, SpaceSummary, SpaceUse } from "./classes/Space.js";
+export type {
+  RomString,
+  RomStrings,
+  RomWrite,
+  StringExport,
+  StringExportEntry,
+  StringSource,
+  StringTable,
+  StringUsage,
+} from "./classes/Strings.js";
 
 const frameSize = WPC.DmdPageBytes;
 const composed = (planes: Uint8Array[]) =>

@@ -1,6 +1,7 @@
 import type { RomData } from "../stores/ROM.js";
 import { WPC } from "../resources/Constants.js";
 import { sha1 } from "../resources/Sha1.js";
+import type { RomSpace } from "./Space.js";
 
 /**
  * Where the game's code finds a string table:
@@ -34,6 +35,12 @@ export interface RomString {
   readonly sameAs?: number;
   /** For `code` strings: the position of the instruction that loads the address. */
   readonly codeAddress?: number;
+  /**
+   * The position of the 2-byte WPC address that points to this string: in
+   * the table (or quiz table), or right after the `LDX` of a `code` string.
+   * `rom.strings.move()` changes it.
+   */
+  readonly pointerAddress: number;
 }
 
 /** A string table, as the game's code finds it. */
@@ -137,7 +144,7 @@ interface Lookup {
 interface RawTable {
   address: number;
   page: number;
-  entries: { index: number; address: number; bytes: Uint8Array }[];
+  entries: { index: number; address: number; bytes: Uint8Array; pointer: number }[];
 }
 
 type Draft = Omit<StringTable, "entries"> & { raw: RawTable["entries"]; codeAddresses?: number[] };
@@ -291,7 +298,7 @@ export class StringFinder {
       if (bytes.some((c) => c < 0x0a || (c > 0x0a && c < 0x20))) {
         unreadable++;
       }
-      entries.push({ index: i, address: start, bytes });
+      entries.push({ index: i, address: start, bytes, pointer: pos + 3 + 2 * i });
     }
     // Nearly every string must be readable text.
     if (unreadable > count / 4) {
@@ -444,7 +451,7 @@ export class StringFinder {
             valid = false;
             break;
           }
-          const entry = { address: start, bytes: d.subarray(start, end) };
+          const entry = { address: start, bytes: d.subarray(start, end), pointer: pos + 3 + q * width + 2 * k };
           if (k < languages) {
             columns[k].push({ index: q, ...entry });
           } else {
@@ -603,7 +610,12 @@ export class StringFinder {
       address: -1,
       pointerAddress: -1,
       codeAddress: -1,
-      raw: raw.map(([pos, { end }], index) => ({ index, address: pos, bytes: d.subarray(pos, end) })),
+      raw: raw.map(([pos, { end, codeAddress }], index) => ({
+        index,
+        address: pos,
+        bytes: d.subarray(pos, end),
+        pointer: codeAddress + 1,
+      })),
       codeAddresses: raw.map(([, { codeAddress }]) => codeAddress),
     };
   }
@@ -640,6 +652,7 @@ export class StringFinder {
           maxLength: this.maxLength(entry.address, entry.bytes.length, next.get(entry.address)),
           ...(sameAs !== undefined ? { sameAs } : {}),
           ...(codeAddresses ? { codeAddress: codeAddresses[i] } : {}),
+          pointerAddress: entry.pointer,
         };
       });
       return { ...table, entries };
@@ -663,6 +676,8 @@ export class StringFinder {
   }
 }
 
+const hex = (value: number) => "0x" + value.toString(16).toUpperCase();
+
 /** The version of the JSON format of `RomStrings.toJSON()`. */
 export const STRINGS_FORMAT_VERSION = 1;
 
@@ -677,6 +692,7 @@ export interface StringExportEntry {
   maxLength: number;
   sameAs?: number;
   codeAddress?: number;
+  pointerAddress: number;
 }
 
 /** The JSON export of the strings of a ROM. */
@@ -688,21 +704,216 @@ export interface StringExport {
   tables: (Omit<StringTable, "entries"> & { entries: StringExportEntry[] })[];
 }
 
+/** A string and the table it is in. See `RomStrings.usages()`. */
+export interface StringUsage {
+  readonly table: StringTable;
+  readonly entry: RomString;
+}
+
+/** Bytes to write at a ROM position. */
+export interface RomWrite {
+  readonly address: number;
+  readonly bytes: Uint8Array;
+}
+
+/**
+ * Writes bytes into the ROM data and reads the strings again. Throws, and
+ * changes nothing, if a string table would get fewer strings or disappear.
+ */
+export type RomWriter = (writes: readonly RomWrite[]) => void;
+
 /** The strings of a ROM. */
 export class RomStrings {
-  private readonly byKey = new Map<string, StringTable>();
+  private byKey = new Map<string, StringTable>();
+  private byAddress = new Map<number, StringUsage[]>();
+  private byPointer = new Map<number, StringUsage>();
+  // Every place where a known string has started since the ROM was loaded.
+  private readonly starts = new Set<number>();
+  private _languages: number;
+  private _lookupAddress: number;
+  private all: readonly StringTable[];
+  private data: Uint8Array;
 
   constructor(
-    /** The number of languages the game has (0 if no strings were found). */
-    public readonly languages: number,
-    /** The position of the game's string lookup function in the ROM, or -1. */
-    public readonly lookupAddress: number,
-    private readonly all: readonly StringTable[],
-    private readonly data: Uint8Array = new Uint8Array(0)
+    languages: number,
+    lookupAddress: number,
+    tables: readonly StringTable[],
+    data: Uint8Array = new Uint8Array(0),
+    private readonly writer: RomWriter | null = null,
+    private readonly space: RomSpace | null = null
   ) {
-    for (const table of all) {
+    this._languages = languages;
+    this._lookupAddress = lookupAddress;
+    this.all = tables;
+    this.data = data;
+    this.index();
+  }
+
+  /** The number of languages the game has (0 if no strings were found). */
+  public get languages(): number {
+    return this._languages;
+  }
+
+  /** The position of the game's string lookup function in the ROM, or -1. */
+  public get lookupAddress(): number {
+    return this._lookupAddress;
+  }
+
+  /**
+   * Replaces the tables after the ROM data has changed. Used by `Rom`; the
+   * `rom.strings` object stays the same, so that it always shows the ROM as
+   * it is now.
+   * @internal
+   */
+  public reset(languages: number, lookupAddress: number, tables: readonly StringTable[], data: Uint8Array) {
+    this._languages = languages;
+    this._lookupAddress = lookupAddress;
+    this.all = tables;
+    this.data = data;
+    this.index();
+  }
+
+  private index() {
+    this.byKey = new Map();
+    this.byAddress = new Map();
+    this.byPointer = new Map();
+    for (const table of this.all) {
       this.byKey.set(`${table.source}/${table.group}/${table.language}`, table);
+      for (const entry of table.entries) {
+        const usage = { table, entry };
+        const list = this.byAddress.get(entry.address);
+        if (list) {
+          list.push(usage);
+        } else {
+          this.byAddress.set(entry.address, [usage]);
+        }
+        this.byPointer.set(entry.pointerAddress, usage);
+        this.starts.add(entry.address);
+      }
     }
+  }
+
+  /**
+   * All strings, in all tables, languages and sources, that point to the
+   * same place in the ROM as `entry` (or as the ROM position `address`),
+   * including the string itself. An `edit()` of the string changes all of
+   * them. Empty if no string starts there.
+   */
+  public usages(entry: RomString | number): StringUsage[] {
+    const address = typeof entry == "number" ? entry : entry.address;
+    return [...(this.byAddress.get(address) ?? [])];
+  }
+
+  /**
+   * Writes new text over a string, at the place where it is now: the bytes,
+   * a 0x00 at the end, and 0x00 in the rest of the room (`maxLength`). The
+   * text is escaped as in `escapeText()`, or given as bytes. Every string
+   * that points to the same place changes with it (see `usages()`), and
+   * they are returned, as they are after the change. Throws, and changes
+   * nothing, if the text is longer than `maxLength`, has a 0x00 in it, or
+   * would make the library stop finding a string (for example a `code`
+   * string with lower case letters, which isn't display text).
+   */
+  public edit(entry: RomString, text: string | Uint8Array): StringUsage[] {
+    const current = this.byAddress.get(entry.address)?.[0]?.entry;
+    if (current === undefined) {
+      throw new Error(`No known string starts at ${hex(entry.address)}.`);
+    }
+    const bytes = typeof text == "string" ? unescapeText(text) : text;
+    if (bytes.includes(0)) {
+      throw new Error("The text can't have a 0x00 in it: that is where a string ends.");
+    }
+    if (bytes.length > current.maxLength) {
+      throw new Error(
+        `The text is ${bytes.length} bytes, but only ${current.maxLength} fit at ${hex(entry.address)}.`
+      );
+    }
+    const room = new Uint8Array(current.maxLength + 1);
+    room.set(bytes);
+    this.write([{ address: entry.address, bytes: room }]);
+    return this.usages(entry.address);
+  }
+
+  /**
+   * Points one string to another place in the ROM, by changing its pointer
+   * (`pointerAddress`). The bytes of the strings are not changed, and other
+   * strings that pointed to the same place still do. `address` must be in
+   * the same page as the string is now (anywhere in the fixed area for a
+   * string there) and be the start of a zero-terminated string: a string
+   * the library has known since the ROM was loaded (also one that nothing
+   * points to any more), or text right after a 0x00 or 0xFF byte, such as
+   * one written by `add()`. Returns the string as
+   * it is after the change. Throws, and changes nothing, if the place isn't
+   * allowed or the library would stop finding a string.
+   */
+  public move(entry: RomString, address: number): StringUsage {
+    const current = this.byPointer.get(entry.pointerAddress);
+    if (current === undefined) {
+      throw new Error(`No known string has its pointer at ${hex(entry.pointerAddress)}.`);
+    }
+    const d = this.data;
+    const fixedStart = d.length - WPC.NonpagedLength;
+    const from = current.entry.address;
+    if (!Number.isInteger(address) || address < 0 || address >= d.length) {
+      throw new Error(`${address} is not a position in the ROM.`);
+    }
+    const sameArea =
+      from >= fixedStart
+        ? address >= fixedStart
+        : address < fixedStart && Math.floor(address / WPC.PageLength) == Math.floor(from / WPC.PageLength);
+    if (!sameArea) {
+      throw new Error(`${hex(address)} is not in the same page as the string at ${hex(from)}.`);
+    }
+    const end = d.subarray(address, address + 256).indexOf(0);
+    const known = this.starts.has(address);
+    if (end < 0 || (!known && address > 0 && d[address - 1] != 0x00 && d[address - 1] != 0xff)) {
+      throw new Error(`${hex(address)} is not the start of a zero-terminated string.`);
+    }
+    const wpc =
+      address >= fixedStart
+        ? WPC.BaseCodeAddrNonpagedRom + address - fixedStart
+        : WPC.BaseCodeAddrPagedRom + (address % WPC.PageLength);
+    this.write([{ address: entry.pointerAddress, bytes: new Uint8Array([wpc >> 8, wpc & 0xff]) }]);
+    return this.byPointer.get(entry.pointerAddress)!;
+  }
+
+  /**
+   * Writes a new string (the text and a 0x00) in free space in a page (a
+   * ROM position divided by 0x4000), as `rom.space` shows it, and returns
+   * its ROM position. Nothing points to it until `move()` points a string
+   * there, so it doesn't show in `tables()` until then, but `rom.space`
+   * counts it as used. A string must be in the same page as the table that
+   * points to it: use the page of the string you will move. Throws, and
+   * changes nothing, if the text has a 0x00 in it, is longer than 255 bytes,
+   * or there is no room for it in the page.
+   */
+  public add(text: string | Uint8Array, page: number): number {
+    if (this.space === null) {
+      throw new Error("These strings can't be changed.");
+    }
+    const bytes = typeof text == "string" ? unescapeText(text) : text;
+    if (bytes.includes(0)) {
+      throw new Error("The text can't have a 0x00 in it: that is where a string ends.");
+    }
+    if (bytes.length > 255) {
+      throw new Error(`The text is ${bytes.length} bytes, but a string can be at most 255.`);
+    }
+    const address = this.space.find(bytes.length + 1, page);
+    if (address < 0) {
+      throw new Error(`There is no free space for ${bytes.length + 1} bytes in page ${page}.`);
+    }
+    const string = new Uint8Array(bytes.length + 1);
+    string.set(bytes);
+    this.write([{ address, bytes: string }]);
+    this.space.reserve(address, address + string.length);
+    return address;
+  }
+
+  private write(writes: readonly RomWrite[]) {
+    if (this.writer === null) {
+      throw new Error("These strings can't be changed.");
+    }
+    this.writer(writes);
   }
 
   /** All string tables, in the order the ROM's lists hold them. */
@@ -757,6 +968,7 @@ export class RomStrings {
           maxLength: entry.maxLength,
           ...(entry.sameAs !== undefined ? { sameAs: entry.sameAs } : {}),
           ...(entry.codeAddress !== undefined ? { codeAddress: entry.codeAddress } : {}),
+          pointerAddress: entry.pointerAddress,
         })),
       })),
     };

@@ -1316,3 +1316,20 @@ list 0 1: table 0xbb1e, pointer 0x5660a, code 0x5667f (15 strings): 116590d3945f
 list 0 2: table 0xbbd7, pointer 0x5660d, code 0x5667f (15 strings): a11449ed57f9
 list 0 3: table 0xbca3, pointer 0x56610, code 0x5667f (15 strings): 1e714e736ee2
 code 0 -: table -, pointer -, code - (9 strings): 403c18f7feaf
+
+# Space
+used 326843, free 4430, unknown 193015
+page 0 (0x20): free 56
+page 1 (0x21): free 35
+page 2 (0x22): free 46
+page 17 (0x31): free 175
+page 18 (0x32): free 224
+page 20 (0x34): free 118
+page 22 (0x36): free 21
+page 23 (0x37): free 597
+page 24 (0x38): free 284
+page 25 (0x39): free 399
+page 26 (0x3a): free 614
+page 27 (0x3b): free 411
+page 28 (0x3c): free 1285
+page 29 (0x3d): free 165

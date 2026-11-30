@@ -1564,3 +1564,66 @@ list 0 0: table 0x73735, pointer 0xd6f31, code 0xd6fa9 (14 strings): b651ef5f7bc
 list 0 1: table 0x737ef, pointer 0xd6f34, code 0xd6fa9 (14 strings): a9a269b4d471
 list 0 2: table 0x7384c, pointer 0xd6f37, code 0xd6fa9 (14 strings): 791411ca9346
 list 0 3: table 0x738a8, pointer 0xd6f3a, code 0xd6fa9 (14 strings): 1d4ee73c2c83
+
+# Space
+used 357226, free 483575, unknown 207775
+page 0 (0x0): free 16247
+page 1 (0x1): free 4248
+page 2 (0x2): free 4632
+page 3 (0x3): free 519
+page 4 (0x4): free 373
+page 5 (0x5): free 725
+page 6 (0x6): free 393
+page 7 (0x7): free 1905
+page 8 (0x8): free 265
+page 10 (0xa): free 2452
+page 11 (0xb): free 550
+page 12 (0xc): free 498
+page 13 (0xd): free 7705
+page 14 (0xe): free 4550
+page 15 (0xf): free 16367
+page 16 (0x10): free 16338
+page 17 (0x11): free 16367
+page 18 (0x12): free 16367
+page 19 (0x13): free 16367
+page 20 (0x14): free 16367
+page 21 (0x15): free 15601
+page 22 (0x16): free 16367
+page 23 (0x17): free 16367
+page 25 (0x19): free 16367
+page 26 (0x1a): free 11394
+page 27 (0x1b): free 5938
+page 28 (0x1c): free 1766
+page 29 (0x1d): free 1259
+page 30 (0x1e): free 220
+page 31 (0x1f): free 16367
+page 32 (0x20): free 11888
+page 33 (0x21): free 229
+page 34 (0x22): free 8556
+page 35 (0x23): free 2570
+page 36 (0x24): free 16367
+page 37 (0x25): free 14220
+page 38 (0x26): free 1583
+page 39 (0x27): free 16367
+page 40 (0x28): free 16367
+page 41 (0x29): free 16367
+page 42 (0x2a): free 14046
+page 43 (0x2b): free 16367
+page 44 (0x2c): free 16367
+page 45 (0x2d): free 15875
+page 46 (0x2e): free 7423
+page 47 (0x2f): free 4086
+page 48 (0x30): free 11552
+page 49 (0x31): free 8018
+page 50 (0x32): free 3467
+page 51 (0x33): free 9661
+page 52 (0x34): free 11042
+page 53 (0x35): free 173
+page 54 (0x36): free 8071
+page 55 (0x37): free 531
+page 56 (0x38): free 225
+page 57 (0x39): free 354
+page 58 (0x3a): free 1020
+page 59 (0x3b): free 1937
+page 60 (0x3c): free 3608
+page 61 (0x3d): free 357

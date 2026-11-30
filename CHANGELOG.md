@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Each string in `rom.strings` has `pointerAddress`: where the 2-byte WPC address that points to it is, in its table or right after the `LDX` of a `code` string. The JSON export has it too (format version unchanged, since the field is only added).
+- `rom.strings.usages(entry)`: every string, in all tables, languages and sources, that points to the same place in the ROM. Texts that aren't translated point to the English string, so in the 40 tested ROMs 700-1,900 places are shared, many more than `sameAs` shows within one table.
+- `rom.strings.edit(entry, text)`: writes new text where a string is, followed by 0x00, and fills the rest of its room (`maxLength`) with 0x00. It can't be longer than `maxLength`. Every string that shares the place changes too, and is returned.
+- `rom.strings.move(entry, address)`: points one string to another place in the same page by changing its pointer, without changing any string bytes.
+- `rom.strings.add(text, page)`: writes a new string in free space in a page and returns where, for `move()` to point a string to.
+- `rom.space`: a map of the ROM with every area `used` (strings, tables, images, fonts and more), `free` or `unknown`, with `areas()`, `free(page)` and `summary()`. Free space is the 0xFF bytes at the end of banked pages, from 16 bytes after the last byte in use. The rule was checked on 41 ROMs, also by running games with all of this space filled in the WPC-EMU emulator.
+- The string operations change the `Rom`'s copy of the data and read the strings again, so `rom.strings` always shows the ROM as it is. They throw, and change nothing, if the change isn't possible or would make the library stop finding a string. They don't update the checksum: use `rom.checksum.update()`.
+- `scripts/emulate.cjs`: runs one or two ROMs in the WPC-EMU emulator (new development dependency `wpc-emu`) and shows the display, or where two ROMs show different things, with button presses, coins and simulated play. With `--reads` it saves which ROM bytes the game's code read. Not part of the package.
+
 ### Changed
+- The snapshot files have a new section `# Space` with the used, free and unknown bytes and the free bytes per page. The other sections are unchanged for all test ROMs.
 - The facit tests are now called snapshot tests, the usual English name: `tests/snapshot.test.ts` and `tests/snapshots/`. The snapshot files are unchanged.
 
 ## [1.1.0] - 2026-11-29

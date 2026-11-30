@@ -3,6 +3,9 @@ import { ChecksumCalc } from "./Checksum.js";
 import { DmdImage } from "./DmdImage.js";
 import { DataTypes, PlaneStatuses, WPC } from "../resources/Constants.js";
 import { RomStrings, StringFinder } from "./Strings.js";
+import type { RomWrite } from "./Strings.js";
+import { RomSpace } from "./Space.js";
+import type { KnownArea } from "./Space.js";
 
 /** The full frame images of a ROM. */
 export class FullFrames {
@@ -169,7 +172,14 @@ export class Rom {
   public readonly fullFrames = new FullFrames(this.ctx);
   public readonly checksum = new RomChecksum(this, new ChecksumCalc(this.ctx.rom));
   private _fonts: Font[] = [];
-  private _strings = new RomStrings(0, -1, []);
+  private readonly _space: RomSpace = new RomSpace({
+    original: () => this.original,
+    current: () => this.ctx.rom.data,
+    known: () => this.knownAreas(),
+    basePageIndex: () => this.ctx.rom.basePageIndex,
+  });
+  private readonly _strings = new RomStrings(0, -1, [], new Uint8Array(0), (writes) => this.write(writes), this._space);
+  private imageAreas: KnownArea[] | null = null;
 
   private constructor(data: Uint8Array) {
     this.original = data.slice();
@@ -220,6 +230,15 @@ export class Rom {
   }
 
   /** True if the ROM has changed since it was loaded. */
+  /**
+   * A map of the ROM: which areas are used by strings, tables, images and
+   * fonts, which are free to write in, and which are unknown (mostly the
+   * game's code). See `RomSpace`.
+   */
+  public get space(): RomSpace {
+    return this._space;
+  }
+
   public get isModified(): boolean {
     return this._isModified;
   }
@@ -266,6 +285,7 @@ export class Rom {
 
   /** Goes back to the ROM as it was loaded. */
   public revert() {
+    this._space.reset();
     this.reload(this.original.slice());
     this._isModified = false;
   }
@@ -305,6 +325,112 @@ export class Rom {
     );
     this.fullFrames.reset();
     const found = new StringFinder(rom).find();
-    this._strings = new RomStrings(found.languages, found.lookupAddress, found.tables, rom.data);
+    this._strings.reset(found.languages, found.lookupAddress, found.tables, rom.data);
+    this._space.invalidate();
+  }
+
+  /** Everything the library knows in the ROM, for the map in `space`. */
+  private knownAreas(): KnownArea[] {
+    const data = this.ctx.rom.data;
+    const areas: KnownArea[] = [];
+    const add = (start: number, end: number, use: KnownArea["use"]) => {
+      if (start >= 0 && end > start) {
+        areas.push({ start, end: Math.min(end, data.length), use });
+      }
+    };
+    for (const table of this._strings.tables()) {
+      if (table.address >= 0) {
+        // 2 bytes count, 1 byte entry width, then the entries.
+        const count = (data[table.address] << 8) | data[table.address + 1];
+        add(table.address, table.address + 3 + count * data[table.address + 2], "stringTable");
+      }
+      if (table.pointerAddress >= 0) {
+        add(table.pointerAddress, table.pointerAddress + 3, "pointerList");
+      }
+      for (const entry of table.entries) {
+        add(entry.address, entry.address + entry.maxLength + 1, "string");
+      }
+    }
+    if (this.imageAreas === null) {
+      // Images and fonts don't change when strings do, so this is done once.
+      const images: KnownArea[] = [];
+      const push = (start: number, end: number, use: KnownArea["use"]) => {
+        if (start >= 0 && end > start) {
+          images.push({ start, end, use });
+        }
+      };
+      const { decoder, ffData } = this.ctx;
+      for (let i = 0; i < this.fullFrames.count; i++) {
+        decoder.decodeFullFrameGraphic(i);
+        const plane = ffData.planes.plane0;
+        if (plane.status == PlaneStatuses.Valid) {
+          push(plane.address, plane.address + Math.max(plane.size, 1), "image");
+        }
+      }
+      push(this.graphicsTable.address, this.graphicsTable.address + 3 * this.fullFrames.count, "graphicsTable");
+      push(this.fontTable.address, this.fontTable.address + 3 * this._fonts.length, "fontTable");
+      for (const font of this._fonts) {
+        // The ranges of character numbers (2 bytes each, ending with 0x00),
+        // then a pointer per character. The exact layout isn't needed here,
+        // so the size is counted generously.
+        let ranges = 0;
+        while (font.address >= 0 && data[font.address + 2 * ranges] != 0 && ranges < 128) {
+          ranges++;
+        }
+        push(font.address, font.address + 2 * ranges + 1 + 3 * font.indices.length, "fontTable");
+        // Only where a character starts is known: count twice the size of
+        // two planes without compression, plus a header.
+        for (const [, glyph] of font) {
+          if (glyph !== null) {
+            push(glyph.address, glyph.address + 4 * Math.ceil(glyph.width / 8) * glyph.height + 8, "font");
+          }
+        }
+      }
+      // The checksum, the delta and the 6809 vectors at the end of the ROM.
+      push(data.length - 0x14, data.length, "system");
+      this.imageAreas = images;
+    }
+    return [...areas, ...this.imageAreas];
+  }
+
+  /**
+   * Writes bytes into the ROM data and reads the ROM again. If a string
+   * table disappears or gets fewer strings, the bytes are put back and an
+   * Error is thrown, so that a change never makes the library lose track of
+   * strings it knew.
+   */
+  private write(writes: readonly RomWrite[]) {
+    const data = this.ctx.rom.data;
+    const shape = () =>
+      this._strings
+        .tables()
+        .map((t) => `${t.source}/${t.group}/${t.language}:${t.entries.length}`)
+        .join(",");
+    const before = shape();
+    const old = writes.map((w) => ({ address: w.address, bytes: data.slice(w.address, w.address + w.bytes.length) }));
+    for (const w of writes) {
+      if (w.address < 0 || w.address + w.bytes.length > data.length) {
+        throw new Error("The change is outside the ROM.");
+      }
+    }
+    for (const w of writes) {
+      data.set(w.bytes, w.address);
+    }
+    let lost = true;
+    try {
+      this.reload(data);
+      lost = shape() != before;
+    } finally {
+      if (lost) {
+        for (const w of old.reverse()) {
+          data.set(w.bytes, w.address);
+        }
+        this.reload(data);
+      }
+    }
+    if (lost) {
+      throw new Error("The change would make the library stop finding strings, so nothing was changed.");
+    }
+    this._isModified = true;
   }
 }

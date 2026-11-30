@@ -939,3 +939,31 @@ menu 0 2: table 0x72a41, pointer 0x7a4ae, code 0x7a4d6 (506 strings): 8b194ae5e0
 diag 0 0: table 0x60d40, pointer 0x7a4b1, code 0x7a4cf (113 strings): 34e91969b8fd
 diag 0 1: table 0x61444, pointer 0x7a4b4, code 0x7a4cf (113 strings): 694bc486a776
 diag 0 2: table 0x617e2, pointer 0x7a4b7, code 0x7a4cf (113 strings): 95f683a9a3e4
+
+# Space
+used 310261, free 69840, unknown 144187
+page 0 (0x20): free 1249
+page 2 (0x22): free 52
+page 3 (0x23): free 154
+page 4 (0x24): free 36
+page 6 (0x26): free 281
+page 7 (0x27): free 126
+page 8 (0x28): free 3068
+page 9 (0x29): free 177
+page 10 (0x2a): free 2667
+page 11 (0x2b): free 413
+page 12 (0x2c): free 1816
+page 13 (0x2d): free 162
+page 14 (0x2e): free 1950
+page 15 (0x2f): free 3492
+page 17 (0x31): free 4437
+page 18 (0x32): free 3190
+page 20 (0x34): free 7710
+page 21 (0x35): free 16367
+page 23 (0x37): free 5870
+page 24 (0x38): free 620
+page 25 (0x39): free 165
+page 26 (0x3a): free 553
+page 27 (0x3b): free 6833
+page 28 (0x3c): free 378
+page 29 (0x3d): free 8074
