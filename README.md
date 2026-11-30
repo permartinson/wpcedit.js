@@ -157,7 +157,7 @@ Three small operations change the strings. Each does exactly what it says and no
 - `rom.strings.usages(entry)`: every string, in all tables, languages and sources, that points to the same place as `entry`, including itself. Texts that aren't translated usually point to the English string, so many strings are shared.
 - `rom.strings.edit(entry, text)`: writes the text where the string is now, followed by 0x00, and fills the rest of its room (`maxLength`) with 0x00. It can't be longer than `maxLength`. Every string that shares the place changes with it; they are returned.
 - `rom.strings.move(entry, address)`: points the string to another place, by changing its pointer. Only this string changes; the bytes and any other strings that shared the place stay. The place must be in the same 16 kB page (or in the fixed area for a string there) and be the start of a string.
-- `rom.strings.add(text, page)`: writes a new string in free space in a page (`Math.floor(address / 0x4000)`) and returns where. Nothing points to it until `move()` does. A string must be in the same page as the table that points to it, so use the page of the string you will move.
+- `rom.strings.add(text, page)`: writes a new string in free space in a page (`Math.floor(address / 0x4000)`) and returns where. Nothing points to it until `move()` does. A string must be in the same page as the table that points to it, so use the page of the string you will move. The first time it writes in a page it also writes a marker, see [Added strings](#added-strings).
 
 ```js
 const rom = WPCEdit.load(data);
@@ -184,11 +184,18 @@ The checksum is not updated by these operations: call `rom.checksum.update()` wh
 
 `rom.space` is a map of the ROM, made when it is first used:
 
-- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `system`, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
+- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `system`, `added` for the marker and strings written by `add()`, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
 - `rom.space.free(page)`: the free areas, in the whole ROM or one page.
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
+- `rom.space.marker(page)`: where the marker of added strings is in a page, or -1.
 
 Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when the game's program didn't fill it: only in banked pages (not the fixed area), only the 0xFF bytes that reach the end of the page, and only from 16 bytes after the last byte that isn't 0xFF or that a known string, table, image or font uses. In 41 ROMs nearly all 0xFF bytes are at the end of pages, and the games run the same in the WPC-EMU emulator with all of this space filled with other bytes. How much there is varies a lot: from about 1 kB in Star Trek: The Next Generation to 470 kB in Cactus Canyon. Strings can only use the free space in their own page.
+
+### Added strings
+
+The first time `rom.strings.add()` writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is strings written by WPCEdit and 0xFF. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
+
+A marker only counts if it is at its own address, has the page's number, and is followed only by zero-terminated strings and then 0xFF up to the end of the page. None of the 41 tested ROMs has `WPCE` anywhere. Text with `WPCE` in it is fine, but `edit()` and `add()` refuse text that would be a valid marker where it is written.
 
 ## Images
 

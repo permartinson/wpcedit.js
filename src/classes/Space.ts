@@ -10,8 +10,9 @@ export type SpaceKind = "used" | "free" | "unknown";
 /**
  * What a used area holds. `system` is the checksum and the 6809 vectors at
  * the end of the ROM; `changed` is bytes changed since the ROM was loaded
- * that the library doesn't know as a structure (for example a string from
- * `rom.strings.add()` that nothing points to yet).
+ * that the library doesn't know as a structure. `added` is the area that
+ * `rom.strings.add()` writes in: its marker and the strings after it, also
+ * in a ROM that was changed and saved earlier.
  */
 export type SpaceUse =
   | "string"
@@ -22,6 +23,7 @@ export type SpaceUse =
   | "font"
   | "fontTable"
   | "system"
+  | "added"
   | "changed";
 
 /** An area of the ROM, from `start` up to (not including) `end`. */
@@ -77,7 +79,73 @@ export const FREE_MARGIN = 16;
 /** A free area is at least this many bytes. */
 export const MIN_FREE = 16;
 
-type Range = [number, number];
+/**
+ * The marker that `rom.strings.add()` writes the first time it writes in a
+ * page: `WPCE`, the version of the marker, the page number the game uses
+ * (the WPC page register) and the marker's own WPC address (2 bytes, high
+ * byte first). Everything after it up to the end of the page is strings
+ * written by WPCEdit and 0xFF.
+ */
+export const MARKER_TAG = [0x57, 0x50, 0x43, 0x45];
+/** The version of the marker. */
+export const MARKER_VERSION = 1;
+/** The length of the marker in bytes. */
+export const MARKER_LENGTH = 8;
+
+/**
+ * The bytes of a marker at a ROM position in a banked page, where
+ * `wpcPage` is the page number the game uses.
+ */
+export function markerBytes(position: number, wpcPage: number): Uint8Array {
+  const wpc = WPC.BaseCodeAddrPagedRom + (position % WPC.PageLength);
+  return new Uint8Array([...MARKER_TAG, MARKER_VERSION, wpcPage, wpc >> 8, wpc & 0xff]);
+}
+
+/**
+ * True if `bytes`, from `offset`, are a marker for the ROM position
+ * `position` in the page that the game numbers `wpcPage`: the right tag,
+ * version, page and address. Whether only strings and 0xFF follow is
+ * checked by `findMarker()`.
+ */
+export function isMarker(bytes: Uint8Array, offset: number, position: number, wpcPage: number): boolean {
+  if (offset < 0 || offset + MARKER_LENGTH > bytes.length) {
+    return false;
+  }
+  const expected = markerBytes(position, wpcPage);
+  return expected.every((b, i) => bytes[offset + i] == b);
+}
+
+/**
+ * Finds the marker in a banked page of ROM data: the first one that is at
+ * its own address, has the page's number, and is followed only by
+ * zero-terminated strings and then 0xFF up to the end of the page. Returns
+ * the area from the marker to the end of the last string, or null.
+ */
+export function findMarker(data: Uint8Array, pageStart: number, wpcPage: number): Range | null {
+  const pageEnd = pageStart + WPC.PageLength;
+  let tail = pageEnd;
+  while (tail > pageStart && data[tail - 1] == 0xff) {
+    tail--;
+  }
+  // The strings end with 0x00, so the last byte before the 0xFF must be one
+  // (or the marker itself, when nothing has been written after it yet).
+  // (The marker's own last byte can be 0xFF, so it can end after `tail`.)
+  for (let pos = pageStart; pos < tail && pos + MARKER_LENGTH <= pageEnd; pos++) {
+    if (data[pos] != MARKER_TAG[0] || !isMarker(data, pos, pos, wpcPage)) {
+      continue;
+    }
+    const end = pos + MARKER_LENGTH;
+    if (tail <= end) {
+      return [pos, end];
+    }
+    if (data[tail - 1] == 0x00) {
+      return [pos, tail];
+    }
+  }
+  return null;
+}
+
+export type Range = [number, number];
 
 /**
  * Subtracts ranges from sorted, non-overlapping ranges.
@@ -114,6 +182,11 @@ function subtract(ranges: Range[], cut: Range[]): Range[] {
  * isn't 0xFF or that a known structure uses. The rule is applied to the
  * ROM as it was loaded; every byte changed since then, and everything the
  * library knows about now, is not free.
+ *
+ * A page where `rom.strings.add()` has written has a marker (see
+ * `MARKER_TAG`). The marker and the strings after it are `added`, and in a
+ * ROM loaded with a marker, free space starts right after the last added
+ * string, without a new margin.
  */
 export class RomSpace {
   private originalFree: Range[] | null = null;
@@ -191,6 +264,37 @@ export class RomSpace {
   }
 
   /**
+   * The ROM position of the marker that `rom.strings.add()` wrote in a page
+   * (ROM position / 0x4000), or -1 if the page has none. See `MARKER_TAG`.
+   */
+  public marker(page: number): number {
+    const data = this.source.current();
+    const fixedStart = data.length - WPC.NonpagedLength;
+    if (!Number.isInteger(page) || page < 0 || page * WPC.PageLength >= fixedStart) {
+      return -1;
+    }
+    return findMarker(data, page * WPC.PageLength, this.wpcPage(page))?.[0] ?? -1;
+  }
+
+  /** The page number the game uses for a page (ROM position / 0x4000). @internal */
+  public wpcPage(page: number): number {
+    return this.source.basePageIndex() + page;
+  }
+
+  /** The marked areas in ROM data: marker and added strings, per page. */
+  private added(data: Uint8Array): Range[] {
+    const fixedStart = data.length - WPC.NonpagedLength;
+    const added: Range[] = [];
+    for (let start = 0; start < fixedStart; start += WPC.PageLength) {
+      const area = findMarker(data, start, this.wpcPage(start / WPC.PageLength));
+      if (area !== null) {
+        added.push(area);
+      }
+    }
+    return added;
+  }
+
+  /**
    * Finds room for `length` bytes in free space in a page, the first that
    * fits. Returns the ROM position, or -1.
    * @internal
@@ -215,7 +319,10 @@ export class RomSpace {
           from = Math.max(from, Math.min(area.end, end));
         }
       }
-      from += FREE_MARGIN;
+      // After strings that WPCEdit added (a page with a marker), the margin
+      // was already left before the marker.
+      const marked = findMarker(data, start, this.wpcPage(start / WPC.PageLength));
+      from = marked === null ? from + FREE_MARGIN : Math.max(from, marked[1]);
       if (end - from >= MIN_FREE) {
         free.push([from, end]);
       }
@@ -248,10 +355,19 @@ export class RomSpace {
         }
       }
     }
-    let free = subtract(this.originalFree, [...changed, ...this.reserved, ...known.map((a): Range => [a.start, a.end])]);
+    const added = this.added(current);
+    let free = subtract(this.originalFree, [
+      ...added,
+      ...changed,
+      ...this.reserved,
+      ...known.map((a): Range => [a.start, a.end]),
+    ]);
     free = free.filter(([s, e]) => e - s >= MIN_FREE);
     // Lay out used, free and unknown areas without gaps or overlaps.
+    // The added areas come first, so that they win over the strings in them
+    // and the changed bytes that wrote them.
     const marks: { start: number; end: number; kind: SpaceKind; use?: SpaceUse }[] = [
+      ...added.map(([start, end]) => ({ start, end, kind: "used" as const, use: "added" as const })),
       ...known.map((a) => ({ start: a.start, end: a.end, kind: "used" as const, use: a.use })),
       ...[...changed, ...this.reserved].map(([start, end]) => ({ start, end, kind: "used" as const, use: "changed" as const })),
       ...free.map(([start, end]) => ({ start, end, kind: "free" as const })),

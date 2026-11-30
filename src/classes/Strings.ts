@@ -2,6 +2,7 @@ import type { RomData } from "../stores/ROM.js";
 import { WPC } from "../resources/Constants.js";
 import { sha1 } from "../resources/Sha1.js";
 import type { RomSpace } from "./Space.js";
+import { MARKER_LENGTH, isMarker, markerBytes } from "./Space.js";
 
 /**
  * Where the game's code finds a string table:
@@ -828,6 +829,7 @@ export class RomStrings {
         `The text is ${bytes.length} bytes, but only ${current.maxLength} fit at ${hex(entry.address)}.`
       );
     }
+    this.refuseMarker(bytes, entry.address);
     const room = new Uint8Array(current.maxLength + 1);
     room.set(bytes);
     this.write([{ address: entry.address, bytes: room }]);
@@ -841,8 +843,9 @@ export class RomStrings {
    * the same page as the string is now (anywhere in the fixed area for a
    * string there) and be the start of a zero-terminated string: a string
    * the library has known since the ROM was loaded (also one that nothing
-   * points to any more), or text right after a 0x00 or 0xFF byte, such as
-   * one written by `add()`. Returns the string as
+   * points to any more), or text right after a 0x00 or 0xFF byte or right
+   * after the marker of `add()`, such as a string written by `add()`.
+   * Returns the string as
    * it is after the change. Throws, and changes nothing, if the place isn't
    * allowed or the library would stop finding a string.
    */
@@ -865,7 +868,10 @@ export class RomStrings {
       throw new Error(`${hex(address)} is not in the same page as the string at ${hex(from)}.`);
     }
     const end = d.subarray(address, address + 256).indexOf(0);
-    const known = this.starts.has(address);
+    // A string that add() wrote first in a page comes right after the marker.
+    const known =
+      this.starts.has(address) ||
+      (address < fixedStart && this.space?.marker(Math.floor(address / WPC.PageLength)) === address - MARKER_LENGTH);
     if (end < 0 || (!known && address > 0 && d[address - 1] != 0x00 && d[address - 1] != 0xff)) {
       throw new Error(`${hex(address)} is not the start of a zero-terminated string.`);
     }
@@ -883,9 +889,16 @@ export class RomStrings {
    * its ROM position. Nothing points to it until `move()` points a string
    * there, so it doesn't show in `tables()` until then, but `rom.space`
    * counts it as used. A string must be in the same page as the table that
-   * points to it: use the page of the string you will move. Throws, and
-   * changes nothing, if the text has a 0x00 in it, is longer than 255 bytes,
-   * or there is no room for it in the page.
+   * points to it: use the page of the string you will move.
+   *
+   * The first time `add()` writes in a page, it first writes an 8-byte
+   * marker (see `MARKER_TAG`), so that the area is known as written by
+   * WPCEdit also when the saved ROM is loaded again. `rom.space` shows the
+   * marker and the strings after it as `added`.
+   *
+   * Throws, and changes nothing, if the text has a 0x00 in it, is longer
+   * than 255 bytes, would be a marker, or there is no room for it in the
+   * page.
    */
   public add(text: string | Uint8Array, page: number): number {
     if (this.space === null) {
@@ -898,15 +911,39 @@ export class RomStrings {
     if (bytes.length > 255) {
       throw new Error(`The text is ${bytes.length} bytes, but a string can be at most 255.`);
     }
-    const address = this.space.find(bytes.length + 1, page);
-    if (address < 0) {
-      throw new Error(`There is no free space for ${bytes.length + 1} bytes in page ${page}.`);
+    const marked = this.space.marker(page) >= 0;
+    const length = bytes.length + 1 + (marked ? 0 : MARKER_LENGTH);
+    const start = this.space.find(length, page);
+    if (start < 0) {
+      throw new Error(`There is no free space for ${length} bytes in page ${page}.`);
     }
-    const string = new Uint8Array(bytes.length + 1);
-    string.set(bytes);
-    this.write([{ address, bytes: string }]);
-    this.space.reserve(address, address + string.length);
+    const address = marked ? start : start + MARKER_LENGTH;
+    this.refuseMarker(bytes, address);
+    const room = new Uint8Array(length);
+    if (!marked) {
+      room.set(markerBytes(start, this.space.wpcPage(page)));
+    }
+    room.set(bytes, address - start);
+    this.write([{ address: start, bytes: room }]);
+    this.space.reserve(start, start + room.length);
     return address;
+  }
+
+  /**
+   * Throws if text written at `address` would hold a marker for its own
+   * place, which the library would take as the start of the area that
+   * WPCEdit has written in. Text with `WPCE` in it is fine otherwise.
+   */
+  private refuseMarker(bytes: Uint8Array, address: number) {
+    if (address >= this.data.length - WPC.NonpagedLength) {
+      return;
+    }
+    const wpcPage = this.space?.wpcPage(Math.floor(address / WPC.PageLength));
+    for (let i = 0; wpcPage !== undefined && i + MARKER_LENGTH <= bytes.length; i++) {
+      if (isMarker(bytes, i, address + i, wpcPage)) {
+        throw new Error("The text can't be a WPCEdit marker (WPCE and its own address): see rom.strings.add().");
+      }
+    }
   }
 
   private write(writes: readonly RomWrite[]) {
