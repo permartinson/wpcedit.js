@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `WPCEdit.encodeFullFrame(image, options)`: encodes a full frame image the way the ROM holds it. It tries every encoding that can show the image (0x00, 0x01/0x02, 0x04/0x05, 0x08/0x09 and 0x0A/0x0B), checks each by decoding it with the library's own decoder, and returns the smallest, with the size of each in `candidates`. Bytes masked in `image.mask` (and XOR with the value 0, which leaves the display as it is) are skipped, which only 0x08-0x0B can do. XOR that flips pixels (0x06/0x07) and 0x03 are never written. Tested on every full frame image in 40 ROMs: drawn on an empty and a random display, each encoded image shows exactly the same as the original. Of the 41,008 images without pixel-flipping XOR, 79 % get smaller than in the ROM, 20 % the same size and 0.5 % larger (at most 42 bytes); 10 % fewer bytes in all.
+
 ### Fixed
 - The `size` of a full frame image in encoding 0x04/0x05 or 0x0A/0x0B (a bit stream) was one byte too small: the byte that holds the last bits wasn't counted. In the 40 tested ROMs, the next image starts right after that byte. In the snapshot files only the `# Space` line changes for 3 of the 11 test ROMs (Fish Tales, Dirty Harry and Junk Yard `jy_cpu.03`: 597, 1,072 and 1 more bytes `used` and as many fewer `unknown`; `free` is unchanged).
 

@@ -3,11 +3,14 @@ import { Rom } from "./classes/Rom.js";
 import { DmdImage } from "./classes/DmdImage.js";
 import { mergePlanes, placeInFullFrame } from "./classes/Compose.js";
 import { WPC } from "./resources/Constants.js";
+import { encodeFullFrameInput, fullFrameInput } from "./classes/encodings/Encoder.js";
+import type { EncodeOptions, EncodeResult } from "./classes/encodings/Encoder.js";
 
 export { DmdImage } from "./classes/DmdImage.js";
 export type { BmpOptions, DmdImageData } from "./classes/DmdImage.js";
 export { Rom } from "./classes/Rom.js";
 export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./classes/Rom.js";
+export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./classes/encodings/Encoder.js";
 export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./classes/Strings.js";
 export type { PageSpace, RomSpace, SpaceArea, SpaceKind, SpaceSummary, SpaceUse } from "./classes/Space.js";
 export type {
@@ -56,6 +59,19 @@ export class WPCEdit {
     return composed([
       mergePlanes(frame.planes[0], other.planes[0], other.mask ?? empty, other.xor ?? empty, other.xorFlags ?? empty),
     ]);
+  }
+
+  /**
+   * Encodes a full frame image (128 x 32) the way the game's ROM holds it:
+   * in every encoding that can show it, each checked by decoding it again,
+   * and returns the smallest. Pixels where the image's mask is set (0xFF,
+   * whole bytes of 8 pixels) are skipped, so that the game leaves what is
+   * on the display there; only encodings 0x08-0x0B can do that. XOR data
+   * with the value 0 counts as mask. Throws for an image with other XOR
+   * data, the wrong size, or a mask byte that isn't 0x00 or 0xFF.
+   */
+  public static encodeFullFrame(image: DmdImage, options: EncodeOptions = {}): EncodeResult {
+    return encodeFullFrameInput(fullFrameInput(image), options);
   }
 
   /** Logs what the library does to the console. */
