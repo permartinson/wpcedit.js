@@ -7,13 +7,18 @@ import type { RomWrite } from "./Strings.js";
 import { RomSpace } from "./Space.js";
 import type { KnownArea } from "./Space.js";
 import { readGlyphLayout } from "./Glyphs.js";
+import { ImageEditor } from "./ImageEdits.js";
+import type { FullFrameEditOptions, FullFrameInfo, GlyphUsage } from "./ImageEdits.js";
 import type { GlyphInfo } from "./Glyphs.js";
 
 /** The full frame images of a ROM. */
 export class FullFrames {
   private _count = -1;
 
-  constructor(private readonly ctx: RomContext) {}
+  constructor(
+    private readonly ctx: RomContext,
+    private readonly editor: ImageEditor
+  ) {}
 
   /**
    * The number of full frame images. The graphics table has no length in the
@@ -45,6 +50,60 @@ export class FullFrames {
     });
   }
 
+  /**
+   * Where the image at the index is in the ROM: its address, the place of
+   * its pointer in the graphics table, the type byte, its size and how
+   * much room `edit()` has there. Null if there is no such image.
+   */
+  public info(index: number): FullFrameInfo | null {
+    return index < this.count ? this.editor.fullFrameInfo(index) : null;
+  }
+
+  /**
+   * The indices of all images that point to the same data as the image at
+   * the index, including the index itself. `edit()` changes all of them.
+   */
+  public usages(index: number): number[] {
+    return index < this.count ? this.editor.fullFrameUsages(index) : [];
+  }
+
+  /**
+   * Writes a new image where the image at the index is: encoded with
+   * `WPCEdit.encodeFullFrame()` (the current encoding when it is as small
+   * as the smallest), in the room the old image had. Every image that
+   * shares the data changes with it (see `usages()`), and their indices
+   * are returned. Throws, and changes nothing, if the image doesn't fit
+   * (use `add()` and `move()`), would change bytes of anything else the
+   * library knows, or can't be encoded.
+   */
+  public edit(index: number, image: DmdImage, options: FullFrameEditOptions = {}): number[] {
+    return this.editor.editFullFrame(index, image, options);
+  }
+
+  /**
+   * Writes a new image in free space and returns its ROM position, for
+   * `move()`. A full frame image can be in any banked page (the graphics
+   * table has 3-byte pointers); pages where WPCEdit has written before come
+   * first, or give the page (ROM position / 0x4000). Like
+   * `rom.strings.add()`, the first time in a page a marker is written
+   * first, and a 0x00 follows the image unless it ends with one, so that
+   * the area is known as added when the saved ROM is loaded again. Throws,
+   * and changes nothing, if there is no room.
+   */
+  public add(image: DmdImage, page?: number): number {
+    return this.editor.addFullFrame(image, page);
+  }
+
+  /**
+   * Points the image at the index to other image data, by changing its
+   * pointer in the graphics table. `address` must be where an image starts:
+   * one the library has known since the ROM was loaded, or one from `add()`.
+   * Other images that pointed to the same data still do.
+   */
+  public move(index: number, address: number) {
+    this.editor.moveFullFrame(index, address);
+  }
+
   /** Forgets the cached count, after the ROM has changed. */
   public reset() {
     this._count = -1;
@@ -68,8 +127,57 @@ export class Font {
     /** The ROM address of the table, or -1. */
     public readonly address: number,
     /** The ROM position of the 3-byte pointer to the table in the list of tables (`rom.fontTable`). */
-    public readonly pointerAddress: number
+    public readonly pointerAddress: number,
+    private readonly editor: ImageEditor | null = null
   ) {}
+
+  private get edits(): ImageEditor {
+    if (this.editor === null) {
+      throw new Error("This table can't be changed.");
+    }
+    return this.editor;
+  }
+
+  /**
+   * All glyphs, in all font and sprite tables, that point to the same data
+   * as the glyph at the index, including itself. `edit()` changes all of them.
+   */
+  public usages(index: number): GlyphUsage[] {
+    return this.edits.glyphUsages(this.index, index);
+  }
+
+  /**
+   * Writes a new glyph or sprite where the glyph at the index is. It is
+   * stored without a header if it has one plane and the table's height,
+   * otherwise with a 0x00 header (0xFF for two planes); a glyph that had a
+   * header keeps it if it fits. The width and the height can change (at
+   * most 128 x 32). Every glyph that shares the data changes too, and is
+   * returned. Throws, and changes nothing, if it doesn't fit (use `add()`
+   * and `move()`), the glyph has an unknown header, the image has a mask,
+   * or bytes of anything else the library knows would change.
+   */
+  public edit(index: number, image: DmdImage): GlyphUsage[] {
+    return this.edits.editGlyph(this.index, index, image);
+  }
+
+  /**
+   * Writes a new glyph or sprite in free space in the page of the table
+   * (glyph pointers are 2 bytes, so the glyph must be in the same page),
+   * and returns its ROM position, for `move()`. A marker and a 0x00 are
+   * written as for full frame images. Throws if there is no room.
+   */
+  public add(image: DmdImage): number {
+    return this.edits.addGlyph(this.index, image);
+  }
+
+  /**
+   * Points the glyph at the index to other glyph data in the same page, by
+   * changing its 2-byte pointer. `address` must be where a glyph starts:
+   * one the library has known since the ROM was loaded, or one from `add()`.
+   */
+  public move(index: number, address: number) {
+    this.edits.moveGlyph(this.index, index, address);
+  }
 
   /**
    * The glyph (or sprite) at the index, or null if it isn't in the table or
@@ -197,21 +305,38 @@ export class Rom {
   private readonly ctx = new RomContext();
   private readonly original: Uint8Array;
   private _isModified = false;
-  public readonly fullFrames = new FullFrames(this.ctx);
+  // Before the fields below, which use the space map.
+  private _spaceMap: RomSpace | null = null;
+  private readonly editor: ImageEditor = new ImageEditor({
+    ctx: this.ctx,
+    space: this.spaceMap(),
+    known: () => this.knownAreas(),
+    write: (writes, verify) => this.write(writes, verify),
+    fullFrameCount: () => this.fullFrames.count,
+    fonts: () => this._fonts,
+  });
+  public readonly fullFrames = new FullFrames(this.ctx, this.editor);
   public readonly checksum = new RomChecksum(this, new ChecksumCalc(this.ctx.rom));
   private _fonts: Font[] = [];
-  private readonly _space: RomSpace = new RomSpace({
-    original: () => this.original,
-    current: () => this.ctx.rom.data,
-    known: () => this.knownAreas(),
-    basePageIndex: () => this.ctx.rom.basePageIndex,
-  });
-  private readonly _strings = new RomStrings(0, -1, [], new Uint8Array(0), (writes) => this.write(writes), this._space);
+  private readonly _strings = new RomStrings(0, -1, [], new Uint8Array(0), (writes) => this.write(writes), this.spaceMap());
   private imageAreas: KnownArea[] | null = null;
 
   private constructor(data: Uint8Array) {
     this.original = data.slice();
     this.reload(data.slice());
+  }
+
+  /** The space map, made the first time it is needed (also by the field initializers). */
+  private spaceMap(): RomSpace {
+    if (this._spaceMap === null) {
+      this._spaceMap = new RomSpace({
+        original: () => this.original,
+        current: () => this.ctx.rom.data,
+        known: () => this.knownAreas(),
+        basePageIndex: () => this.ctx.rom.basePageIndex,
+      });
+    }
+    return this._spaceMap;
   }
 
   /** Reads a ROM file. Copies the data, and throws an Error if it isn't a WPC ROM. */
@@ -264,7 +389,7 @@ export class Rom {
    * game's code). See `RomSpace`.
    */
   public get space(): RomSpace {
-    return this._space;
+    return this.spaceMap();
   }
 
   public get isModified(): boolean {
@@ -313,7 +438,9 @@ export class Rom {
 
   /** Goes back to the ROM as it was loaded. */
   public revert() {
-    this._space.reset();
+    this.spaceMap().reset();
+    this.editor.reset();
+    this.imageAreas = null;
     this.reload(this.original.slice());
     this._isModified = false;
   }
@@ -348,13 +475,14 @@ export class Rom {
           index,
           [...indices],
           parser.getROMAddressOfVariableSizedImageTable(index) ?? -1,
-          vsData.tableAddress + 3 * index
+          vsData.tableAddress + 3 * index,
+          this.editor
         )
     );
     this.fullFrames.reset();
     const found = new StringFinder(rom).find();
     this._strings.reset(found.languages, found.lookupAddress, found.tables, rom.data);
-    this._space.invalidate();
+    this.spaceMap().invalidate();
   }
 
   /** Everything the library knows in the ROM, for the map in `space`. */
@@ -425,11 +553,11 @@ export class Rom {
 
   /**
    * Writes bytes into the ROM data and reads the ROM again. If a string
-   * table disappears or gets fewer strings, the bytes are put back and an
-   * Error is thrown, so that a change never makes the library lose track of
-   * strings it knew.
+   * table disappears or gets fewer strings, or `verify` throws, the bytes
+   * are put back and an Error is thrown, so that a change never makes the
+   * library lose track of strings or images it knew.
    */
-  private write(writes: readonly RomWrite[]) {
+  private write(writes: readonly RomWrite[], verify?: () => void) {
     const data = this.ctx.rom.data;
     const shape = () =>
       this._strings
@@ -437,6 +565,9 @@ export class Rom {
         .map((t) => `${t.source}/${t.group}/${t.language}:${t.entries.length}`)
         .join(",");
     const before = shape();
+    // For changes of images: the number of images and the glyphs of every table.
+    const images = () => `${this.fullFrames.count}|${this._fonts.map((f) => f.indices.join(",")).join(";")}`;
+    const imagesBefore = verify !== undefined ? images() : "";
     const old = writes.map((w) => ({ address: w.address, bytes: data.slice(w.address, w.address + w.bytes.length) }));
     for (const w of writes) {
       if (w.address < 0 || w.address + w.bytes.length > data.length) {
@@ -446,20 +577,32 @@ export class Rom {
     for (const w of writes) {
       data.set(w.bytes, w.address);
     }
-    let lost = true;
+    if (verify !== undefined) {
+      // Images and glyphs change: map them again.
+      this.imageAreas = null;
+    }
+    let error: unknown = null;
     try {
       this.reload(data);
-      lost = shape() != before;
-    } finally {
-      if (lost) {
-        for (const w of old.reverse()) {
-          data.set(w.bytes, w.address);
-        }
-        this.reload(data);
+      if (shape() != before) {
+        error = new Error("The change would make the library stop finding strings, so nothing was changed.");
+      } else if (verify !== undefined && images() != imagesBefore) {
+        error = new Error(
+          "The change would make the library find other images or glyphs than before (a table overlaps what changes), so nothing was changed."
+        );
+      } else {
+        verify?.();
       }
+    } catch (e) {
+      error = e;
     }
-    if (lost) {
-      throw new Error("The change would make the library stop finding strings, so nothing was changed.");
+    if (error !== null) {
+      for (const w of old.reverse()) {
+        data.set(w.bytes, w.address);
+      }
+      this.imageAreas = null;
+      this.reload(data);
+      throw error;
     }
     this._isModified = true;
   }

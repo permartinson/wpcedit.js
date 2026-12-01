@@ -1,4 +1,5 @@
 import { ImageCodes, WPC } from "../resources/Constants.js";
+import type { DmdImage } from "./DmdImage.js";
 
 /**
  * Where a glyph (a character in a font, or a sprite) is in the ROM, and how
@@ -86,4 +87,52 @@ export function readGlyphLayout(
     };
   }
   return { address, pointerAddress, header: first, width, height, size: 5 + bytes, plane1Address: -1, offsets };
+}
+
+/** Headers the encoder can write over: the ones the decoder knows. */
+export const EDITABLE_HEADERS = [null, ImageCodes.Monochrome, ImageCodes.FD, ImageCodes.BicolorIndirect, ImageCodes.BicolorDirect];
+
+/**
+ * Encodes a glyph or sprite in the smallest form that holds it: without a
+ * header when it has one plane and the table's height, otherwise with a
+ * 0x00 header (0xFD if the glyph had that), or 0xFF for two planes. The
+ * offsets of the old header are kept, and a glyph that had a header keeps
+ * it if it still fits in the old glyph's place. Throws for an image the
+ * ROM can't hold.
+ */
+export function encodeGlyph(image: DmdImage, tableHeight: number, old: GlyphInfo | null): Uint8Array {
+  const { width, height } = image;
+  if (width < 1 || width > WPC.DmdCols || height < 1 || height > WPC.DmdRows) {
+    throw new Error(`A glyph or sprite can be 1-128 pixels wide and 1-32 high, not ${width} x ${height}.`);
+  }
+  if (image.mask !== null && image.mask.some((b) => b != 0)) {
+    throw new Error("Fonts and sprites have no mask in the ROM, so the image can't have one.");
+  }
+  if (image.planes.length > 2) {
+    throw new Error("A sprite has at most two planes.");
+  }
+  const rowBytes = Math.ceil(width / 8) * height;
+  const plane = (i: number) => {
+    const p = image.planes[i];
+    if (p.length != rowBytes) {
+      throw new Error(`Plane ${i} has ${p.length} bytes, but a ${width} x ${height} image has ${rowBytes}.`);
+    }
+    return Array.from(p);
+  };
+  const [yOffset, xOffset] = old?.offsets ?? [0, 0];
+  if (image.planes.length == 2) {
+    return new Uint8Array([ImageCodes.BicolorDirect, yOffset, xOffset, height, width, ...plane(1), ...plane(0)]);
+  }
+  const headerByte = old?.header == ImageCodes.FD ? ImageCodes.FD : ImageCodes.Monochrome;
+  const withHeader = [headerByte, yOffset, xOffset, height, width, ...plane(0)];
+  if (height != tableHeight) {
+    return new Uint8Array(withHeader);
+  }
+  const noHeader = [width, ...plane(0)];
+  // Without a header is 4 bytes smaller. A glyph that had a header keeps
+  // it if it still fits where the glyph is, so that fewer bytes change.
+  if (old !== null && old.header !== null && withHeader.length <= old.size) {
+    return new Uint8Array(withHeader);
+  }
+  return new Uint8Array(noHeader);
 }
