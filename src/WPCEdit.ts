@@ -7,7 +7,7 @@ import { encodeFullFrameInput, fullFrameInput } from "./classes/encodings/Encode
 import type { EncodeOptions, EncodeResult } from "./classes/encodings/Encoder.js";
 
 export { DmdImage } from "./classes/DmdImage.js";
-export type { BmpOptions, DmdImageData } from "./classes/DmdImage.js";
+export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./classes/DmdImage.js";
 export { Rom } from "./classes/Rom.js";
 export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./classes/Rom.js";
 export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./classes/encodings/Encoder.js";
