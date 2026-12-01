@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The `size` of a full frame image in encoding 0x04/0x05 or 0x0A/0x0B (a bit stream) was one byte too small: the byte that holds the last bits wasn't counted. In the 40 tested ROMs, the next image starts right after that byte. In the snapshot files only the `# Space` line changes for 3 of the 11 test ROMs (Fish Tales, Dirty Harry and Junk Yard `jy_cpu.03`: 597, 1,072 and 1 more bytes `used` and as many fewer `unknown`; `free` is unchanged).
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

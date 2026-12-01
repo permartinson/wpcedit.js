@@ -182,8 +182,11 @@ function decode0Aor0B(src: RomReader, direction: number) {
   if (endOfRom) {
     return result();
   }
-  if (bits.atByteStart) {
-    src.pos--;
+  // Move past the last byte the bit stream has read from, also when only
+  // some of its bits were used, so that src.pos is the end of the image.
+  // (DMD.cpp stepped one byte back here, which made size one too small.)
+  if (!bits.atByteStart) {
+    src.skip();
   }
   return result();
 }

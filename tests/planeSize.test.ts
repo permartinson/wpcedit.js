@@ -37,4 +37,23 @@ describe("size", () => {
     const plane = decodeImage([0x00, ...new Array(512).fill(0x0f)]);
     expect(plane.size).toBe(513);
   });
+
+  // Encodings 0x04/0x05 and 0x0A/0x0B are a bit stream: the image ends with
+  // the byte that holds its last bit, also when only some bits are used.
+  // Header: type 0x05, flag 0xAA, repeat bytes 0xAA, 0x00 and six 0x11.
+  // "10" is the flag (repeat byte 0), "110" is 0x00 (repeat byte 1, here a
+  // count of 256), "0" + 8 bits is a value written as it is.
+  const header = [0x05, 0xaa, 0xaa, 0x00, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11];
+
+  test("counts a bit stream image that ends at the end of a byte", () => {
+    // Two runs of 256 x 0x00: "10 110 110" twice = 16 bits = 2 bytes.
+    const plane = decodeImage([...header, 0b10110110, 0b10110110, 0x77]);
+    expect(plane.size).toBe(header.length + 2);
+  });
+
+  test("counts a bit stream image that ends in the middle of a byte", () => {
+    // "10 110 110", then "10 110 0 00000000" = 22 bits = 3 bytes.
+    const plane = decodeImage([...header, 0b10110110, 0b10110000, 0b00000000, 0x77]);
+    expect(plane.size).toBe(header.length + 3);
+  });
 });

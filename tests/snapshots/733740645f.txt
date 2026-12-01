@@ -1075,7 +1075,7 @@ diag 0 2: table 0x7533a, pointer 0x7a3a7, code 0x7a3c2 (259 strings): 2646c69ef4
 diag 0 3: table 0x75cfe, pointer 0x7a3aa, code 0x7a3c2 (259 strings): 6dc38b0a903f
 
 # Space
-used 306428, free 38172, unknown 179688
+used 306429, free 38172, unknown 179687
 page 0 (0x20): free 1105
 page 1 (0x21): free 271
 page 2 (0x22): free 87
