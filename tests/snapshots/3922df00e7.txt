@@ -1043,7 +1043,7 @@ list 0 3: table 0xbc23, pointer 0x569c7, code 0x56a36 (22 strings): 28f7a22e6217
 code 0 -: table -, pointer -, code - (10 strings): 7e76d5182b3f
 
 # Space
-used 300205, free 3657, unknown 220426
+used 298238, free 3657, unknown 222393
 page 0 (0x20): free 318
 page 1 (0x21): free 526
 page 2 (0x22): free 756

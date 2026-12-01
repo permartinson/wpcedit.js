@@ -6,6 +6,8 @@ import { RomStrings, StringFinder } from "./Strings.js";
 import type { RomWrite } from "./Strings.js";
 import { RomSpace } from "./Space.js";
 import type { KnownArea } from "./Space.js";
+import { readGlyphLayout } from "./Glyphs.js";
+import type { GlyphInfo } from "./Glyphs.js";
 
 /** The full frame images of a ROM. */
 export class FullFrames {
@@ -101,6 +103,32 @@ export class Font {
       encoding: plane0.encoding,
       address: vs.address,
     });
+  }
+
+  /**
+   * Where the glyph at the index is in the ROM and how it is stored: its
+   * header, size in bytes and the place of its pointer. Null if it isn't
+   * in the table.
+   */
+  public info(index: number): GlyphInfo | null {
+    if (!this.indices.includes(index)) {
+      return null;
+    }
+    const { parser, rom } = this.ctx;
+    const pointerAddress = parser.getPointerAddressOfVariableSizedImageIndex(this.index, index);
+    const address = parser.getROMAddressOfVariableSizedImageIndex(this.index, index);
+    const metadata = parser.getVariableSizedImageTableMetadata(this.index);
+    const table = parser.extractWPCAddrAndPageOfImageTable(this.index);
+    if (pointerAddress === null || address === null || metadata === null || table === null) {
+      return null;
+    }
+    return readGlyphLayout(
+      rom.data,
+      address,
+      pointerAddress,
+      metadata.height,
+      (hi, lo) => parser.getROMAddressFrom3ByteWPCAddrPage(hi, lo, table.page) ?? -1
+    );
   }
 
   /** Goes through the glyphs in the table, with their indices. */
@@ -378,11 +406,13 @@ export class Rom {
           ranges++;
         }
         push(font.address, font.address + 2 * ranges + 1 + 3 * font.indices.length, "fontTable");
-        // Only where a character starts is known: count twice the size of
-        // two planes without compression, plus a header.
-        for (const [, glyph] of font) {
-          if (glyph !== null) {
-            push(glyph.address, glyph.address + 4 * Math.ceil(glyph.width / 8) * glyph.height + 8, "font");
+        for (const index of font.indices) {
+          const info = font.info(index);
+          if (info !== null && font.glyph(index) !== null) {
+            push(info.address, info.address + info.size, "font");
+            if (info.plane1Address >= 0) {
+              push(info.plane1Address, info.plane1Address + (info.size - 7), "font");
+            }
           }
         }
       }

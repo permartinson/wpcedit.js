@@ -1566,7 +1566,7 @@ list 0 2: table 0x7384c, pointer 0xd6f37, code 0xd6fa9 (14 strings): 791411ca934
 list 0 3: table 0x738a8, pointer 0xd6f3a, code 0xd6fa9 (14 strings): 1d4ee73c2c83
 
 # Space
-used 357226, free 483575, unknown 207775
+used 357041, free 483745, unknown 207790
 page 0 (0x0): free 16247
 page 1 (0x1): free 4248
 page 2 (0x2): free 4632
@@ -1602,8 +1602,8 @@ page 33 (0x21): free 229
 page 34 (0x22): free 8556
 page 35 (0x23): free 2570
 page 36 (0x24): free 16367
-page 37 (0x25): free 14220
-page 38 (0x26): free 1583
+page 37 (0x25): free 14242
+page 38 (0x26): free 1731
 page 39 (0x27): free 16367
 page 40 (0x28): free 16367
 page 41 (0x29): free 16367

@@ -2021,7 +2021,7 @@ list 0 3: table 0x7f90c, pointer 0xc1056, code 0xc10c5 (27 strings): a3b3d96448f
 code 0 -: table -, pointer -, code - (12 strings): 34c3e892df3d
 
 # Space
-used 544265, free 236169, unknown 268142
+used 541893, free 238517, unknown 268166
 page 0 (0x0): free 10574
 page 1 (0x1): free 2191
 page 2 (0x2): free 1152
@@ -2053,10 +2053,11 @@ page 28 (0x1c): free 1978
 page 29 (0x1d): free 1621
 page 30 (0x1e): free 1445
 page 31 (0x1f): free 1365
-page 32 (0x20): free 2973
-page 33 (0x21): free 4071
-page 34 (0x22): free 2853
-page 36 (0x24): free 3906
+page 32 (0x20): free 3124
+page 33 (0x21): free 4194
+page 34 (0x22): free 3104
+page 35 (0x23): free 368
+page 36 (0x24): free 5361
 page 37 (0x25): free 16367
 page 38 (0x26): free 16367
 page 39 (0x27): free 16367

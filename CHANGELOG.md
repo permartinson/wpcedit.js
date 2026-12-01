@@ -8,9 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `font.info(index)`: where a glyph is and how it is stored: `address`, `pointerAddress` (its 2-byte pointer in the table), `header` (0x00, 0xFD, 0xFE, 0xFF, another byte, or null for none), `width`, `height`, `size` in bytes, `plane1Address` (for 0xFE) and the two header `offsets`.
 - `DmdImage.fromPixels(width, height, pixels, { mask, plane1 })`: an image from one value per pixel, the layout `toPixels()` gives. The mask has one value per pixel too and must cover whole bytes (8 pixels from x = 0, 8, 16 …), since that is what the ROM can hold.
 - `DmdImage.fromBmp(file, { inverted })`: an image from a BMP file with 1, 4, 8, 24 or 32 bits per pixel and at most two colours (the darker one is unlit). It reads what `toBmp()` writes: tested with every full frame image and glyph in 40 ROMs. A BMP has no transparency, so the image has no mask.
 - `WPCEdit.encodeFullFrame(image, options)`: encodes a full frame image the way the ROM holds it. It tries every encoding that can show the image (0x00, 0x01/0x02, 0x04/0x05, 0x08/0x09 and 0x0A/0x0B), checks each by decoding it with the library's own decoder, and returns the smallest, with the size of each in `candidates`. Bytes masked in `image.mask` (and XOR with the value 0, which leaves the display as it is) are skipped, which only 0x08-0x0B can do. XOR that flips pixels (0x06/0x07) and 0x03 are never written. Tested on every full frame image in 40 ROMs: drawn on an empty and a random display, each encoded image shows exactly the same as the original. Of the 41,008 images without pixel-flipping XOR, 79 % get smaller than in the ROM, 20 % the same size and 0.5 % larger (at most 42 bytes); 10 % fewer bytes in all.
+
+### Changed
+- `rom.space` counts the exact size of each glyph (from `font.info()`), and plane 1 of 0xFE sprites, instead of four times the bitmap plus 8 bytes. In the snapshot files only the `# Space` section changes: less `used`, more `unknown` and in some pages up to 2.3 KB more `free` (Monster Bash). Running all 40 ROMs in WPC-EMU, the game's code still reads nothing in the free space.
 
 ### Fixed
 - The `size` of a full frame image in encoding 0x04/0x05 or 0x0A/0x0B (a bit stream) was one byte too small: the byte that holds the last bits wasn't counted. In the 40 tested ROMs, the next image starts right after that byte. In the snapshot files only the `# Space` line changes for 3 of the 11 test ROMs (Fish Tales, Dirty Harry and Junk Yard `jy_cpu.03`: 597, 1,072 and 1 more bytes `used` and as many fewer `unknown`; `free` is unchanged).

@@ -569,7 +569,45 @@ export class DataParser {
     tableIndex: number,
     imageIndex: number
   ) {
-    let addr = this.getROMAddressOfVariableSizedImageTable(tableIndex);
+    const pointerAddress = this.getPointerAddressOfVariableSizedImageIndex(tableIndex, imageIndex);
+    if (pointerAddress === null) {
+      return null;
+    }
+
+    // Addr comes from pointer in table
+    const addr = this.wordAt(pointerAddress);
+
+    // Page is looked up from the current table index
+    const pointer = this.extractWPCAddrAndPageOfImageTable(tableIndex);
+    if (pointer === null) {
+      return null;
+    }
+
+    const romAddr = this.getROMAddressFromWPCAddrAndPage(
+      addr,
+      pointer.page
+    );
+    if (romAddr === null) {
+      return null;
+    }
+
+    //
+    logStr(
+      `getROMAddressOfVariableSizedImageIndex() ImageIndex ${imageIndex} at ${romAddr}`
+    );
+
+    return romAddr;
+  }
+
+  /**
+   * The ROM position of the 2-byte pointer to an image (glyph) in a font
+   * or sprite table, or null. The image is in the same page as the table.
+   */
+  public getPointerAddressOfVariableSizedImageIndex(
+    tableIndex: number,
+    imageIndex: number
+  ): number | null {
+    const addr = this.getROMAddressOfVariableSizedImageTable(tableIndex);
     if (addr === null) {
       return null;
     }
@@ -596,9 +634,6 @@ export class DataParser {
       if (!imageFound) {
         while (imageIndexMin <= imageIndexMax) {
           if (imageIndex <= imageIndexMin) {
-            logStr(
-              `getROMAddressOfVariableSizedImageIndex() ImageFound, ImageNum ${imageNum}, ImageIndexMin ${imageIndexMin}, ImageIndexMax ${imageIndexMax}`
-            );
             imageFound = true;
             break;
           }
@@ -610,35 +645,11 @@ export class DataParser {
 
     //
     ptr++; // get past the 0x00 byte
-    const tableHeight = this.rom.byteAtAddr(ptr++);
-    const tableSpacing = this.rom.byteAtAddr(ptr++); // not sure at this point, 0x01 follows TableHeight
+    ptr++; // TableHeight
+    ptr++; // TableSpacing, not sure at this point, 0x01 follows TableHeight
 
     // advance to desired image
-    ptr += imageNum * 2;
-
-    // Addr comes from pointer in table
-    addr = this.wordAt(ptr);
-
-    // Page is looked up from the current table index
-    const pointer = this.extractWPCAddrAndPageOfImageTable(tableIndex);
-    if (pointer === null) {
-      return null;
-    }
-
-    const romAddr = this.getROMAddressFromWPCAddrAndPage(
-      addr,
-      pointer.page
-    );
-    if (romAddr === null) {
-      return null;
-    }
-
-    //
-    logStr(
-      `getROMAddressOfVariableSizedImageIndex() TableHeight ${tableHeight}, TableSpacing ${tableSpacing} ImageIndex ${imageIndex} at ${romAddr}`
-    );
-
-    return romAddr;
+    return ptr + imageNum * 2;
   }
 
   private extractWPCAddrAndPageFromBuffer(src: number) {

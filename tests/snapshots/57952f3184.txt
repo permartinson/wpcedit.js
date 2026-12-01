@@ -1318,10 +1318,12 @@ list 0 3: table 0xbca3, pointer 0x56610, code 0x5667f (15 strings): 1e714e736ee2
 code 0 -: table -, pointer -, code - (9 strings): 403c18f7feaf
 
 # Space
-used 326843, free 4430, unknown 193015
+used 326270, free 4824, unknown 193194
 page 0 (0x20): free 56
 page 1 (0x21): free 35
 page 2 (0x22): free 46
+page 15 (0x2f): free 263
+page 16 (0x30): free 131
 page 17 (0x31): free 175
 page 18 (0x32): free 224
 page 20 (0x34): free 118
