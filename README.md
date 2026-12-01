@@ -52,12 +52,15 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `WPCEdit.load(data)`: reads a ROM file (a `Uint8Array` of 256 KB, 512 KB or 1 MB) and returns a `Rom`. The data is copied, so the array you pass in is never changed. Throws an `Error` if the data isn't a WPC ROM. Several ROMs can be open at the same time.
 - `WPCEdit.placeInFrame(glyph, x, y, background?)`: draws a glyph or sprite into a 128 x 32 full frame at (x, y) and returns a new `DmdImage`. Without a background the frame is empty. Parts outside the frame are cut off.
 - `WPCEdit.mergePlanes(frame, other)`: shows the full frame `other` on top of `frame`, the way the game does, using the mask and XOR data of `other` (see below). Returns a new `DmdImage`.
+- `WPCEdit.encodeFullFrame(image, options?)`: encodes a full frame image the way the ROM holds it, in the smallest encoding that shows it exactly, see [Changing images](#changing-images).
 - `WPCEdit.verbose`: set to `true` to log what the library does to the console. Slow; for debugging.
 
 ### `Rom`
 
 - `rom.fullFrames.count`: the number of full frame images. The graphics table has no length in the ROM, so it ends at the first entry that isn't a valid image.
 - `rom.fullFrames.get(index)`: the full frame image at the index as a `DmdImage`, or `null` if it can't be decoded. `rom.fullFrames` can also be used in a `for...of` loop.
+- `rom.fullFrames.info(index)`: where the image is: `address`, `pointerAddress` (its 3-byte pointer in the graphics table), `typeByte`, `size` in bytes and `room` (how many bytes `edit()` can write there).
+- `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`: change images, see [Changing images](#changing-images).
 - `rom.fonts`: an array with one `Font` per font or sprite table.
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
@@ -79,6 +82,8 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 - `font.indices`: the glyph indices the table holds.
 - `font.glyph(index)`: the glyph as a `DmdImage`, or `null` if the table doesn't hold it or it can't be decoded.
 - `for (const [index, glyph] of font)`: goes through all glyphs in the table.
+- `font.info(index)`: where the glyph is and how it is stored: `address`, `pointerAddress` (its 2-byte pointer in the table), `header` (0x00, 0xFD, 0xFE, 0xFF, another byte, or `null` for none), `width`, `height`, `size` in bytes, `plane1Address` (for 0xFE sprites, whose plane 1 is elsewhere) and the two header `offsets`.
+- `font.usages(index)`, `edit(index, image)`, `add(image)`, `move(index, address)`: change glyphs and sprites, see [Changing images](#changing-images).
 
 ### `rom.checksum`
 
@@ -189,13 +194,13 @@ The checksum is not updated by these operations: call `rom.checksum.update()` wh
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
 - `rom.space.marker(page)`: where the marker of added strings is in a page, or -1.
 
-Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when the game's program didn't fill it: only in banked pages (not the fixed area), only the 0xFF bytes that reach the end of the page, and only from 16 bytes after the last byte that isn't 0xFF or that a known string, table, image or font uses. In 41 ROMs nearly all 0xFF bytes are at the end of pages, and the games run the same in the WPC-EMU emulator with all of this space filled with other bytes. How much there is varies a lot: from about 1 kB in Star Trek: The Next Generation to 470 kB in Cactus Canyon. Strings can only use the free space in their own page.
+Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when the game's program didn't fill it: only in banked pages (not the fixed area), only the 0xFF bytes that reach the end of the page, and only from 16 bytes after the last byte that isn't 0xFF or that a known string, table, image or font uses. In 41 ROMs nearly all 0xFF bytes are at the end of pages, and the games run the same in the WPC-EMU emulator with all of this space filled with other bytes. How much there is varies a lot: from about 1 kB in Star Trek: The Next Generation to 470 kB in Cactus Canyon. Strings and glyphs can only use the free space in their own page; full frame images can use any banked page.
 
-### Added strings
+### Added strings and images
 
-The first time `rom.strings.add()` writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is strings written by WPCEdit and 0xFF. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
+The first time `add()` (for strings, full frame images or glyphs) writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is strings and images written by WPCEdit and 0xFF. An image is followed by a 0x00 unless it ends with one, so that the area always ends with 0x00, as after a string. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
 
-A marker only counts if it is at its own address, has the page's number, and is followed only by zero-terminated strings and then 0xFF up to the end of the page. None of the 41 tested ROMs has `WPCE` anywhere. Text with `WPCE` in it is fine, but `edit()` and `add()` refuse text that would be a valid marker where it is written.
+A marker only counts if it is at its own address, has the page's number, and the last byte before the 0xFF at the end of the page is 0x00. None of the 41 tested ROMs has `WPCE` anywhere. Text with `WPCE` in it is fine, but `edit()` and `add()` refuse text that would be a valid marker where it is written.
 
 ## Images
 
@@ -209,6 +214,11 @@ Every image is a `DmdImage`:
 - `pixel(x, y, plane = 0)`: 1 if the pixel is lit, otherwise 0.
 - `toPixels(plane = 0)`: one byte (0 or 1) per pixel, row by row from the top left. Pixel (x, y) is at `y * width + x`.
 - `toBmp({ inverted, plane })`: a complete 1-bit BMP file in the image's own size. Lit pixels are white, unlit black, or the other way around with `inverted: true`.
+
+Images can also be made, for example to write them into the ROM:
+
+- `DmdImage.fromPixels(width, height, pixels, { mask, plane1 })`: from one value per pixel (0 unlit, anything else lit), in the layout of `toPixels()`. `mask` has one value per pixel too (not 0 = transparent); it must cover whole bytes, that is each group of 8 pixels from x = 0, 8, 16 … is all transparent or not at all. `plane1` is the second plane of a bi-color sprite.
+- `DmdImage.fromBmp(file, { inverted })`: from a BMP file with 1, 4, 8, 24 or 32 bits per pixel and at most two colours. The darker colour is unlit (the lighter with `inverted: true`). It reads what `toBmp()` writes. A BMP has no transparency, so the image has no mask.
 
 ### Planes
 
@@ -244,6 +254,47 @@ function draw(canvas, image, scale = 2) {
     }
   }
 }
+```
+
+## Changing images
+
+Full frame images and glyphs (fonts and sprites) are changed the same way as strings: `edit()` in place, `add()` in free space and `move()` to change a pointer. They change the `Rom`'s copy of the data, `rom.revert()` goes back, and each throws, and changes nothing, if the change isn't possible or would change something else the library knows (strings, tables, other images or glyphs), or make the library find other images or glyphs than before.
+
+**Encoding.** `WPCEdit.encodeFullFrame(image, { encodings, prefer })` encodes a 128 x 32 image in every encoding that can show it (0x00, 0x01/0x02, 0x04/0x05, 0x08/0x09, 0x0A/0x0B), decodes each again with the library's own decoder to check it, and returns `{ encoding, bytes, candidates }`: the smallest, its bytes (starting with the type byte) and the size of each encoding. Bytes where the mask is 0xFF are skipped, so that the game leaves what is on the display there; only 0x08-0x0B can do that. XOR data with the value 0 counts as mask. XOR that flips pixels (0x06/0x07) is never written, and such an image can't be encoded. Every full frame image in 40 ROMs comes out the same; 79 % are smaller than in the ROM, 0.5 % a little larger.
+
+**Full frame images:**
+
+- `rom.fullFrames.usages(index)`: the indices of all images that point to the same data, including `index`.
+- `rom.fullFrames.edit(index, image, { encodings })`: encodes the image (keeping the current encoding when it is as small) and writes it where the image is, if it fits in `info(index).room`. All images that share the data change; their indices are returned. The upper 4 bits of the type byte are kept.
+- `rom.fullFrames.add(image, page?)`: writes the encoded image in free space and returns its ROM position. Any banked page will do (the graphics table has 3-byte pointers); pages WPCEdit has written in come first, or give the page.
+- `rom.fullFrames.move(index, address)`: points the image to other image data: one known since loading, or from `add()`.
+
+**Glyphs and sprites** (`font` is one of `rom.fonts`):
+
+- `font.usages(index)`: all glyphs, in all tables, that point to the same data, as `{ font, index }`.
+- `font.edit(index, image)`: writes the glyph where it is, if it fits. One plane with the table's height is written without a header (a glyph that had a header keeps it if it fits), otherwise with a 0x00 header, or 0xFF for two planes. Width and height may change, up to 128 x 32. Glyphs can't have a mask, and glyphs with an unknown header byte can't be changed.
+- `font.add(image)`: writes the glyph in free space in the table's page (glyph pointers are 2 bytes) and returns where.
+- `font.move(index, address)`: points the glyph to other glyph data in the same page.
+
+```js
+import { WPCEdit, DmdImage } from "wpcedit";
+
+const rom = WPCEdit.load(data);
+const image = DmdImage.fromBmp(bmpFile);             // 128 x 32, two colours
+
+try {
+  rom.fullFrames.edit(17, image);                    // fits: in place
+} catch {
+  rom.fullFrames.move(17, rom.fullFrames.add(image)); // larger: in free space
+}
+
+// Keep the mask of an image that is drawn on top of others:
+const old = rom.fullFrames.get(18);
+const pixels = Array.from(old.toPixels());           // change the pixels here
+const mask = Array.from({ length: 128 * 32 }, (_, i) => old.mask[(i >> 7) * 16 + ((i & 127) >> 3)] ? 1 : 0);
+rom.fullFrames.edit(18, DmdImage.fromPixels(128, 32, pixels, { mask }));
+
+rom.checksum.update(version);
 ```
 
 ## Upgrading from 0.x
