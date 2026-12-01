@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-30
+
 ### Added
 - `WPCEdit.encodeFullFrame(image, options)`: encodes a full frame image the way the ROM holds it. It tries every encoding that can show the image (0x00, 0x01/0x02, 0x04/0x05, 0x08/0x09 and 0x0A/0x0B), checks each by decoding it with the library's own decoder, and returns the smallest, with the size of each in `candidates`. Bytes masked in `image.mask` (and XOR with the value 0, which leaves the display as it is) are skipped, which only 0x08-0x0B can do. XOR that flips pixels (0x06/0x07) and 0x03 are never written. Tested on every full frame image in 40 ROMs: drawn on an empty and a random display, each encoded image shows exactly the same as the original. Of the 41,008 images without pixel-flipping XOR, 79 % get smaller than in the ROM, 20 % the same size and 0.5 % larger (at most 42 bytes); 10 % fewer bytes in all.
 - `DmdImage.fromPixels(width, height, pixels, { mask, plane1 })`: an image from one value per pixel, the layout `toPixels()` gives. The mask has one value per pixel too and must cover whole bytes (8 pixels from x = 0, 8, 16 …), since that is what the ROM can hold.
@@ -151,7 +153,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/permartinson/wpcedit.js/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/permartinson/wpcedit.js/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/permartinson/wpcedit.js/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/permartinson/wpcedit.js/compare/v0.7.0...v1.0.0
