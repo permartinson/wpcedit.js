@@ -157,5 +157,5 @@ describe.skipIf(romFiles.length == 0)("encodeFullFrame on every image in the ROM
       `${name}: ${images} images (${flipping} with XOR skipped), ${original} bytes as in the ROM, ${encoded} encoded, ${larger} larger than in the ROM`
     );
     expect(encoded).toBeLessThanOrEqual(original);
-  });
+  }, 60_000); // goes through every image twice: slow on some computers
 });
