@@ -5,7 +5,7 @@
  * original when drawn on top of a random display (so that the mask is
  * checked too). The sizes are compared with the original images.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit, DmdImage } from "../src/WPCEdit.js";
@@ -14,7 +14,7 @@ import { mergePlanes } from "../src/classes/Compose.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".")).sort()
+  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
   : [];
 
 /** A pseudo-random generator, so that every run tests the same bytes. */

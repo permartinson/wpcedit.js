@@ -6,7 +6,7 @@
  * area known. Tests that need ROM files are skipped when they are missing.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
@@ -14,7 +14,7 @@ import type { Rom } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".")).sort()
+  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
   : [];
 const roms = romFiles.filter((name) => {
   try {
@@ -137,6 +137,41 @@ describe("full frame images", () => {
       expect(differences(original, rom.toBytes())).toEqual([]);
     });
 
+    test("edit() and add() only use the encodings of the ROM's own images, unless told otherwise", () => {
+      const rom = load(name);
+      const own = new Set<number>();
+      for (let i = 0; i < rom.fullFrames.count; i++) {
+        own.add(rom.fullFrames.info(i)!.typeByte & 0x0f);
+      }
+      expect(rom.fullFrames.encodings).toEqual([...own].sort((a, b) => a - b));
+      const found = editable(rom);
+      if (found === null) {
+        return;
+      }
+      const next = changed(found.image, found.at);
+      const address = rom.fullFrames.add(next);
+      expect(own.has(rom.toBytes()[address] & 0x0f)).toBe(true);
+      try {
+        rom.fullFrames.edit(found.index, next);
+        expect(own.has(rom.fullFrames.info(found.index)!.typeByte & 0x0f)).toBe(true);
+      } catch (e) {
+        expect(String(e)).toMatch(/Use add\(\) and move\(\)/);
+      }
+      // Asked for, another encoding is used: 0x00 can show any image without a mask
+      if (!next.mask?.some((m) => m)) {
+        try {
+          const raw = rom.fullFrames.add(next, undefined, { encodings: [0x00] });
+          expect(rom.toBytes()[raw]).toBe(0x00);
+        } catch (e) {
+          expect(String(e)).toMatch(/no free space/); // 513 bytes is a lot
+        }
+      }
+      // The encodings are those the ROM had when it was loaded
+      expect(rom.fullFrames.encodings).toEqual([...own].sort((a, b) => a - b));
+      rom.revert();
+      expect(rom.fullFrames.encodings).toEqual([...own].sort((a, b) => a - b));
+    });
+
     test("add() and move() put a new image in free space with a marker", () => {
       const rom = load(name);
       const original = rom.toBytes();
@@ -172,7 +207,7 @@ describe("full frame images", () => {
       expect(after.glyphs).toEqual(before.glyphs);
       expect(after.strings).toEqual(before.strings);
       // Only the marker, the image (and its 0x00) and the 3-byte pointer changed.
-      const size = WPCEdit.encodeFullFrame(next).bytes.length;
+      const size = WPCEdit.encodeFullFrame(next, { encodings: rom.fullFrames.encodings }).bytes.length;
       const pointer = rom.fullFrames.info(found.index)!.pointerAddress;
       for (const d of differences(original, rom.toBytes())) {
         const inAdded = d >= address - 8 && d <= address + size;

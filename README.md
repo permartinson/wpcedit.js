@@ -60,7 +60,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.fullFrames.count`: the number of full frame images. The graphics table has no length in the ROM, so it ends at the first entry that isn't a valid image.
 - `rom.fullFrames.get(index)`: the full frame image at the index as a `DmdImage`, or `null` if it can't be decoded. `rom.fullFrames` can also be used in a `for...of` loop.
 - `rom.fullFrames.info(index)`: where the image is: `address`, `pointerAddress` (its 3-byte pointer in the graphics table), `typeByte`, `size` in bytes and `room` (how many bytes `edit()` can write there).
-- `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`: change images, see [Changing images](#changing-images).
+- `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`, `encodings`: change images, see [Changing images](#changing-images).
 - `rom.fonts`: an array with one `Font` per font or sprite table.
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
@@ -265,8 +265,9 @@ Full frame images and glyphs (fonts and sprites) are changed the same way as str
 **Full frame images:**
 
 - `rom.fullFrames.usages(index)`: the indices of all images that point to the same data, including `index`.
+- `rom.fullFrames.encodings`: the encodings the ROM's own full frame images have. `edit()` and `add()` only use these unless `{ encodings }` says otherwise, since the game's code may not draw an image in another encoding (Junk Yard L-2 skips an image in 0x04, which none of its own images has).
 - `rom.fullFrames.edit(index, image, { encodings })`: encodes the image (keeping the current encoding when it is as small) and writes it where the image is, if it fits in `info(index).room`. All images that share the data change; their indices are returned. The upper 4 bits of the type byte are kept.
-- `rom.fullFrames.add(image, page?)`: writes the encoded image in free space and returns its ROM position. Any banked page will do (the graphics table has 3-byte pointers); pages WPCEdit has written in come first, or give the page.
+- `rom.fullFrames.add(image, page?, { encodings })`: writes the encoded image in free space and returns its ROM position. Any banked page will do (the graphics table has 3-byte pointers); pages WPCEdit has written in come first, or give the page.
 - `rom.fullFrames.move(index, address)`: points the image to other image data: one known since loading, or from `add()`.
 
 **Glyphs and sprites** (`font` is one of `rom.fonts`):

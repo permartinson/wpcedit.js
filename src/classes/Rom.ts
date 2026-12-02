@@ -69,8 +69,9 @@ export class FullFrames {
 
   /**
    * Writes a new image where the image at the index is: encoded with
-   * `WPCEdit.encodeFullFrame()` (the current encoding when it is as small
-   * as the smallest), in the room the old image had. Every image that
+   * `WPCEdit.encodeFullFrame()` in one of the ROM's own encodings (see
+   * `encodings`; the current one when it is as small as the smallest), in
+   * the room the old image had. Every image that
    * shares the data changes with it (see `usages()`), and their indices
    * are returned. Throws, and changes nothing, if the image doesn't fit
    * (use `add()` and `move()`), would change bytes of anything else the
@@ -81,8 +82,9 @@ export class FullFrames {
   }
 
   /**
-   * Writes a new image in free space and returns its ROM position, for
-   * `move()`. A full frame image can be in any banked page (the graphics
+   * Writes a new image in free space, in the smallest of the ROM's own
+   * encodings (see `encodings`, or give `options.encodings`), and returns
+   * its ROM position, for `move()`. A full frame image can be in any banked page (the graphics
    * table has 3-byte pointers); pages where WPCEdit has written before come
    * first, or give the page (ROM position / 0x4000). Like
    * `rom.strings.add()`, the first time in a page a marker is written
@@ -90,8 +92,18 @@ export class FullFrames {
    * the area is known as added when the saved ROM is loaded again. Throws,
    * and changes nothing, if there is no room.
    */
-  public add(image: DmdImage, page?: number): number {
-    return this.editor.addFullFrame(image, page);
+  public add(image: DmdImage, page?: number, options: FullFrameEditOptions = {}): number {
+    return this.editor.addFullFrame(image, page, options);
+  }
+
+  /**
+   * The encodings that the ROM's own images have, as it was loaded (or
+   * after `rom.revert()`). `edit()` and `add()` only use these, unless
+   * `options.encodings` says otherwise, since the game's code may not draw
+   * an image in another encoding.
+   */
+  public get encodings(): number[] {
+    return this.editor.fullFrameEncodings();
   }
 
   /**

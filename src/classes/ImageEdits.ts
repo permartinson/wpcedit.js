@@ -61,6 +61,8 @@ export class ImageEditor {
   private rooms: Map<number, number> | null = null;
   private frameStarts: Set<number> | null = null;
   private glyphStarts: Set<number> | null = null;
+  /** The encodings of the ROM's own full frame images, as the ROM was before the first change. */
+  private encodings: number[] | null = null;
 
   constructor(private readonly host: ImageHost) {}
 
@@ -69,6 +71,7 @@ export class ImageEditor {
     this.rooms = null;
     this.frameStarts = null;
     this.glyphStarts = null;
+    this.encodings = null;
   }
 
   /** The places and sizes of the images and glyphs as the ROM was before the first change. */
@@ -79,12 +82,14 @@ export class ImageEditor {
     const rooms = new Map<number, number>();
     const frames = new Set<number>();
     const glyphs = new Set<number>();
+    const encodings = new Set<number>();
     const keep = (address: number, size: number) => rooms.set(address, Math.max(rooms.get(address) ?? 0, size));
     for (let i = 0; i < this.host.fullFrameCount(); i++) {
       const info = this.fullFrameInfo(i);
       if (info !== null) {
         keep(info.address, info.size);
         frames.add(info.address);
+        encodings.add(info.typeByte & 0x0f);
       }
     }
     for (const font of this.host.fonts()) {
@@ -99,6 +104,18 @@ export class ImageEditor {
     this.rooms = rooms;
     this.frameStarts = frames;
     this.glyphStarts = glyphs;
+    this.encodings = [...encodings].sort((a, b) => a - b);
+  }
+
+  /**
+   * The encodings that the ROM's own full frame images have (the lower 4
+   * bits of the type byte), as the ROM was before the first change. The
+   * game's code may not draw the others: Junk Yard L-2 has no image in
+   * 0x04 and skips one, while Fish Tales has hundreds.
+   */
+  public fullFrameEncodings(): number[] {
+    this.remember();
+    return [...this.encodings!];
   }
 
   // ------------------------------------------------------------ full frames
@@ -141,7 +158,7 @@ export class ImageEditor {
     this.remember();
     const info = this.requireFullFrame(index);
     const input = fullFrameInput(image);
-    const result = encodeFullFrameInput(input, { encodings: options.encodings, prefer: info.typeByte & 0x0f });
+    const result = encodeFullFrameInput(input, { encodings: options.encodings ?? this.encodings!, prefer: info.typeByte & 0x0f });
     const bytes = result.bytes.slice();
     // Keep the upper 4 bits of the type byte (0 in nearly all images).
     bytes[0] |= info.typeByte & 0xf0;
@@ -160,9 +177,9 @@ export class ImageEditor {
     return usages;
   }
 
-  public addFullFrame(image: DmdImage, page?: number): number {
+  public addFullFrame(image: DmdImage, page?: number, options: FullFrameEditOptions = {}): number {
     this.remember();
-    const result = encodeFullFrameInput(fullFrameInput(image));
+    const result = encodeFullFrameInput(fullFrameInput(image), { encodings: options.encodings ?? this.encodings! });
     const address = this.writeAdded(result.bytes, page === undefined ? this.bankedPages() : [page]);
     this.frameStarts!.add(address);
     return address;

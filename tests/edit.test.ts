@@ -5,7 +5,7 @@
  * missing.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
@@ -13,7 +13,7 @@ import type { Rom, RomString, StringTable } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".")).sort()
+  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
   : [];
 const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
 
