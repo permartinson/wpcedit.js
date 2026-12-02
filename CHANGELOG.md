@@ -7,11 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- `rom.fullFrames.edit()` and `add()` only write an image in an encoding that the ROM's own full frame images have, since the game's code may not draw the others. Before, they took the smallest of all encodings the library can write, and a changed image in Junk Yard L-2 came out in 0x04, which no image of that ROM has: in WPC-EMU the game skipped it and kept the display as it was. Written in 0x01, as the original, it shows. Of the 11 test ROMs only Fish Tales, Dirty Harry and Junk Yard `jy_cpu.03` have 0x04 images. `options.encodings` still chooses others, and `add()` takes it too: `add(image, page?, { encodings })`.
+## [1.3.1] - 2026-12-02
 
-### Added
-- `rom.fullFrames.encodings`: the encodings of the ROM's own full frame images, as it was loaded (or after `rom.revert()`).
+### Fixed
+- `rom.fullFrames.edit()` and `add()` only write an image in an encoding that the ROM's own full frame images have, since the game's code may not draw the others. Before, they took the smallest of all encodings the library can write, and a changed image in Junk Yard L-2 came out in 0x04, which no image of that ROM has: in WPC-EMU the game skipped it and kept the display as it was. Written in 0x01, as the original, it shows. Of the 11 test ROMs only Fish Tales, Dirty Harry and Junk Yard `jy_cpu.03` have 0x04 images. `options.encodings` still chooses others, and `add()` takes it too: `add(image, page?, { encodings })`. `rom.fullFrames.encodings` tells which encodings the ROM's own images have, as it was loaded (or after `rom.revert()`).
 
 ## [1.3.0] - 2026-11-30
 
@@ -159,7 +158,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/permartinson/wpcedit.js/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/permartinson/wpcedit.js/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/permartinson/wpcedit.js/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/permartinson/wpcedit.js/compare/v1.0.0...v1.1.0
