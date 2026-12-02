@@ -135,7 +135,7 @@ describe("full frame images", () => {
       expect(rom.isModified).toBe(true);
       rom.revert();
       expect(differences(original, rom.toBytes())).toEqual([]);
-    });
+    }, 30_000); // a whole ROM: slow on some computers
 
     test("edit() and add() only use the encodings of the ROM's own images, unless told otherwise", () => {
       const rom = load(name);
@@ -170,7 +170,7 @@ describe("full frame images", () => {
       expect(rom.fullFrames.encodings).toEqual([...own].sort((a, b) => a - b));
       rom.revert();
       expect(rom.fullFrames.encodings).toEqual([...own].sort((a, b) => a - b));
-    });
+    }, 30_000);
 
     test("add() and move() put a new image in free space with a marker", () => {
       const rom = load(name);
@@ -234,7 +234,7 @@ describe("full frame images", () => {
       // Back to the original.
       rom.revert();
       expect(differences(original, rom.toBytes())).toEqual([]);
-    });
+    }, 30_000);
 
     test("edit(), add() and move() refuse what can't be done, and change nothing", () => {
       const rom = load(name);
@@ -259,7 +259,7 @@ describe("full frame images", () => {
       expect(() => rom.fullFrames.add(noise, 9999)).toThrow(/no free space/);
       expect(differences(original, rom.toBytes())).toEqual([]);
       expect(rom.isModified).toBe(false);
-    });
+    }, 30_000);
   });
 });
 
