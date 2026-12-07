@@ -538,14 +538,23 @@ export class Rom {
       push(this.graphicsTable.address, this.graphicsTable.address + 3 * this.fullFrames.count, "graphicsTable");
       push(this.fontTable.address, this.fontTable.address + 3 * this._fonts.length, "fontTable");
       for (const font of this._fonts) {
-        // The ranges of character numbers (2 bytes each, ending with 0x00),
-        // then a pointer per character. The exact layout isn't needed here,
-        // so the size is counted generously.
+        // The ranges of character numbers (first and last, 1 byte each,
+        // ending with 0x00), the height and the spacing (1 byte each), then
+        // a 2-byte pointer per character number in the ranges, also for
+        // numbers the library skips because a range is out of order. The
+        // same layout as DataParser.getPointerAddressOfVariableSizedImageIndex.
         let ranges = 0;
+        let pointers = 0;
         while (font.address >= 0 && data[font.address + 2 * ranges] != 0 && ranges < 128) {
+          const first = data[font.address + 2 * ranges];
+          const last = data[font.address + 2 * ranges + 1];
+          if (first > last) {
+            break; // DataParser stops reading the table here too.
+          }
+          pointers += last - first + 1;
           ranges++;
         }
-        push(font.address, font.address + 2 * ranges + 1 + 3 * font.indices.length, "fontTable");
+        push(font.address, font.address + 2 * ranges + 3 + 2 * pointers, "fontTable");
         for (const index of font.indices) {
           const info = font.info(index);
           if (info !== null && font.glyph(index) !== null) {

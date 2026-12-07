@@ -1838,7 +1838,7 @@ diag 0 3: table 0xf5e2e, pointer 0xfa3f3, code 0xfa40b (268 strings): c60e16d7ee
 code 0 -: table -, pointer -, code - (14 strings): 6a140ecfd71e
 
 # Space
-used 418052, free 358362, unknown 272162
+used 418044, free 358362, unknown 272170
 page 0 (0x0): free 165
 page 1 (0x1): free 1268
 page 2 (0x2): free 889

@@ -1075,7 +1075,7 @@ diag 0 2: table 0x7533a, pointer 0x7a3a7, code 0x7a3c2 (259 strings): 2646c69ef4
 diag 0 3: table 0x75cfe, pointer 0x7a3aa, code 0x7a3c2 (259 strings): 6dc38b0a903f
 
 # Space
-used 305139, free 39097, unknown 180052
+used 305047, free 39148, unknown 180093
 page 0 (0x20): free 1105
 page 1 (0x21): free 271
 page 2 (0x22): free 87
@@ -1084,13 +1084,13 @@ page 4 (0x24): free 1408
 page 6 (0x26): free 1810
 page 8 (0x28): free 65
 page 16 (0x30): free 763
-page 17 (0x31): free 744
+page 17 (0x31): free 756
 page 18 (0x32): free 259
-page 19 (0x33): free 399
+page 19 (0x33): free 429
 page 20 (0x34): free 8019
 page 21 (0x35): free 10824
 page 22 (0x36): free 5102
-page 23 (0x37): free 588
+page 23 (0x37): free 597
 page 24 (0x38): free 284
 page 25 (0x39): free 399
 page 26 (0x3a): free 1126

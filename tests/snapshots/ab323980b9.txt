@@ -941,7 +941,7 @@ diag 0 1: table 0x61444, pointer 0x7a4b4, code 0x7a4cf (113 strings): 694bc486a7
 diag 0 2: table 0x617e2, pointer 0x7a4b7, code 0x7a4cf (113 strings): 95f683a9a3e4
 
 # Space
-used 307855, free 70619, unknown 145814
+used 307847, free 70619, unknown 145822
 page 0 (0x20): free 1249
 page 2 (0x22): free 52
 page 3 (0x23): free 154
