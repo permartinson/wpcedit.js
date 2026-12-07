@@ -36,7 +36,13 @@ function flipped(glyph: DmdImage): DmdImage {
   return new DmdImage({ width: glyph.width, height: glyph.height, planes, encoding: 255, address: -1 });
 }
 
-describe.skipIf(romFiles.length === 0).each(romFiles)("glyphs in %s", (name) => {
+// Without ROM files (as on GitHub) the file has one skipped test, since
+// Vitest fails a file that has none.
+if (romFiles.length === 0) {
+  test.skip(`no ROM files found in ${romDir}`, () => {});
+}
+
+describe.each(romFiles)("glyphs in %s", (name) => {
   test("the first glyph of each of the first tables can be changed where it is", () => {
     const rom = load(name);
     if (rom === null) {

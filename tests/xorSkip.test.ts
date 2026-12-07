@@ -37,7 +37,13 @@ function randomDisplay(seed: number): DmdImage {
 const hasXor = (image: DmdImage) => image.xorFlags !== null && image.xorFlags.some((b) => b != 0);
 const flips = (image: DmdImage) => image.xorFlags!.some((flags, b) => (flags & image.xor![b]) != 0);
 
-describe.skipIf(romFiles.length === 0).each(romFiles)("XOR images in %s", (name) => {
+// Without ROM files (as on GitHub) the file has one skipped test, since
+// Vitest fails a file that has none.
+if (romFiles.length === 0) {
+  test.skip(`no ROM files found in ${romDir}`, () => {});
+}
+
+describe.each(romFiles)("XOR images in %s", (name) => {
   test("XOR that only skips shows the same as a mask, and edit() keeps how the image looks", () => {
     const rom = load(name);
     if (rom === null) {
