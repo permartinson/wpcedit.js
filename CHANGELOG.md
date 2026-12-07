@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Development dependencies updated within their ranges (`cross-spawn` 7.1.2 and `minimatch` 11.0.10, used by ESLint), for advisories that `npm audit` reports since 1.3.1. Nothing in the published package changes.
+
 ### Fixed
 - `font.edit()` refused many glyphs, saying the new bytes would change a `fontTable`: about a quarter of the glyphs in Cactus Canyon and every glyph tried in table 0 of Medieval Madness. `rom.space` counted a font table as 3 bytes per character, but the table has a 2-byte pointer per character (after the ranges, the 0x00, the height and the spacing), so the area covered the data of the first glyphs after it. Now it ends where the table ends, the same layout `DataParser` reads. In the snapshot files only the `# Space` section changes: a few bytes less `used` in every ROM, and up to 51 more `free` bytes in some pages of the two Junk Yard ROMs.
 
