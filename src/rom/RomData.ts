@@ -1,6 +1,12 @@
 import { AddressMap } from "./AddressMap.js";
 import { ROM_SIZES } from "./layout.js";
 
+/** Bytes to write at a ROM position. */
+export interface RomWrite {
+  readonly address: number;
+  readonly bytes: Uint8Array;
+}
+
 /** The bytes of a ROM. */
 export class RomData {
   private bytes: Uint8Array = new Uint8Array(0);

@@ -3,7 +3,7 @@ import { hex } from "../rom/hex.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { isMarker, MARKER_LENGTH, markerBytes } from "../space/Space.js";
 import type { KnownArea, RomSpace } from "../space/Space.js";
-import type { RomWrite } from "../strings/Strings.js";
+import type { RomWrite } from "../rom/RomData.js";
 import type { Font } from "./Font.js";
 
 /** What the image editing needs from the `Rom`. */

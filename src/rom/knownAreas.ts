@@ -1,6 +1,6 @@
 import type { Font } from "../images/Font.js";
 import type { KnownArea, SpaceUse } from "../space/Space.js";
-import type { StringTable } from "../strings/Strings.js";
+import type { StringTable } from "../strings/StringTable.js";
 import type { RomContext } from "./RomContext.js";
 import type { RomData } from "./RomData.js";
 

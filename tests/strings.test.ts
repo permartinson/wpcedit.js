@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { escapeText, unescapeText, WPCEdit } from "../src/WPCEdit.js";
-import { StringFinder } from "../src/strings/Strings.js";
+import { findStrings } from "../src/strings/findStrings.js";
 import { RomData } from "../src/rom/RomData.js";
 import { sha1 } from "../src/rom/Sha1.js";
 import { loadRom, readRom, romFiles } from "./helpers/roms.js";
@@ -29,11 +29,11 @@ describe("escapeText", () => {
   });
 });
 
-describe("StringFinder", () => {
+describe("findStrings", () => {
   test("finds no tables in a ROM without a string lookup function", () => {
     const rom = new RomData();
     rom.setRom(new Uint8Array(0x80000).fill(0xff));
-    expect(new StringFinder(rom).find()).toEqual({ languages: 0, lookupAddress: -1, tables: [] });
+    expect(findStrings(rom)).toEqual({ languages: 0, lookupAddress: -1, tables: [] });
   });
 });
 

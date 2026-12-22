@@ -6,11 +6,12 @@ import { ImageWriter } from "../images/ImageWriter.js";
 import type { ImageHost } from "../images/ImageWriter.js";
 import { RomSpace } from "../space/Space.js";
 import type { KnownArea } from "../space/Space.js";
-import { RomStrings, StringFinder } from "../strings/Strings.js";
-import type { RomWrite } from "../strings/Strings.js";
+import { findStrings } from "../strings/findStrings.js";
+import { RomStrings } from "../strings/RomStrings.js";
 import { RomChecksum } from "./Checksum.js";
 import { fontAreas, fullFrameAreas, stringAreas, systemArea } from "./knownAreas.js";
 import { RomContext } from "./RomContext.js";
+import type { RomWrite } from "./RomData.js";
 
 /** Where a table is, and how the library found it. All values are ROM positions, or -1. */
 export interface TableLocation {
@@ -82,14 +83,11 @@ export class Rom {
     this.imageWriter = new ImageWriter(host);
     this.glyphEditor = new GlyphEditor(host, this.imageWriter);
     this.fullFrames = new FullFrames(this.ctx, new FullFrameEditor(host, this.imageWriter));
-    this.strings = new RomStrings(
-      0,
-      -1,
-      [],
-      new Uint8Array(0),
-      (writes) => this.write(writes),
-      this.space,
-    );
+    this.strings = new RomStrings({
+      rom: this.ctx.rom,
+      space: this.space,
+      write: (writes) => this.write(writes),
+    });
     this.reload(data.slice());
   }
 
@@ -191,8 +189,7 @@ export class Rom {
         ),
     );
     this.fullFrames.reset();
-    const found = new StringFinder(ctx.rom).find();
-    this.strings.reset(found.languages, found.lookupAddress, found.tables, ctx.rom.data);
+    this.strings.reset(findStrings(ctx.rom));
     this.space.invalidate();
   }
 

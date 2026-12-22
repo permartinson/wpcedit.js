@@ -14,7 +14,12 @@ export type { FullFrames } from "./images/FullFrames.js";
 export type { RomChecksum } from "./rom/Checksum.js";
 export type { Reference, TableLocation } from "./rom/Rom.js";
 export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/encodeFullFrame.js";
-export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./strings/Strings.js";
+export type { RomWrite } from "./rom/RomData.js";
+export { STRINGS_FORMAT_VERSION } from "./strings/exportStrings.js";
+export type { StringExport, StringExportEntry } from "./strings/exportStrings.js";
+export type { RomStrings, StringUsage } from "./strings/RomStrings.js";
+export type { RomString, StringSource, StringTable } from "./strings/StringTable.js";
+export { escapeText, unescapeText } from "./strings/text.js";
 export type {
   PageSpace,
   RomSpace,
@@ -23,16 +28,6 @@ export type {
   SpaceSummary,
   SpaceUse,
 } from "./space/Space.js";
-export type {
-  RomString,
-  RomStrings,
-  RomWrite,
-  StringExport,
-  StringExportEntry,
-  StringSource,
-  StringTable,
-  StringUsage,
-} from "./strings/Strings.js";
 
 const composed = (planes: Uint8Array[]) =>
   new DmdImage({ width: DMD_WIDTH, height: DMD_HEIGHT, planes, encoding: 255, address: -1 });
