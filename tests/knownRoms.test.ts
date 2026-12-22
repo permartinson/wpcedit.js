@@ -76,18 +76,18 @@ if (romFiles.length === 0) {
 
 describe.each(romFiles)("%s", (name) => {
   const id = romId(readRom(name));
-  const rom = graphicRoms.includes(name) ? loadRom(name) : null;
+  const rom = loadRom(name);
   const known = knownRoms.get(id);
 
   test.skipIf(known === undefined)("has as many images, fonts and strings as it should", () => {
-    expect(rom === null ? undefined : count(rom)).toEqual(known?.counts);
+    expect(count(rom)).toEqual(known?.counts);
   });
 
-  test.skipIf(rom === null)("has reasonable images, fonts and strings", () => {
-    expect(oddGlyphs(rom!)).toEqual(ODD_GLYPHS[id] ?? []);
-    expect(overlappingImages(rom!)).toEqual(SHARES_BYTES[id] ?? []);
-    expect(rom!.fullFrames.count).toBeGreaterThan(0);
-    expect(rom!.strings.languages).toBeGreaterThan(0);
-    expect(rom!.checksum.isValid).toBe(true);
+  test("has reasonable images, fonts and strings", () => {
+    expect(oddGlyphs(rom)).toEqual(ODD_GLYPHS[id] ?? []);
+    expect(overlappingImages(rom)).toEqual(SHARES_BYTES[id] ?? []);
+    expect(rom.fullFrames.count > 0).toBe(graphicRoms.includes(name));
+    expect(rom.strings.languages).toBeGreaterThan(0);
+    expect(rom.checksum.isValid).toBe(true);
   });
 });

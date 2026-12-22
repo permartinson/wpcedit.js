@@ -6,8 +6,7 @@
  */
 interface KnownRom {
   readonly game: string;
-  /** Undefined for the games that have a segment display and no graphics. */
-  readonly counts: Counts | undefined;
+  readonly counts: Counts;
 }
 
 export interface Counts {
@@ -18,9 +17,7 @@ export interface Counts {
   readonly strings: number;
 }
 
-const noGraphics = undefined;
-
-type Row = [id: string, game: string, counts: [number, number, number, number, number] | undefined];
+type Row = [id: string, game: string, counts: [number, number, number, number, number]];
 
 // prettier-ignore
 const rows: Row[] = [
@@ -38,9 +35,9 @@ const rows: Row[] = [
   ["68f08120fb", "Dirty Harry LX-2", [38, 1132, 1288, 4, 6966]],
   ["e1f703a03f", "Doctor Who L-2", [42, 1366, 652, 3, 4749]],
   ["ab323980b9", "Fish Tales L-5", [69, 1554, 806, 3, 3759]],
-  ["8d200ea30a", "Funhouse L-9", noGraphics],
+  ["8d200ea30a", "Funhouse L-9", [0, 0, 0, 3, 3531]],
   ["29c4f4ac2a", "Gilligan's Island L-9", [21, 547, 294, 3, 3450]],
-  ["a44216c13b", "Harley-Davidson L-3", noGraphics],
+  ["a44216c13b", "Harley-Davidson L-3", [0, 0, 0, 3, 3126]],
   ["0088155a25", "Hurricane L-2", [29, 716, 512, 3, 3498]],
   ["b47ab064ff", "Indiana Jones: The Pinball Adventure L-7", [22, 722, 1257, 3, 4311]],
   ["50d8f3e682", "Indianapolis 500 1.1R", [43, 1179, 1214, 4, 6668]],
@@ -72,7 +69,7 @@ const rows: Row[] = [
   ["6784bd5116", "The Champion Pub 1.6", [35, 1547, 969, 4, 7860]],
   ["d86d4564fb", "The Flintstones LX-5", [25, 621, 1419, 4, 5748]],
   ["c87c36a232", "The Getaway: High Speed II L-5", [38, 781, 386, 3, 3924]],
-  ["36e8957b39", "The Machine: Bride of Pin-Bot L-7", noGraphics],
+  ["36e8957b39", "The Machine: Bride of Pin-Bot L-7", [0, 0, 0, 3, 3612]],
   ["d40e7010ca", "The Party Zone F-4", [22, 563, 241, 3, 3315]],
   ["37c01f8c6e", "The Shadow LA-2", [43, 1215, 1080, 4, 6856]],
   ["97836afc23", "The Shadow LH-6", [43, 1215, 1080, 4, 6884]],
@@ -88,9 +85,6 @@ const rows: Row[] = [
 
 export const knownRoms: ReadonlyMap<string, KnownRom> = new Map(
   rows.map(([id, game, counts]) => {
-    if (counts === undefined) {
-      return [id, { game, counts }];
-    }
     const [fontTables, glyphs, fullFrames, languages, strings] = counts;
     return [id, { game, counts: { fontTables, glyphs, fullFrames, languages, strings } }];
   }),

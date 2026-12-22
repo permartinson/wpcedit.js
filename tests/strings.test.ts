@@ -9,7 +9,7 @@ import { escapeText, unescapeText, WPCEdit } from "../src/WPCEdit.js";
 import { findStrings } from "../src/strings/findStrings.js";
 import { RomData } from "../src/rom/RomData.js";
 import { sha1 } from "../src/rom/Sha1.js";
-import { loadRom, readRom, graphicRoms } from "./helpers/roms.js";
+import { loadRom, readRom, romFiles } from "./helpers/roms.js";
 
 describe("escapeText", () => {
   test("writes text as itself and other bytes as \\xNN", () => {
@@ -37,8 +37,8 @@ describe("findStrings", () => {
   });
 });
 
-describe.skipIf(graphicRoms.length === 0)("rom.strings", () => {
-  for (const name of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.strings", () => {
+  for (const name of romFiles) {
     test(`${name} has the game, menu and diagnostics lists in every language`, () => {
       const rom = loadRom(name);
       const strings = rom.strings;
@@ -94,7 +94,7 @@ describe.skipIf(graphicRoms.length === 0)("rom.strings", () => {
 // Garrett Lee's notes on Indiana Jones L-7 list the lookup function, the
 // pointer lists and the first table. Runs when ijone_l7 is in the ROM folder
 // (for example WPCEDIT_ROMS=../../roms-extra).
-const indianaJones = graphicRoms.find(
+const indianaJones = romFiles.find(
   (name) =>
     createHash("sha1").update(readRom(name)).digest("hex") ===
     "b47ab064ff954bd182919f714ed8930cf0bed896",
@@ -124,8 +124,8 @@ describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's
   });
 });
 
-describe.skipIf(graphicRoms.length === 0)("rom.findReferences", () => {
-  for (const name of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
+  for (const name of romFiles) {
     test(`${name} finds the pointer to every string table`, () => {
       const rom = loadRom(name);
       const missing: string[] = [];
@@ -149,7 +149,7 @@ describe.skipIf(graphicRoms.length === 0)("rom.findReferences", () => {
   }
 
   test("gives nothing for a position outside the ROM", () => {
-    const rom = WPCEdit.load(readRom(graphicRoms[0]));
+    const rom = WPCEdit.load(readRom(romFiles[0]));
     expect(rom.findReferences(-1)).toEqual([]);
     expect(rom.findReferences(rom.size)).toEqual([]);
   });
@@ -164,8 +164,8 @@ describe("sha1", () => {
   });
 });
 
-describe.skipIf(graphicRoms.length === 0)("rom.strings.toJSON", () => {
-  for (const name of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.strings.toJSON", () => {
+  for (const name of romFiles) {
     test(`${name} exports every string with a unique key and text that reads back`, () => {
       const rom = loadRom(name);
       const data = rom.toBytes();

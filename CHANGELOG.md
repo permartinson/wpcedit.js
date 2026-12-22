@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Games with a segment display instead of a dot matrix display can be loaded: Funhouse, Harley-Davidson and The Machine: Bride of Pin-Bot were tried. They have no fonts and no full frame images, so `rom.fonts` is empty, `rom.fullFrames.count` is 0, and `rom.fontTable` and `rom.graphicsTable` have -1. Strings, free space and the checksum work as in other games. A ROM without code that looks up fonts is taken for such a game only if it has the function that looks up strings. Three snapshot files are new.
+- ROMs of 128 KB can be loaded (Harley-Davidson).
+
 ### Fixed
 - Full frame images in encoding 0x03, the lengths of runs of pixels, are decoded. The list of images ended at the first one, so Black Rose had 164 full frame images and now has 336.
 - Full frame images are read the way the game stores them, which the library finds in the game's own drawing code. It took for granted that every image starts with a plain type byte. Tales of the Arabian Nights scrambles that byte (12 images were found, now 1,408). Slugfest (20, now 211), Terminator 2 (9, now 182) and Gilligan's Island (0, now 294) have no type byte. The Party Zone (62, now 241) and Junk Yard `jy_cpu.03` (images 12-18 were noise) have images of both kinds. `edit()` and `add()` write the images the same way. In games with both kinds, `move()` refuses to point an image to one of the other kind, since the game would draw noise. In the snapshot files only Junk Yard `jy_cpu.03` changes.

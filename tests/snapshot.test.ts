@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { DmdImage, Rom } from "../src/WPCEdit.js";
-import { loadRom, readRom, romDir, graphicRoms, romId } from "./helpers/roms.js";
+import { loadRom, readRom, romDir, romFiles, romId } from "./helpers/roms.js";
 
 const snapshotDir = join(__dirname, "snapshots");
 
@@ -149,12 +149,12 @@ function describeRom(rom: Rom) {
 }
 
 describe("snapshot", () => {
-  if (graphicRoms.length === 0) {
+  if (romFiles.length === 0) {
     test.skip(`no ROM files found in ${romDir}`, () => {});
     return;
   }
 
-  for (const name of graphicRoms) {
+  for (const name of romFiles) {
     test(name, async () => {
       await expect(describeRom(loadRom(name))).toMatchFileSnapshot(
         join(snapshotDir, `${romId(readRom(name))}.txt`),

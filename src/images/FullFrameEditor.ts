@@ -95,6 +95,9 @@ export class FullFrameEditor {
 
   public add(image: DmdImage, page: number | undefined, options: FullFrameEditOptions): number {
     const { frameStarts } = this.writer.known;
+    if (frameStarts.size === 0) {
+      throw new WpcEditError("not-found", "This ROM has no full frame images.");
+    }
     // The way with a type byte comes first in games that use both.
     const [storage] = this.host.ctx.drawingCode?.storages ?? [PLAIN];
     const bytes = toStoredBytes(this.encode(image, storage, options), storage);

@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It decodes the DMD graphics (full frame images, fonts and sprites) and calculates and writes checksums. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites) and the texts, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with the texts. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -49,7 +49,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 
 ### `WPCEdit`
 
-- `WPCEdit.load(data)`: reads a ROM file (a `Uint8Array` of 256 KB, 512 KB or 1 MB) and returns a `Rom`. The data is copied, so the array you pass in is never changed. Throws a `WpcEditError` if the data isn't a WPC ROM. Several ROMs can be open at the same time.
+- `WPCEdit.load(data)`: reads a ROM file (a `Uint8Array` of 128 KB, 256 KB, 512 KB or 1 MB) and returns a `Rom`. The data is copied, so the array you pass in is never changed. Throws a `WpcEditError` if the data isn't a WPC ROM. A game with a segment display has no graphics: `rom.fonts` is empty and `rom.fullFrames.count` is 0. Several ROMs can be open at the same time.
 - `WPCEdit.placeInFrame(glyph, x, y, background?)`: draws a glyph or sprite into a 128 x 32 full frame at (x, y) and returns a new `DmdImage`. Without a background the frame is empty. Parts outside the frame are cut off.
 - `WPCEdit.mergePlanes(frame, other)`: shows the full frame `other` on top of `frame`, the way the game does, using the mask and XOR data of `other` (see below). Returns a new `DmdImage`.
 - `WPCEdit.encodeFullFrame(image, options?)`: encodes a full frame image the way the ROM holds it, in the smallest encoding that shows it exactly, see [Changing images](#changing-images).
@@ -64,7 +64,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.fonts`: an array with one `Font` per font or sprite table.
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
-- `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer).
+- `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
 - `rom.checksum`: the checksum, see below.
 - `rom.size`: the size of the ROM in bytes.

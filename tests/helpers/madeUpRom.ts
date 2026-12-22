@@ -8,13 +8,18 @@ export const FIRST_PAGE = 0xf0;
 
 export type RomContents = [position: number, bytes: number[]][];
 
-export function makeRom(contents: RomContents): RomData {
-  const data = new Uint8Array(0x40000);
+/** The bytes of a ROM that has only the contents. */
+export function makeBytes(contents: RomContents, size = 0x40000): Uint8Array {
+  const data = new Uint8Array(size);
   data[0] = FIRST_PAGE;
   for (const [position, bytes] of contents) {
     data.set(bytes, position);
   }
+  return data;
+}
+
+export function makeRom(contents: RomContents): RomData {
   const rom = new RomData();
-  rom.setRom(data);
+  rom.setRom(makeBytes(contents));
   return rom;
 }

@@ -11,7 +11,7 @@ import { DmdImage, WPCEdit, WpcEditError } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";
 import { drawWithGameCode, drawWithLibrary, noise } from "./helpers/gameCode.js";
 import { makeRandom } from "./helpers/random.js";
-import { graphicRoms, loadRom } from "./helpers/roms.js";
+import { graphicRoms, loadRom, romFiles } from "./helpers/roms.js";
 
 const { below, bytes } = makeRandom(6);
 const FRAME_BYTES = 512;
@@ -91,22 +91,32 @@ describe("escapeText()", () => {
 /** Compares two ROMs, much faster than toEqual(). */
 const isSame = (a: Uint8Array, b: Uint8Array) => Buffer.compare(a, b) === 0;
 
-/** A random change of an image, a glyph, a string or the checksum. It may be refused. */
-function changeSomething(rom: Rom) {
+/** Random changes of an image and a glyph. None for a game with a segment display. */
+function imageChanges(rom: Rom): (() => unknown)[] {
   const fonts = rom.fonts.filter(({ indices }) => indices.length > 0);
+  if (fonts.length === 0) {
+    return [];
+  }
   const font = fonts[below(fonts.length)];
   const glyph = font.indices[below(font.indices.length)];
   const other = font.indices[below(font.indices.length)];
-  const tables = rom.strings.tables();
-  const { entries } = tables[below(tables.length)];
-  const string = entries[below(entries.length)];
   const frame = below(rom.fullFrames.count);
-  const changes = [
+  return [
     () => rom.fullFrames.edit(frame, randomImage(false)),
     () => rom.fullFrames.move(frame, rom.fullFrames.add(randomImage(false))),
     () => rom.fullFrames.move(frame, rom.fullFrames.info(below(rom.fullFrames.count))!.address),
     () => font.edit(glyph, font.glyph(other)!),
     () => font.move(glyph, font.add(font.glyph(other)!)),
+  ];
+}
+
+/** A random change of an image, a glyph, a string or the checksum. It may be refused. */
+function changeSomething(rom: Rom) {
+  const tables = rom.strings.tables();
+  const { entries } = tables[below(tables.length)];
+  const string = entries[below(entries.length)];
+  const changes = [
+    ...imageChanges(rom),
     () => rom.strings.edit(string, string.text.slice(0, below(string.text.length))),
     () => rom.strings.add("ADDED", below(8)),
     () => rom.checksum.update(below(100)),
@@ -118,31 +128,38 @@ function changeSomething(rom: Rom) {
   }
 }
 
-describe.skipIf(graphicRoms.length === 0).each(graphicRoms)("%s", (name) => {
-  test("shows random images in every encoding of its own", () => {
-    const rom = loadRom(name);
-    for (const encoding of rom.fullFrames.encodings) {
-      rom.revert();
-      for (let round = 0; round < 3; round++) {
-        const image = randomImage(encoding >= 0x08 && below(2) === 0);
-        const index = rom.context.frames.findIndex(
-          ({ storage }) => storage.hasTypeByte === rom.context.drawingCode!.storages[0].hasTypeByte,
-        );
-        try {
-          rom.fullFrames.move(
-            index,
-            rom.fullFrames.add(image, undefined, { encodings: [encoding] }),
+describe.skipIf(romFiles.length === 0).each(romFiles)("%s", (name) => {
+  test.runIf(graphicRoms.includes(name))(
+    "shows random images in every encoding of its own",
+    () => {
+      const rom = loadRom(name);
+      for (const encoding of rom.fullFrames.encodings) {
+        rom.revert();
+        for (let round = 0; round < 3; round++) {
+          const image = randomImage(encoding >= 0x08 && below(2) === 0);
+          const index = rom.context.frames.findIndex(
+            ({ storage }) =>
+              storage.hasTypeByte === rom.context.drawingCode!.storages[0].hasTypeByte,
           );
-        } catch (error) {
-          expect(String(error)).toMatch(/no free space|other images or glyphs|None of the allowed/);
-          continue;
+          try {
+            rom.fullFrames.move(
+              index,
+              rom.fullFrames.add(image, undefined, { encodings: [encoding] }),
+            );
+          } catch (error) {
+            expect(String(error)).toMatch(
+              /no free space|other images or glyphs|None of the allowed/,
+            );
+            continue;
+          }
+          const shown = noise.map((byte, i) => (image.mask?.[i] ? byte : image.planes[0][i]));
+          expect(drawWithLibrary(rom, index, noise)).toEqual(shown);
+          expect(drawWithGameCode(rom, index, noise), `encoding ${encoding}`).toEqual(shown);
         }
-        const shown = noise.map((byte, i) => (image.mask?.[i] ? byte : image.planes[0][i]));
-        expect(drawWithLibrary(rom, index, noise)).toEqual(shown);
-        expect(drawWithGameCode(rom, index, noise), `encoding ${encoding}`).toEqual(shown);
       }
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 
   test("is the same after many changes, once they are reverted or saved", () => {
     const rom = loadRom(name);

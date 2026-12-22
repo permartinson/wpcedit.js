@@ -5,12 +5,12 @@
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
 
-import { loadRom, graphicRoms } from "./helpers/roms.js";
+import { graphicRoms, loadRom, romFiles } from "./helpers/roms.js";
 
 const PAGE = 0x4000;
 
-describe.skipIf(graphicRoms.length === 0)("rom.space", () => {
-  for (const file of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.space", () => {
+  for (const file of romFiles) {
     test(`${file}: the areas cover the ROM, and free space follows the rule`, () => {
       const rom = loadRom(file);
       const data = rom.toBytes();
@@ -59,8 +59,8 @@ describe.skipIf(graphicRoms.length === 0)("rom.space", () => {
   }
 });
 
-describe.skipIf(graphicRoms.length === 0)("rom.strings.add", () => {
-  for (const file of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
+  for (const file of romFiles) {
     test(`${file}: a longer text is added in free space and a string is moved to it`, () => {
       const rom = loadRom(file);
       const original = rom.toBytes();
@@ -139,8 +139,8 @@ function marker(position: number, wpcPage: number): number[] {
 const escaped = (bytes: number[]) =>
   bytes.map((b) => `\\x${b.toString(16).padStart(2, "0")}`).join("");
 
-describe.skipIf(graphicRoms.length === 0)("the marker of added strings", () => {
-  for (const file of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
+  for (const file of romFiles) {
     test(`${file}: no page has a marker, and none of the ROM has WPCE`, () => {
       const rom = loadRom(file);
       const text = Buffer.from(rom.toBytes()).toString("latin1");

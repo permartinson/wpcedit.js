@@ -21,10 +21,10 @@ export interface FoundTable {
   readonly codeAddress: number;
 }
 
-/** The tables that lead to all images in a ROM. */
+/** The tables that lead to all images in a ROM. The oldest games have none. */
 export interface RomTables {
   /** The list of 3-byte pointers to the font tables. */
-  readonly fontList: FoundTable;
+  readonly fontList: FoundTable | undefined;
   readonly fontTables: readonly FontTable[];
   /** The list of 3-byte pointers to the full frame images. */
   readonly graphics: FoundTable | undefined;
@@ -33,8 +33,9 @@ export interface RomTables {
 }
 
 /**
- * The code in every WPC game that looks up a font: it loads the address of
- * the font list and multiplies the number of the font by 3.
+ * The code that looks up a font, in every WPC game with a dot matrix
+ * display: it loads the address of the font list and multiplies the number
+ * of the font by 3.
  *
  *   LDX font list pointer; ABX; ASLB; ABX; LDB current page; PSHS B;
  *   LDB page of the font list (or JSR); JSR select page (or LDB)
@@ -49,10 +50,19 @@ const FONT_LOOKUP: BytePattern = [
   LDB_OR_JSR, null, null, LDB_OR_JSR, null, null,
 ];
 
-/** Finds the font and graphics tables. Throws if the ROM has no font tables that can be read. */
+const NO_TABLES = { fontList: undefined, fontTables: [], graphics: undefined, frames: [] };
+
+/**
+ * Finds the font and graphics tables. Finds none if the game has no code to
+ * look up fonts, and throws if it has code but the tables can't be read.
+ */
 export function readTables(rom: RomData): RomTables {
-  const fontList = findFontList(rom);
   const drawingCode = readDrawingCode(rom);
+  const fontList = findFontList(rom);
+  if (fontList === undefined) {
+    log("No code that looks up fonts was found");
+    return { ...NO_TABLES, drawingCode };
+  }
   const graphics = findGraphicsTable(rom, fontList, drawingCode);
   const fontTables = readFontTables(rom, fontList.address, graphics?.address);
   if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
@@ -64,11 +74,14 @@ export function readTables(rom: RomData): RomTables {
   return { fontList, fontTables, graphics, frames, drawingCode };
 }
 
-function findFontList(rom: RomData): FoundTable {
+/** Gives undefined if the ROM has no code that looks up fonts. */
+function findFontList(rom: RomData): FoundTable | undefined {
+  let hasLookup = false;
   for (const codeAddress of findPattern(rom, FONT_LOOKUP)) {
     if ((codeAddress % PAGE_LENGTH) + FONT_LOOKUP.length >= PAGE_LENGTH) {
       continue; // The code would go on in another page.
     }
+    hasLookup = true;
     const pointerAddress = followPointer(rom, codeAddress + 1);
     if (pointerAddress === undefined) {
       break;
@@ -78,6 +91,9 @@ function findFontList(rom: RomData): FoundTable {
       return { address, pointerAddress, codeAddress };
     }
     log(`Skipped the font lookup at ${hex(codeAddress)}, which leads nowhere`);
+  }
+  if (!hasLookup) {
+    return undefined;
   }
   throw new WpcEditError("not-a-wpc-rom", "Could not determine data table location in ROM image.");
 }

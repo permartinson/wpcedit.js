@@ -28,7 +28,7 @@ export const romId = (data: Uint8Array) =>
 /** The ROMs with images and fonts: all but the known games with a segment display. */
 export const graphicRoms = romFiles.filter((name) => {
   const known = knownRoms.get(romId(readRom(name)));
-  return known === undefined || known.counts !== undefined;
+  return known === undefined || known.counts.fullFrames > 0;
 });
 
 /** The ROM. One that can't be loaded is an error, not something to skip. */

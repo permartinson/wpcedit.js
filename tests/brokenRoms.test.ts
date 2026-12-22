@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { WPCEdit, WpcEditError } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";
 import { makeRandom } from "./helpers/random.js";
-import { graphicRoms, readRom } from "./helpers/roms.js";
+import { romFiles, readRom } from "./helpers/roms.js";
 
 const { below, bytes } = makeRandom(1);
 const ROUNDS = 8;
@@ -33,8 +33,12 @@ const damage: [kind: string, breakRom: (rom: Uint8Array) => void][] = [
   [
     "random bytes in the tables",
     (rom) => {
-      const { fontTable, graphicsTable, fonts } = WPCEdit.load(rom);
-      const tables = [fontTable, graphicsTable, fonts[below(fonts.length)]];
+      const { fontTable, graphicsTable, fonts, strings } = WPCEdit.load(rom);
+      const stringTables = strings.tables();
+      const tables = [
+        ...(fonts.length > 0 ? [fontTable, graphicsTable, fonts[below(fonts.length)]] : []),
+        stringTables[below(stringTables.length)],
+      ].filter(({ address }) => address >= 0);
       for (const { address } of tables) {
         rom.set(bytes(20), address + below(300));
       }
@@ -88,7 +92,7 @@ function changeThings(rom: Rom) {
   const changes = [
     () => image && rom.fullFrames.edit(0, image),
     () => image && rom.fullFrames.add(image),
-    () => font.edit(font.indices[0], font.glyph(font.indices[0])!),
+    () => font && font.edit(font.indices[0], font.glyph(font.indices[0])!),
     () => string && rom.strings.edit(string, "A"),
     () => rom.strings.add("HELLO", 1),
     () => rom.checksum.update(10),
@@ -107,7 +111,7 @@ describe("a file that isn't a WPC ROM", () => {
     expect(loadOrRefuse(new Uint8Array(length))).toBeUndefined();
   });
 
-  test.each([0x40000, 0x80000, 0x100000])("with %i random bytes is refused", (length) => {
+  test.each([0x20000, 0x40000, 0x80000, 0x100000])("with %i random bytes is refused", (length) => {
     expect(loadOrRefuse(bytes(length))).toBeUndefined();
     expect(loadOrRefuse(new Uint8Array(length).fill(0xff))).toBeUndefined();
   });
@@ -120,12 +124,12 @@ describe("a file that isn't a WPC ROM", () => {
   );
 });
 
-describe.skipIf(graphicRoms.length === 0)("a ROM", () => {
-  const [name] = graphicRoms;
+describe.skipIf(romFiles.length === 0)("a ROM", () => {
+  const [name] = romFiles;
 
   test("that is cut off is refused, or read as far as it goes", () => {
     const data = readRom(name);
-    for (const length of [0x20000, 0x40000, data.length / 2, data.length - 1]) {
+    for (const length of [0x10000, 0x20000, 0x40000, data.length / 2, data.length - 1]) {
       for (const part of [data.slice(0, length), data.slice(data.length - length)]) {
         const rom = loadOrRefuse(part);
         if (rom !== undefined) {
@@ -139,7 +143,7 @@ describe.skipIf(graphicRoms.length === 0)("a ROM", () => {
     "with %s never gives an unexpected error",
     (_, breakRom) => {
       for (let round = 0; round < ROUNDS; round++) {
-        const data = readRom(graphicRoms[round % graphicRoms.length]);
+        const data = readRom(romFiles[round % romFiles.length]);
         breakRom(data);
         const rom = loadOrRefuse(data);
         if (rom !== undefined) {

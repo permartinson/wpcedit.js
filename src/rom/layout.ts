@@ -7,5 +7,5 @@ export const FIXED_ADDRESS = 0x8000;
 export const FIXED_LENGTH = 0x8000;
 /** The page number in pointers to the fixed area. */
 export const FIXED_PAGE = 0xff;
-/** The sizes of ROM that WPC games have, in bytes. */
-export const ROM_SIZES: readonly number[] = [0x40000, 0x80000, 0x100000];
+/** The sizes of ROM that WPC games have, in bytes. Only the oldest ones have the smallest. */
+export const ROM_SIZES: readonly number[] = [0x20000, 0x40000, 0x80000, 0x100000];

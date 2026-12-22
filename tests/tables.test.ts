@@ -96,7 +96,8 @@ describe("readTables", () => {
   });
 
   test("throws for a ROM without the code or without fonts", () => {
-    expect(() => readTables(makeRom([]))).toThrow(/Could not determine/);
+    const [lookup] = oneFont.filter(([, bytes]) => bytes[0] === 0xbe);
+    expect(() => readTables(makeRom([lookup]))).toThrow(/Could not determine/);
     expect(() => readTables(makeRom(oneFont.slice(0, 3)))).toThrow(/Could not read the font/);
   });
 });

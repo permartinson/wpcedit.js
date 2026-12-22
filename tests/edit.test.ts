@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
 import type { Rom, RomString, StringTable } from "../src/WPCEdit.js";
-import { loadRom, readRom, graphicRoms } from "./helpers/roms.js";
+import { loadRom, readRom, romFiles } from "./helpers/roms.js";
 
 /** The positions where two byte arrays differ. */
 function differences(a: Uint8Array, b: Uint8Array): number[] {
@@ -24,8 +24,8 @@ function differences(a: Uint8Array, b: Uint8Array): number[] {
 const name = (table: StringTable, entry: RomString) =>
   `${table.source}/${table.group}/${table.language}#${entry.index}`;
 
-describe.skipIf(graphicRoms.length === 0)("rom.strings.usages", () => {
-  for (const file of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
+  for (const file of romFiles) {
     test(`${file}: every string is among its own usages, which all point to the same place`, () => {
       const rom = loadRom(file);
       const wrong: string[] = [];
@@ -72,8 +72,8 @@ describe.skipIf(graphicRoms.length === 0)("rom.strings.usages", () => {
   }
 });
 
-describe.skipIf(graphicRoms.length === 0)("rom.strings.edit", () => {
-  for (const file of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
+  for (const file of romFiles) {
     test(`${file}: a shorter text changes only the string's room, for every string that shares it`, () => {
       const rom = loadRom(file);
       const original = rom.toBytes();
@@ -162,14 +162,14 @@ describe.skipIf(graphicRoms.length === 0)("rom.strings.edit", () => {
   }
 
   test("throws for a string that isn't in the ROM", () => {
-    const rom = loadRom(graphicRoms[0]);
+    const rom = loadRom(romFiles[0]);
     const entry = { ...rom.strings.get(1)!, address: 3 };
     expect(() => rom.strings.edit(entry, "A")).toThrow(/No known string/);
   });
 });
 
-describe.skipIf(graphicRoms.length === 0)("rom.strings.move", () => {
-  for (const file of graphicRoms) {
+describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
+  for (const file of romFiles) {
     test(`${file}: points a translated string to the English one and back, changing only the pointer`, () => {
       const rom = loadRom(file);
       const original = rom.toBytes();
@@ -236,7 +236,7 @@ describe.skipIf(graphicRoms.length === 0)("rom.strings.move", () => {
 });
 
 // Indiana Jones L-7, with the string Garrett Lee's notes use as an example.
-const indianaJones = graphicRoms.find(
+const indianaJones = romFiles.find(
   (file) =>
     createHash("sha1").update(readRom(file)).digest("hex") ===
     "b47ab064ff954bd182919f714ed8930cf0bed896",

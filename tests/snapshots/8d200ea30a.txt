@@ -1,0 +1,82 @@
+{
+  "romSha1": "8d200ea30a68f5e3ba1ac9232a516c44b765eb45",
+  "status": {
+    "error": false,
+    "msg": ""
+  },
+  "size": "0x40000",
+  "basePage": "0x30",
+  "fontTableAddress": "0x-1",
+  "graphicsTableAddress": "0x-1",
+  "checksum": {
+    "valid": true,
+    "stored": "0x3809",
+    "calculated": "0x3809",
+    "delta": "0x40c7"
+  },
+  "fontCount": 0,
+  "fullFrameCount": 0,
+  "stringLanguages": 3,
+  "stringLookupAddress": "0x3a2f9"
+}
+
+# Fonts
+
+# Full frame images
+
+# Strings
+game 0 0: table 0x2c001, pointer 0x38222, code 0x3a2fe (134 strings): 3799ca175089
+game 0 1: table 0x2c6a7, pointer 0x38225, code 0x3a2fe (134 strings): a6f5bc11005f
+game 0 2: table 0x2cb09, pointer 0x38228, code 0x3a2fe (134 strings): 0a3f31545386
+game 1 0: table 0x2d110, pointer 0x3822b, code 0x2a2e4 (23 strings): 7d53f48f85ed
+game 1 1: table 0x2db14, pointer 0x3822e, code 0x2a2e4 (23 strings): 7d53f48f85ed
+game 1 2: table 0x2dc94, pointer 0x38231, code 0x2a2e4 (23 strings): 0a53503c6894
+game 2 0: table 0x2d245, pointer 0x38234, code 0x2a302 (7 strings): 6cbc971b64fd
+game 2 1: table 0x2db45, pointer 0x38237, code 0x2a302 (7 strings): 6cbc971b64fd
+game 2 2: table 0x2de1b, pointer 0x3823a, code 0x2a302 (7 strings): 05b47c6e2dc5
+game 3 0: table 0x2d424, pointer 0x3823d, code 0x2702d (64 strings): 6f09c9cb9bce
+game 3 1: table 0x2db8c, pointer 0x38240, code 0x2702d (64 strings): 6f09c9cb9bce
+game 3 2: table 0x2e00a, pointer 0x38243, code 0x2702d (64 strings): 02809d69474a
+game 4 0: table 0x2d7b3, pointer 0x38246, code 0x29fea (65 strings): 7f3f68f5e44d
+game 4 1: table 0x2dc0f, pointer 0x38249, code 0x29fea (65 strings): 7f3f68f5e44d
+game 4 2: table 0x2e3fe, pointer 0x3824c, code 0x29fea (65 strings): 7b5d02c42619
+game 5 0: table 0x1856a, pointer 0x3824f, code 0x296f1 (33 strings): 6c6b1c592334
+game 5 1: table 0x188a5, pointer 0x38252, code 0x296f1 (33 strings): d8fcc91fc684
+game 5 2: table 0x18be5, pointer 0x38255, code 0x296f1 (33 strings): f567887f495f
+game 6 0: table 0x221f0, pointer 0x38258, code 0x296f6 (106 strings): 318d219c831d
+game 6 1: table 0x22d4a, pointer 0x3825b, code 0x296f6 (106 strings): ff16c2c33609
+game 6 2: table 0x2381f, pointer 0x3825e, code 0x296f6 (106 strings): 6b6049042082
+game 7 0: table 0x183c4, pointer 0x38261, code 0x29b8b (24 strings): 585ce140e48c
+game 7 1: table 0x1877f, pointer 0x38264, code 0x29b8b (24 strings): 89fcdb4decb6
+game 7 2: table 0x18a6a, pointer 0x38267, code 0x29b8b (24 strings): f61ce874c997
+game 8 0: table 0x21cbf, pointer 0x3826a, code 0x29b90 (78 strings): 05acb948919a
+game 8 1: table 0x22897, pointer 0x3826d, code 0x29b90 (78 strings): 3196a3cee7bc
+game 8 2: table 0x2332f, pointer 0x38270, code 0x29b90 (78 strings): 8ae6e8765448
+game 9 0: table 0x2d2b2, pointer 0x38273, code 0x2aadf (7 strings): 8342b271446a
+game 9 1: table 0x2db56, pointer 0x38276, code 0x2aadf (7 strings): 8342b271446a
+game 9 2: table 0x2de90, pointer 0x38279, code 0x2aadf (7 strings): 2e32037fac0f
+game 10 0: table 0x2d325, pointer 0x3827c, code 0x2aca2 (17 strings): a15a384351e4
+game 10 1: table 0x2db67, pointer 0x3827f, code 0x2aca2 (17 strings): a15a384351e4
+game 10 2: table 0x2df00, pointer 0x38282, code 0x2aca2 (17 strings): 71939d199265
+menu 0 0: table 0x30001, pointer 0x3a2dc, code 0x3a30a (506 strings): 548c7e4f2aef
+menu 0 1: table 0x31903, pointer 0x3a2df, code 0x3a30a (506 strings): e176789c0bdb
+menu 0 2: table 0x32a41, pointer 0x3a2e2, code 0x3a30a (506 strings): 091a18d9bd46
+diag 0 0: table 0x20db9, pointer 0x3a2e5, code 0x3a303 (113 strings): 0d842f9206c4
+diag 0 1: table 0x214bd, pointer 0x3a2e8, code 0x3a303 (113 strings): 54f6a51dd974
+diag 0 2: table 0x2185b, pointer 0x3a2eb, code 0x3a303 (113 strings): e19f0f67a7df
+
+# Space
+used 41450, free 116236, unknown 104458
+page 0 (0x30): free 16155
+page 1 (0x31): free 16367
+page 2 (0x32): free 16367
+page 3 (0x33): free 16367
+page 4 (0x34): free 16367
+page 5 (0x35): free 16367
+page 6 (0x36): free 8161
+page 7 (0x37): free 4623
+page 8 (0x38): free 499
+page 9 (0x39): free 1892
+page 10 (0x3a): free 20
+page 12 (0x3c): free 378
+page 13 (0x3d): free 2673
