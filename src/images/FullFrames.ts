@@ -67,8 +67,8 @@ export class FullFrames {
   /**
    * Writes a new image in free space, in the smallest of the ROM's own
    * encodings (see `encodings`, or give `options.encodings`), and returns
-   * its ROM position, for `move()`. A full frame image can be in any banked page (the graphics
-   * table has 3-byte pointers); pages where WPCEdit has written before come
+   * its ROM position, for `move()`. A full frame image can be in any banked
+   * page (the graphics table has 3-byte pointers); pages where WPCEdit has written before come
    * first, or give the page (ROM position / 0x4000). Like
    * `rom.strings.add()`, the first time in a page a marker is written
    * first, and a 0x00 follows the image unless it ends with one, so that
@@ -81,7 +81,7 @@ export class FullFrames {
 
   /**
    * The encodings that the ROM's own images have, as it was loaded (or
-   * after `rom.revert()`). `edit()` and `add()` only use these, unless
+   * after `rom.revert()`), and that the game has code to draw. `edit()` and `add()` only use these, unless
    * `options.encodings` says otherwise, since the game's code may not draw
    * an image in another encoding.
    */
