@@ -14,10 +14,14 @@ export class FrameWriter {
   public readonly xorBits = new Uint8Array(FULL_FRAME_BYTES);
   private count = 0;
 
-  constructor(private readonly direction: Direction) {}
+  /** @param length The number of bytes to write, in the order of the direction. */
+  constructor(
+    private readonly direction: Direction,
+    private readonly length = FULL_FRAME_BYTES,
+  ) {}
 
   public get isFull(): boolean {
-    return this.count >= FULL_FRAME_BYTES;
+    return this.count >= this.length;
   }
 
   public write(value: number) {

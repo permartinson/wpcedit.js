@@ -10,7 +10,8 @@ export const FULL_FRAME_BYTES = (DMD_WIDTH * DMD_HEIGHT) / 8;
  */
 export type Direction = "rows" | "columns";
 
-const ROW_BYTES = DMD_WIDTH / 8;
+/** The number of bytes in a row. */
+export const ROW_BYTES = DMD_WIDTH / 8;
 
 /** Where in a plane the byte number `count` is written. */
 export function planePosition(count: number, direction: Direction): number {

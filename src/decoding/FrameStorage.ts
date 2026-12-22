@@ -14,6 +14,8 @@ export interface FrameStorage {
   readonly hasTypeByte: boolean;
   /** Undefined if the type byte is stored as it is. */
   readonly scramble?: TypeScramble;
+  /** True if type 0x04 means another image, whose upper half is mirrored to the lower half. */
+  readonly isType4Mirrored?: boolean;
 }
 
 export const PLAIN: FrameStorage = { hasTypeByte: true };
@@ -51,7 +53,8 @@ export function writableEncodings(
   encodings: readonly number[],
   storage: FrameStorage,
 ): readonly number[] {
-  return storage.hasTypeByte
-    ? encodings
-    : encodings.filter((encoding) => encoding === ONLY_ENCODING);
+  if (!storage.hasTypeByte) {
+    return encodings.filter((encoding) => encoding === ONLY_ENCODING);
+  }
+  return storage.isType4Mirrored ? encodings.filter((encoding) => encoding !== 0x04) : encodings;
 }

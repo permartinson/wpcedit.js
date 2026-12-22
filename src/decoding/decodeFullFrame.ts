@@ -1,3 +1,5 @@
+import { DMD_HEIGHT, FULL_FRAME_BYTES, ROW_BYTES } from "./display.js";
+import type { Direction } from "./display.js";
 import { FRAME_ENCODINGS } from "./frameEncodings.js";
 import { PLAIN, readTypeByte } from "./FrameStorage.js";
 import type { FrameStorage } from "./FrameStorage.js";
@@ -19,6 +21,8 @@ export interface DecodedFullFrame {
   readonly xorBits: Uint8Array;
 }
 
+const MIRRORED = 0x04;
+
 /**
  * Decodes the full frame image at a position in the ROM. Gives undefined if
  * no image can start there. An image that is cut off by the end of the ROM
@@ -34,12 +38,27 @@ export function decodeFullFrame(
   }
   const typeByte = readTypeByte(rom, address, storage);
   const encoding = typeByte & 0x0f;
+  const isMirrored = storage.isType4Mirrored === true && encoding === MIRRORED;
+  const source = new RomReader(rom, storage.hasTypeByte ? address + 1 : address);
+  const frame = isMirrored ? decodeMirrored(source) : decodeFrame(source, encoding);
+  if (frame === undefined) {
+    return undefined;
+  }
+  const { data, skipped, xorFlags, xorBits } = frame;
+  const size = source.position - address;
+  return { address, typeByte, encoding, size, data, skipped, xorFlags, xorBits };
+}
+
+function decodeFrame(
+  source: RomReader,
+  encoding: number,
+  lengths?: Readonly<Record<Direction, number>>,
+): FrameWriter | undefined {
   const format = FRAME_ENCODINGS.get(encoding);
   if (format === undefined) {
     return undefined;
   }
-  const source = new RomReader(rom, storage.hasTypeByte ? address + 1 : address);
-  const frame = new FrameWriter(format.direction);
+  const frame = new FrameWriter(format.direction, lengths?.[format.direction]);
   try {
     format.decode(source, frame);
   } catch (error) {
@@ -47,9 +66,23 @@ export function decodeFullFrame(
       throw error;
     }
   }
-  const { data, skipped, xorFlags, xorBits } = frame;
-  const size = source.position - address;
-  return { address, typeByte, encoding, size, data, skipped, xorFlags, xorBits };
+  return frame;
+}
+
+/** The number of bytes up to the last one in the upper half of the display. */
+const UPPER_HALF = { rows: FULL_FRAME_BYTES / 2, columns: FULL_FRAME_BYTES - DMD_HEIGHT / 2 };
+
+/**
+ * Another image with its own type byte, which only has to have the upper
+ * half. The game copies that to the lower half, upside down.
+ */
+function decodeMirrored(source: RomReader): FrameWriter | undefined {
+  const frame = decodeFrame(source, source.next() & 0x0f, UPPER_HALF);
+  for (let row = 0; row < DMD_HEIGHT / 2; row++) {
+    const start = row * ROW_BYTES;
+    frame?.data.copyWithin(FULL_FRAME_BYTES - start - ROW_BYTES, start, start + ROW_BYTES);
+  }
+  return frame;
 }
 
 /** Decodes the bytes of an image that isn't in a ROM. */

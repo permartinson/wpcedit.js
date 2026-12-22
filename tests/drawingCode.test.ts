@@ -37,6 +37,11 @@ describe("readDrawingCode", () => {
     const both = read([[CODE, [...readType, ...drawWithoutType]]]);
     expect(both.storages).toEqual([PLAIN, WITHOUT_TYPE_BYTE]);
   });
+
+  test("knows that the game mirrors images of type 0x04", () => {
+    const code = [0xbd, 0, 0, 0x33, 0xa9, 1, 0xf0, 0x8e, 0, 16, 0xec, 0xa4, 0xed, 0xc4];
+    expect(read([[CODE, code]]).storages).toEqual([{ hasTypeByte: true, isType4Mirrored: true }]);
+  });
 });
 
 describe("readFrameTable", () => {

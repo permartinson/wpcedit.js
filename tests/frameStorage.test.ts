@@ -1,6 +1,6 @@
 /**
  * The ways games store full frame images: with a plain type byte, a
- * scrambled one or none. With made-up ROMs.
+ * scrambled one or none, and with a mirrored upper half. With made-up ROMs.
  */
 import { describe, expect, test } from "vitest";
 import { decodeFullFrame } from "../src/decoding/decodeFullFrame.js";
@@ -14,6 +14,7 @@ import {
 import type { FrameStorage } from "../src/decoding/FrameStorage.js";
 
 const SCRAMBLED: FrameStorage = { hasTypeByte: true, scramble: { xor: 0x85, subtractedByte: 3 } };
+const MIRRORED: FrameStorage = { hasTypeByte: true, isType4Mirrored: true };
 
 /** Encoding 0x01: the flag 0xAA, then 256 x 0x55 and 256 x 0x66, column by column. */
 const image = [0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66];
@@ -53,5 +54,21 @@ describe("an image with a scrambled type byte", () => {
     const decoded = decode(toStoredBytes(plain, SCRAMBLED), SCRAMBLED)!;
     expect(decoded.typeByte).toBe(0x01);
     expect(decoded).toEqual(decode(plain, PLAIN));
+  });
+});
+
+describe("an image whose upper half is mirrored", () => {
+  test("has its lower half upside down from the upper half", () => {
+    const upperHalf = Array.from({ length: 256 }, (_, i) => i >> 1);
+    const decoded = decode([0x04, 0x02, 0xaa, ...upperHalf, 0x77], MIRRORED)!;
+    const row = (index: number) => [...decoded.data.subarray(16 * index, 16 * index + 16)];
+    expect(row(0)).toEqual(upperHalf.slice(0, 16));
+    expect(row(16)).toEqual(row(15));
+    expect(row(31)).toEqual(row(0));
+    expect(decoded.size).toBe(3 + upperHalf.length);
+  });
+
+  test("isn't written as encoding 0x04, which the game has no code for", () => {
+    expect(writableEncodings([0x00, 0x04, 0x05], MIRRORED)).toEqual([0x00, 0x05]);
   });
 });

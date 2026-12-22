@@ -46,6 +46,17 @@ const DRAW_WITHOUT_TYPE: BytePattern = [
 ];
 
 /**
+ * Draws the image that a type 0x04 image has inside, and copies the upper
+ * half of the display to the lower half:
+ *
+ *   JSR draw; LEAU 496,Y; LDX #16 rows; LDD ,Y; STD ,U
+ */
+// prettier-ignore
+const DRAW_MIRRORED: BytePattern = [
+  0xbd, null, null, 0x33, 0xa9, 0x01, 0xf0, 0x8e, 0, 16, 0xec, 0xa4, 0xed, 0xc4,
+];
+
+/**
  * Two ways in to the code for drawing an image: PSHS; LDX #graphics table;
  * BRA; PSHS; LDX #another part of the table; BRA
  */
@@ -72,6 +83,9 @@ function findTypedStorage(rom: RomData): FrameStorage | undefined {
   if (scrambled !== undefined) {
     // SUBB 2,X is relative to the byte after the type byte.
     return { hasTypeByte: true, scramble: { xor: rom.byteAt(scrambled + 3), subtractedByte: 3 } };
+  }
+  if (findFirst(rom, DRAW_MIRRORED) !== undefined) {
+    return { hasTypeByte: true, isType4Mirrored: true };
   }
   return READ_TYPE.some((pattern) => findFirst(rom, pattern) !== undefined) ? PLAIN : undefined;
 }
