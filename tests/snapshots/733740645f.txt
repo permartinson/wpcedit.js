@@ -106,13 +106,13 @@ font 70 (14 chars, 0x1-0xe): 26c1b61233d9 8736135cff61 fb7aef945bec 6bdc92afa779
 9: 808f7cc4640a
 10: 2bce97c96a9d
 11: eaed66d0d08c
-12: 7cdd9539950f
-13: f53381b1aa53
-14: d45296d6ab00
-15: 004b2e7a1743
-16: 315e90104655
-17: 165581cc8c15
-18: db30d639d1cd
+12: ca1088b9a27c
+13: 4764e800a00e
+14: a842f335007b
+15: 29d676ff3614
+16: aebba06c95a9
+17: e7755f9278db
+18: e18845f5b36f
 19: ed9cf34c1d04
 20: 64fcaf74bf6e
 21: 96b399884106
@@ -1075,7 +1075,7 @@ diag 0 2: table 0x7533a, pointer 0x7a3a7, code 0x7a3c2 (259 strings): 2646c69ef4
 diag 0 3: table 0x75cfe, pointer 0x7a3aa, code 0x7a3c2 (259 strings): 6dc38b0a903f
 
 # Space
-used 305047, free 39148, unknown 180093
+used 305649, free 39148, unknown 179491
 page 0 (0x20): free 1105
 page 1 (0x21): free 271
 page 2 (0x22): free 87

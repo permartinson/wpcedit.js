@@ -1,3 +1,4 @@
+import type { FrameStorage } from "../decoding/FrameStorage.js";
 import { hex } from "../rom/hex.js";
 import type { RomContext } from "../rom/RomContext.js";
 import type { RomSpace } from "../space/RomSpace.js";
@@ -24,7 +25,8 @@ export interface ImageHost {
 interface KnownImages {
   /** The number of bytes there is room for where each image or glyph starts. */
   readonly rooms: Map<number, number>;
-  readonly frameStarts: Set<number>;
+  /** Where the full frame images start, and how each is stored. */
+  readonly frameStarts: Map<number, FrameStorage>;
   readonly glyphStarts: Set<number>;
   /** The encodings of the ROM's own full frame images. */
   readonly encodings: readonly number[];
@@ -44,7 +46,7 @@ function findImages({ ctx, fonts }: ImageHost): KnownImages {
   }
   return {
     rooms,
-    frameStarts: new Set(ctx.frames.map(({ address }) => address)),
+    frameStarts: new Map(ctx.frames.map(({ address, storage }) => [address, storage])),
     glyphStarts: new Set(glyphs.map(({ address }) => address)),
     encodings: [...new Set(frames.map(({ encoding }) => encoding))].sort((a, b) => a - b),
   };

@@ -1,0 +1,75 @@
+/**
+ * What the library reads from the game's own code for drawing full frame
+ * images, with made-up ROMs.
+ */
+import { describe, expect, test } from "vitest";
+import { PLAIN, WITHOUT_TYPE_BYTE } from "../src/decoding/FrameStorage.js";
+import { readDrawingCode } from "../src/tables/drawingCode.js";
+import { readFrameTable } from "../src/tables/FrameTable.js";
+import { FIRST_PAGE, makeRom } from "./helpers/madeUpRom.js";
+import type { RomContents } from "./helpers/madeUpRom.js";
+
+const CODE = 0x3a000;
+const readType = [0xe6, 0x80, 0x33, 0x84, 0x8e, 0, 0, 0x58, 0x3a, 0x1e, 0x31];
+// prettier-ignore
+const drawWithoutType = [
+  0x10, 0xbe, 0, 0, 0xc6, 16, 0xd7, 0, 0xa6, 0x80, 0x97, 0, 0xc6, 32, 0xa6, 0x80, 0x91, 0, 0x26,
+];
+const read = (contents: RomContents) => readDrawingCode(makeRom(contents));
+
+describe("readDrawingCode", () => {
+  test("takes for granted that images have a type byte if the code isn't found", () => {
+    expect(read([])).toEqual({
+      storages: [PLAIN],
+      graphics: undefined,
+    });
+  });
+
+  test("knows how the type byte is scrambled", () => {
+    const code = [0xe6, 0x80, 0xc8, 0x85, 0xe0, 0x02, 0xc1, 12, 0x25];
+    expect(read([[CODE, code]]).storages).toEqual([
+      { hasTypeByte: true, scramble: { xor: 0x85, subtractedByte: 3 } },
+    ]);
+  });
+
+  test("knows that images have no type byte, or that some have none", () => {
+    expect(read([[CODE, drawWithoutType]]).storages).toEqual([WITHOUT_TYPE_BYTE]);
+    const both = read([[CODE, [...readType, ...drawWithoutType]]]);
+    expect(both.storages).toEqual([PLAIN, WITHOUT_TYPE_BYTE]);
+  });
+});
+
+describe("readFrameTable", () => {
+  const tableAddress = 0x39000;
+  /** Flag 0xAA, then 256 x 0x55 and 256 x 0x66. */
+  const withoutType = [0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66];
+  const pointer = (position: number) => [0x41, position, FIRST_PAGE];
+  const code = { storages: [PLAIN], graphics: undefined };
+
+  test("ends at the first pointer that leads to no image", () => {
+    const pointers = [...pointer(0), ...pointer(8), 0x00, 0x00, 0x00];
+    const rom = makeRom([
+      [tableAddress, pointers],
+      [0x100, [0x01, ...withoutType, 0x01, ...withoutType]],
+    ]);
+    expect(readFrameTable(rom, tableAddress, code).map(({ address }) => address)).toEqual([
+      0x100, 0x108,
+    ]);
+  });
+
+  test("tells images with and without a type byte apart by where the next image starts", () => {
+    const rom = makeRom([
+      [tableAddress, [...pointer(0), ...pointer(8), ...pointer(15), 0x00, 0x00, 0x00]],
+      [0x100, [0x01, ...withoutType, ...withoutType, ...withoutType]],
+    ]);
+    const frames = readFrameTable(rom, tableAddress, {
+      ...code,
+      storages: [PLAIN, WITHOUT_TYPE_BYTE],
+    });
+    expect(frames).toEqual([
+      { address: 0x100, storage: PLAIN },
+      { address: 0x108, storage: WITHOUT_TYPE_BYTE },
+      { address: 0x10f, storage: WITHOUT_TYPE_BYTE }, // like the one before it
+    ]);
+  });
+});

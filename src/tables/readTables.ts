@@ -4,6 +4,8 @@ import { log } from "../rom/log.js";
 import { findPattern } from "../rom/pattern.js";
 import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
+import { readDrawingCode } from "./drawingCode.js";
+import type { DrawingCode } from "./drawingCode.js";
 import { FontTable } from "./FontTable.js";
 import { readFrameTable } from "./FrameTable.js";
 import type { FrameEntry } from "./FrameTable.js";
@@ -27,6 +29,7 @@ export interface RomTables {
   /** The list of 3-byte pointers to the full frame images. */
   readonly graphics: FoundTable | undefined;
   readonly frames: readonly FrameEntry[];
+  readonly drawingCode: DrawingCode;
 }
 
 /**
@@ -49,15 +52,16 @@ const FONT_LOOKUP: BytePattern = [
 /** Finds the font and graphics tables. Throws if the ROM has no font tables that can be read. */
 export function readTables(rom: RomData): RomTables {
   const fontList = findFontList(rom);
-  const graphics = findGraphicsTable(rom, fontList);
+  const drawingCode = readDrawingCode(rom);
+  const graphics = findGraphicsTable(rom, fontList, drawingCode);
   const fontTables = readFontTables(rom, fontList.address);
   if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
     throw new WpcEditError("not-a-wpc-rom", "Could not read the font tables in the ROM image.");
   }
   log(`${fontTables.length} font tables, listed at ${hex(fontList.address)}`);
   log(graphics ? `Graphics table at ${hex(graphics.address)}` : "The graphics table was not found");
-  const frames = graphics ? readFrameTable(rom, graphics.address) : [];
-  return { fontList, fontTables, graphics, frames };
+  const frames = graphics ? readFrameTable(rom, graphics.address, drawingCode) : [];
+  return { fontList, fontTables, graphics, frames, drawingCode };
 }
 
 function findFontList(rom: RomData): FoundTable {
@@ -78,9 +82,21 @@ function findFontList(rom: RomData): FoundTable {
   throw new WpcEditError("not-a-wpc-rom", "Could not determine data table location in ROM image.");
 }
 
-function findGraphicsTable(rom: RomData, fontList: FoundTable): FoundTable | undefined {
+/**
+ * The table that the pointer after the one to the font list leads to. In one
+ * game that pointer leads to another table, so the address in the code that
+ * draws the images is the one that counts, if the code has it.
+ */
+function findGraphicsTable(
+  rom: RomData,
+  fontList: FoundTable,
+  drawingCode: DrawingCode,
+): FoundTable | undefined {
   const pointerAddress = skipPointer(rom, fontList.pointerAddress);
   const address = followPointer(rom, pointerAddress);
+  if (drawingCode.graphics && drawingCode.graphics.address !== address) {
+    return drawingCode.graphics;
+  }
   return address === undefined
     ? undefined
     : { address, pointerAddress, codeAddress: fontList.codeAddress };

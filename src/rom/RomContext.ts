@@ -1,5 +1,6 @@
 import { decodeFullFrame } from "../decoding/decodeFullFrame.js";
 import type { DecodedFullFrame } from "../decoding/decodeFullFrame.js";
+import type { DrawingCode } from "../tables/drawingCode.js";
 import type { FontTable } from "../tables/FontTable.js";
 import type { FrameEntry } from "../tables/FrameTable.js";
 import { POINTER_LENGTH } from "../tables/pointers.js";
@@ -15,15 +16,18 @@ export class RomContext {
   public graphics: FoundTable | undefined;
   /** The full frame images in the graphics table. */
   public frames: readonly FrameEntry[] = [];
+  /** What the game's code for drawing full frame images can do. */
+  public drawingCode: DrawingCode | undefined;
 
   /** Reads the ROM. Throws if it isn't a WPC ROM with fonts and images. */
   public load(data: Uint8Array) {
     this.rom.setRom(data);
-    const { fontList, fontTables, graphics, frames } = readTables(this.rom);
+    const { fontList, fontTables, graphics, frames, drawingCode } = readTables(this.rom);
     this.fontList = fontList;
     this.fontTables = fontTables;
     this.graphics = graphics;
     this.frames = frames;
+    this.drawingCode = drawingCode;
   }
 
   /** The position of the pointer to a full frame image, or undefined if there is no graphics table. */
@@ -34,6 +38,6 @@ export class RomContext {
   /** The full frame image at the index in the graphics table, or undefined if there is none. */
   public decodeFullFrame(index: number): DecodedFullFrame | undefined {
     const entry = this.frames[index];
-    return entry && decodeFullFrame(this.rom.data, entry.address);
+    return entry && decodeFullFrame(this.rom.data, entry.address, entry.storage);
   }
 }

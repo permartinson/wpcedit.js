@@ -1,0 +1,57 @@
+/**
+ * The ways games store full frame images: with a plain type byte, a
+ * scrambled one or none. With made-up ROMs.
+ */
+import { describe, expect, test } from "vitest";
+import { decodeFullFrame } from "../src/decoding/decodeFullFrame.js";
+import {
+  PLAIN,
+  readTypeByte,
+  toStoredBytes,
+  WITHOUT_TYPE_BYTE,
+  writableEncodings,
+} from "../src/decoding/FrameStorage.js";
+import type { FrameStorage } from "../src/decoding/FrameStorage.js";
+
+const SCRAMBLED: FrameStorage = { hasTypeByte: true, scramble: { xor: 0x85, subtractedByte: 3 } };
+
+/** Encoding 0x01: the flag 0xAA, then 256 x 0x55 and 256 x 0x66, column by column. */
+const image = [0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66];
+
+function decode(bytes: ArrayLike<number>, storage: FrameStorage) {
+  const rom = new Uint8Array(0x40000);
+  rom.set(bytes, 0x100);
+  return decodeFullFrame(rom, 0x100, storage);
+}
+
+describe("an image without a type byte", () => {
+  test("is in encoding 0x01", () => {
+    const decoded = decode(image, WITHOUT_TYPE_BYTE)!;
+    expect(decoded.encoding).toBe(0x01);
+    expect(decoded.size).toBe(image.length);
+    expect(decoded.data).toEqual(decode([0x01, ...image], PLAIN)!.data);
+  });
+
+  test("can only be written in encoding 0x01", () => {
+    expect(writableEncodings([0x00, 0x01, 0x02], WITHOUT_TYPE_BYTE)).toEqual([0x01]);
+    const stored = toStoredBytes(new Uint8Array([0x01, ...image]), WITHOUT_TYPE_BYTE);
+    expect([...stored]).toEqual(image);
+  });
+});
+
+describe("an image with a scrambled type byte", () => {
+  test("is stored so that the game reads the right type", () => {
+    for (let typeByte = 0; typeByte <= 0xff; typeByte++) {
+      const stored = toStoredBytes(new Uint8Array([typeByte, 1, 2, 0xf3]), SCRAMBLED);
+      expect(readTypeByte(stored, 0, SCRAMBLED)).toBe(typeByte);
+      expect([...stored.subarray(1)]).toEqual([1, 2, 0xf3]);
+    }
+  });
+
+  test("shows the same as with a plain type byte", () => {
+    const plain = new Uint8Array([0x01, ...image]);
+    const decoded = decode(toStoredBytes(plain, SCRAMBLED), SCRAMBLED)!;
+    expect(decoded.typeByte).toBe(0x01);
+    expect(decoded).toEqual(decode(plain, PLAIN));
+  });
+});

@@ -1,4 +1,6 @@
 import { decodeFullFrameBytes } from "../decoding/decodeFullFrame.js";
+import { PLAIN, toStoredBytes, writableEncodings } from "../decoding/FrameStorage.js";
+import type { FrameStorage } from "../decoding/FrameStorage.js";
 import { encodeFullFrame } from "../encoding/encodeFullFrame.js";
 import type { EncodeOptions } from "../encoding/encodeFullFrame.js";
 import { hex } from "../rom/hex.js";
@@ -12,9 +14,12 @@ export interface FullFrameInfo {
   readonly address: number;
   /** The ROM position of its 3-byte pointer in the graphics table. */
   readonly pointerAddress: number;
-  /** The type byte of the image (the encoding is its lower 4 bits). */
+  /**
+   * The type byte of the image (the encoding is its lower 4 bits), as it is
+   * before the game scrambles it. 0x01 if the game stores no type byte.
+   */
   readonly typeByte: number;
-  /** The number of bytes the image takes, with the type byte. */
+  /** The number of bytes the image takes, with the type byte if there is one. */
   readonly size: number;
   /**
    * How many bytes `edit()` can write at `address`: the size of the image
@@ -35,7 +40,11 @@ export class FullFrameEditor {
   ) {}
 
   public encodings(): number[] {
-    return [...this.writer.known.encodings];
+    const { frameStarts, encodings } = this.writer.known;
+    const storages = new Set(frameStarts.values());
+    return encodings.filter((encoding) =>
+      [...storages].some((storage) => writableEncodings([encoding], storage).length > 0),
+    );
   }
 
   public info(index: number): FullFrameInfo | null {
@@ -62,11 +71,12 @@ export class FullFrameEditor {
   }
 
   public edit(index: number, image: DmdImage, options: FullFrameEditOptions): number[] {
-    const encodings = options.encodings ?? this.writer.known.encodings;
     const { address, typeByte, room } = this.require(index);
-    const { bytes } = encodeFullFrame(image, { encodings, prefer: typeByte & 0x0f });
+    const { storage } = this.host.ctx.frames[index];
+    const encoded = this.encode(image, storage, options, typeByte & 0x0f);
     // The upper 4 bits of the type byte are 0 in nearly all images.
-    bytes[0] |= typeByte & 0xf0;
+    encoded[0] |= typeByte & 0xf0;
+    const bytes = toStoredBytes(encoded, storage);
     if (bytes.length > room) {
       throw new WpcEditError(
         "does-not-fit",
@@ -77,27 +87,36 @@ export class FullFrameEditor {
     this.writer.refuseOverlap(address, bytes, ["image", "font"]);
     this.host.write([{ address, bytes }], () => {
       for (const usage of usages) {
-        this.check(usage, bytes);
+        this.check(usage, encoded, bytes.length);
       }
     });
     return usages;
   }
 
   public add(image: DmdImage, page: number | undefined, options: FullFrameEditOptions): number {
-    const { encodings, frameStarts } = this.writer.known;
-    const { bytes } = encodeFullFrame(image, { encodings: options.encodings ?? encodings });
+    const { frameStarts } = this.writer.known;
+    // The way with a type byte comes first in games that use both.
+    const [storage] = this.host.ctx.drawingCode?.storages ?? [PLAIN];
+    const bytes = toStoredBytes(this.encode(image, storage, options), storage);
     const address = this.writer.add(bytes, page === undefined ? this.bankedPages() : [page]);
-    frameStarts.add(address);
+    frameStarts.set(address, storage);
     return address;
   }
 
   public move(index: number, address: number) {
     const { frameStarts } = this.writer.known;
     const { pointerAddress } = this.require(index);
-    if (!frameStarts.has(address)) {
+    const storage = frameStarts.get(address);
+    if (storage === undefined) {
       throw new WpcEditError(
         "invalid-address",
         `${hex(address)} is not where a full frame image starts: use the address of an image or one from add().`,
+      );
+    }
+    if (storage.hasTypeByte !== this.host.ctx.frames[index].storage.hasTypeByte) {
+      throw new WpcEditError(
+        "invalid-address",
+        `The game draws image ${index} with other code than the image at ${hex(address)}. Use edit().`,
       );
     }
     const pointer = this.host.ctx.rom.addresses.toPointer(address);
@@ -113,6 +132,18 @@ export class FullFrameEditor {
     });
   }
 
+  /** The image with a plain type byte, in one of the encodings the game can draw. */
+  private encode(
+    image: DmdImage,
+    storage: FrameStorage,
+    options: FullFrameEditOptions,
+    prefer?: number,
+  ): Uint8Array {
+    const allowed = options.encodings ?? this.writer.known.encodings;
+    const encodings = writableEncodings(allowed, storage);
+    return encodeFullFrame(image, { encodings, prefer }).bytes;
+  }
+
   private require(index: number): FullFrameInfo {
     const info = index < this.host.fullFrameCount() ? this.info(index) : null;
     if (info === null) {
@@ -121,12 +152,12 @@ export class FullFrameEditor {
     return info;
   }
 
-  /** Throws if the image at the index doesn't show what `bytes` show. */
-  private check(index: number, bytes: Uint8Array) {
-    const expected = decodeFullFrameBytes(bytes);
+  /** Throws if the image at the index doesn't show what `encoded` shows, in `size` bytes. */
+  private check(index: number, encoded: Uint8Array, size: number) {
+    const expected = decodeFullFrameBytes(encoded);
     const actual = this.host.ctx.decodeFullFrame(index);
     const isSame =
-      actual?.size === bytes.length &&
+      actual?.size === size &&
       expected?.data.every((byte, i) => actual.data[i] === byte) &&
       expected.skipped.every((byte, i) => actual.skipped[i] === byte);
     if (!isSame) {

@@ -1,0 +1,97 @@
+import { PLAIN, WITHOUT_TYPE_BYTE } from "../decoding/FrameStorage.js";
+import type { FrameStorage } from "../decoding/FrameStorage.js";
+import { FIXED_ADDRESS } from "../rom/layout.js";
+import { findPattern } from "../rom/pattern.js";
+import type { BytePattern } from "../rom/pattern.js";
+import type { RomData } from "../rom/RomData.js";
+import type { FoundTable } from "./readTables.js";
+
+/** What the game's code for drawing full frame images says about how they are stored. */
+export interface DrawingCode {
+  /**
+   * The ways the images can be stored. A few games have code for images with
+   * a type byte and code for images without, and use both with one table.
+   */
+  readonly storages: readonly FrameStorage[];
+  /** The graphics table, if the code has its address. */
+  readonly graphics: FoundTable | undefined;
+}
+
+/**
+ * Reads the type byte and looks up the code for that encoding:
+ *
+ *   LDB ,X+; LEAU ,X; LDX #table; ASLB; ABX; EXG U,X
+ *   LDB ,X+; CMPB #number of encodings; BCS
+ */
+// prettier-ignore
+const READ_TYPE: readonly BytePattern[] = [
+  [0xe6, 0x80, 0x33, 0x84, 0x8e, null, null, 0x58, 0x3a, 0x1e, 0x31],
+  [0xe6, 0x80, 0xc1, null, 0x25],
+];
+
+/** LDB ,X+; EORB #value; SUBB 2,X; CMPB #number of encodings; BCS */
+// prettier-ignore
+const READ_SCRAMBLED_TYPE: BytePattern = [0xe6, 0x80, 0xc8, null, 0xe0, 0x02, 0xc1, null, 0x25];
+
+/**
+ * Draws an image in encoding 0x01 without reading a type byte first:
+ *
+ *   LDY display; LDB #16 columns; STB; LDA ,X+ (the flag); STA;
+ *   LDB #32 rows; LDA ,X+; CMPA flag; BNE
+ */
+// prettier-ignore
+const DRAW_WITHOUT_TYPE: BytePattern = [
+  0x10, 0xbe, null, null, 0xc6, 16, 0xd7, null, 0xa6, 0x80, 0x97, null,
+  0xc6, 32, 0xa6, 0x80, 0x91, null, 0x26,
+];
+
+/**
+ * Two ways in to the code for drawing an image: PSHS; LDX #graphics table;
+ * BRA; PSHS; LDX #another part of the table; BRA
+ */
+// prettier-ignore
+const LOAD_GRAPHICS_TABLE: BytePattern = [
+  0x34, 0x76, 0x8e, null, null, 0x20, 0xe3, 0x34, 0x76, 0x8e, null, null, 0x20, 0xdc,
+];
+
+export function readDrawingCode(rom: RomData): DrawingCode {
+  const typed = findTypedStorage(rom);
+  const hasImagesWithoutType = findFirst(rom, DRAW_WITHOUT_TYPE) !== undefined;
+  const storages = [
+    ...(typed ? [typed] : []),
+    ...(hasImagesWithoutType ? [WITHOUT_TYPE_BYTE] : []),
+  ];
+  return {
+    storages: storages.length > 0 ? storages : [PLAIN],
+    graphics: findGraphicsTable(rom),
+  };
+}
+
+function findTypedStorage(rom: RomData): FrameStorage | undefined {
+  const scrambled = findFirst(rom, READ_SCRAMBLED_TYPE);
+  if (scrambled !== undefined) {
+    // SUBB 2,X is relative to the byte after the type byte.
+    return { hasTypeByte: true, scramble: { xor: rom.byteAt(scrambled + 3), subtractedByte: 3 } };
+  }
+  return READ_TYPE.some((pattern) => findFirst(rom, pattern) !== undefined) ? PLAIN : undefined;
+}
+
+function findGraphicsTable(rom: RomData): FoundTable | undefined {
+  const start = findFirst(rom, LOAD_GRAPHICS_TABLE);
+  if (start === undefined) {
+    return undefined;
+  }
+  const codeAddress = start + 2;
+  const pointerAddress = codeAddress + 1;
+  const wpcAddress = rom.wordAt(pointerAddress);
+  const address = rom.addresses.toPosition(wpcAddress, 0);
+  return address === undefined || wpcAddress < FIXED_ADDRESS
+    ? undefined
+    : { address, pointerAddress, codeAddress };
+}
+
+/** The drawing code is always in the fixed area. */
+function findFirst(rom: RomData, pattern: BytePattern): number | undefined {
+  const [first] = findPattern(rom, pattern, rom.addresses.fixedStart);
+  return first;
+}

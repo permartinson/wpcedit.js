@@ -88,8 +88,8 @@ describe.skipIf(romFiles.length === 0)("Rom table locations", () => {
       const rom = WPCEdit.load(readRom(name));
       const data = rom.toBytes();
       for (const table of [rom.graphicsTable, rom.fontTable]) {
-        // The pointer is found through an LDX from memory (opcode 0xBE) ...
-        expect(data[table.codeAddress]).toBe(0xbe);
+        // The pointer is found through an LDX, from memory (0xBE) or with the address in it (0x8E) ...
+        expect([0xbe, 0x8e]).toContain(data[table.codeAddress]);
         // ... and points to the table.
         expect(rom.findReferences(table.address).map((r) => r.address)).toContain(
           table.pointerAddress,

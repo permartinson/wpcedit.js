@@ -262,8 +262,9 @@ export class Rom {
       .join(",");
   }
 
-  /** The number of images and the glyphs of every table, to compare before and after a change. */
+  /** The images, how they are stored, and the glyphs of every table, to compare before and after a change. */
   private imageIndices(): string {
-    return `${this.fullFrames.count}|${this.fontList.map((font) => font.indices.join(",")).join(";")}`;
+    const frames = this.ctx.frames.map(({ storage }) => (storage.hasTypeByte ? "t" : "-")).join("");
+    return `${frames}|${this.fontList.map((font) => font.indices.join(",")).join(";")}`;
   }
 }
