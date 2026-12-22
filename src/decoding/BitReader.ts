@@ -1,3 +1,4 @@
+import { BitStream } from "./BitStream.js";
 import type { RomReader } from "./RomReader.js";
 
 /** The number of common values in the header of an image with a bit stream. */
@@ -12,29 +13,27 @@ export const COMMON_VALUE_COUNT = 8;
  *   0 bit unless the place is 7.
  */
 export class BitReader {
-  /** The bit to read next in the current byte, from 0x80 down to 0x01. */
-  private mask = 0x80;
+  private readonly bits: BitStream;
 
   constructor(
-    private readonly source: RomReader,
+    source: RomReader,
     private readonly commonValues: readonly number[],
-  ) {}
+  ) {
+    this.bits = new BitStream(source);
+  }
 
   public next(): number {
-    return this.nextBit() ? this.commonValues[this.nextPlace()] : this.nextByte();
+    return this.bits.next() ? this.commonValues[this.nextPlace()] : this.nextByte();
   }
 
   /** Moves past the current byte if some of its bits have been read. */
   public finishByte() {
-    if (this.mask !== 0x80) {
-      this.source.position++;
-      this.mask = 0x80;
-    }
+    this.bits.finishByte();
   }
 
   private nextPlace(): number {
     let place = 0;
-    while (place < COMMON_VALUE_COUNT - 1 && this.nextBit()) {
+    while (place < COMMON_VALUE_COUNT - 1 && this.bits.next()) {
       place++;
     }
     return place;
@@ -43,18 +42,8 @@ export class BitReader {
   private nextByte(): number {
     let value = 0;
     for (let i = 0; i < 8; i++) {
-      value = (value << 1) | (this.nextBit() ? 1 : 0);
+      value = (value << 1) | (this.bits.next() ? 1 : 0);
     }
     return value;
-  }
-
-  private nextBit(): boolean {
-    const isSet = (this.source.peek() & this.mask) !== 0;
-    this.mask >>= 1;
-    if (this.mask === 0) {
-      this.mask = 0x80;
-      this.source.skip();
-    }
-    return isSet;
   }
 }
