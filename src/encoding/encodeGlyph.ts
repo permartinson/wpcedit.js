@@ -2,6 +2,7 @@ import { DMD_HEIGHT, DMD_WIDTH } from "../decoding/display.js";
 import { GlyphHeader } from "../decoding/GlyphHeader.js";
 import type { GlyphInfo } from "../decoding/glyphLayout.js";
 import type { DmdImage } from "../images/DmdImage.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** Headers the encoder can write over: the ones the decoder knows. */
 export const EDITABLE_HEADERS: readonly (number | null)[] = [null, ...Object.values(GlyphHeader)];
@@ -34,20 +35,25 @@ export function encodeGlyph(
 
 function checkGlyph({ width, height, mask, planes }: DmdImage) {
   if (width < 1 || width > DMD_WIDTH || height < 1 || height > DMD_HEIGHT) {
-    throw new Error(
+    throw new WpcEditError(
+      "invalid-image",
       `A glyph or sprite can be 1-128 pixels wide and 1-32 high, not ${width} x ${height}.`,
     );
   }
   if (mask?.some((byte) => byte !== 0)) {
-    throw new Error("Fonts and sprites have no mask in the ROM, so the image can't have one.");
+    throw new WpcEditError(
+      "invalid-image",
+      "Fonts and sprites have no mask in the ROM, so the image can't have one.",
+    );
   }
   if (planes.length > 2) {
-    throw new Error("A sprite has at most two planes.");
+    throw new WpcEditError("invalid-image", "A sprite has at most two planes.");
   }
   const length = Math.ceil(width / 8) * height;
   planes.forEach((plane, i) => {
     if (plane.length !== length) {
-      throw new Error(
+      throw new WpcEditError(
+        "invalid-image",
         `Plane ${i} has ${plane.length} bytes, but a ${width} x ${height} image has ${length}.`,
       );
     }

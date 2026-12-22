@@ -1,3 +1,5 @@
+import { WpcEditError } from "../WpcEditError.js";
+
 /** A picture with two colors, one value per pixel, row by row from the top left. */
 interface Picture {
   readonly width: number;
@@ -87,7 +89,8 @@ export function readBmp(file: Uint8Array): Picture {
       colors.push(color);
     }
     if (colors.length > 2) {
-      throw new Error(
+      throw new WpcEditError(
+        "invalid-bmp",
         "The BMP has more than two colours: a DMD image only has lit and unlit pixels.",
       );
     }
@@ -110,23 +113,26 @@ interface BmpFormat {
 function readHeaders(file: Uint8Array): BmpFormat {
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   if (file.length < HEADERS_LENGTH || file[0] !== LETTER_B || file[1] !== LETTER_M) {
-    throw new Error("The file is not a BMP.");
+    throw new WpcEditError("invalid-bmp", "The file is not a BMP.");
   }
   if (view.getUint32(FIELD.infoHeaderSize, true) < INFO_HEADER_LENGTH) {
-    throw new Error("Only BMP files with a BITMAPINFOHEADER (or newer) can be read.");
+    throw new WpcEditError(
+      "invalid-bmp",
+      "Only BMP files with a BITMAPINFOHEADER (or newer) can be read.",
+    );
   }
   const width = view.getInt32(FIELD.width, true);
   const signedHeight = view.getInt32(FIELD.height, true);
   const height = Math.abs(signedHeight);
   if (width < 1 || height < 1) {
-    throw new Error(`The BMP is ${width} x ${height} pixels.`);
+    throw new WpcEditError("invalid-bmp", `The BMP is ${width} x ${height} pixels.`);
   }
   const bitsPerPixel = readPixelFormat(view);
   const palette = bitsPerPixel <= 8 ? readPalette(view, bitsPerPixel) : [];
   const pixelsOffset = view.getUint32(FIELD.pixelsOffset, true);
   const rowBytes = rowLength(width, bitsPerPixel);
   if (pixelsOffset + rowBytes * height > file.length) {
-    throw new Error("The BMP file is shorter than its size says.");
+    throw new WpcEditError("invalid-bmp", "The BMP file is shorter than its size says.");
   }
   const startsAtTop = signedHeight < 0;
   return { width, height, startsAtTop, bitsPerPixel, pixelsOffset, rowBytes, palette };
@@ -136,13 +142,16 @@ function readHeaders(file: Uint8Array): BmpFormat {
 function readPixelFormat(view: DataView): number {
   const bits = view.getUint16(FIELD.bitsPerPixel, true);
   if (![1, 4, 8, 24, 32].includes(bits)) {
-    throw new Error(`The BMP has ${bits} bits per pixel: only 1, 4, 8, 24 and 32 can be read.`);
+    throw new WpcEditError(
+      "invalid-bmp",
+      `The BMP has ${bits} bits per pixel: only 1, 4, 8, 24 and 32 can be read.`,
+    );
   }
   // Files with 32 bits often say "bit fields", but have the usual order of the colors.
   const compression = view.getUint32(FIELD.compression, true);
   const isUsualBitFields = compression === COMPRESSION.bitFields && bits === 32;
   if (compression !== COMPRESSION.none && !isUsualBitFields) {
-    throw new Error("The BMP is compressed, which can't be read.");
+    throw new WpcEditError("invalid-bmp", "The BMP is compressed, which can't be read.");
   }
   return bits;
 }

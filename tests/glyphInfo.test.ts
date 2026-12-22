@@ -6,7 +6,6 @@
  * also have entries that aren't real glyphs. So overlaps are allowed.)
  */
 import { describe, expect, test } from "vitest";
-import { WPCEdit } from "../src/WPCEdit.js";
 import { loadRom, romFiles } from "./helpers/roms.js";
 
 describe.skipIf(romFiles.length === 0)("font.info() for every glyph in the ROMs", () => {

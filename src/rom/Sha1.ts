@@ -1,4 +1,5 @@
 /** The SHA-1 of the data, as 40 hex digits. Used to tie exported strings to their ROM. */
+// eslint-disable-next-line max-lines-per-function -- the steps are easiest to follow as in the standard (FIPS 180-4)
 export function sha1(data: Uint8Array): string {
   const length = data.length;
   const blocks = Math.ceil((length + 9) / 64);

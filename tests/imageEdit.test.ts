@@ -6,7 +6,6 @@
  * area known. Tests that need ROM files are skipped when they are missing.
  */
 import { createHash } from "node:crypto";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";

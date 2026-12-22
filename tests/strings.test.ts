@@ -99,7 +99,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
 // (for example WPCEDIT_ROMS=../../roms-extra).
 const indianaJones = romFiles.find(
   (name) =>
-    createHash("sha1").update(readRom(name)).digest("hex") ==
+    createHash("sha1").update(readRom(name)).digest("hex") ===
     "b47ab064ff954bd182919f714ed8930cf0bed896",
 );
 

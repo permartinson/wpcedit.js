@@ -5,6 +5,7 @@ import { freeSpaceAtEnds, mapAreas, markedAreas } from "./mapAreas.js";
 import { findMarker, holdsMarker, MARKER_LENGTH, markerBytes } from "./marker.js";
 import type { Range } from "./ranges.js";
 import type { KnownArea, SpaceArea, SpaceKind, SpaceSummary } from "./SpaceArea.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** What `RomSpace` needs from the ROM. */
 export interface SpaceHost {
@@ -155,7 +156,8 @@ export class RomSpace {
    */
   public refuseMarker(bytes: Uint8Array, address: number) {
     if (holdsMarker(this.host.addresses(), address, bytes)) {
-      throw new Error(
+      throw new WpcEditError(
+        "holds-marker",
         "The data would hold a WPCEdit marker (WPCE and its own address), so it can't be written there.",
       );
     }

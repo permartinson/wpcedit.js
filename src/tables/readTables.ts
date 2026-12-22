@@ -5,6 +5,7 @@ import { findPattern } from "../rom/pattern.js";
 import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
 import { FontTable } from "./FontTable.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** Where a table is, and how it was found. All values are positions in the ROM. */
 export interface FoundTable {
@@ -48,7 +49,7 @@ export function readTables(rom: RomData): RomTables {
   const fontList = findFontList(rom);
   const fontTables = readFontTables(rom, fontList.address);
   if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
-    throw new Error("Could not read the font tables in the ROM image.");
+    throw new WpcEditError("not-a-wpc-rom", "Could not read the font tables in the ROM image.");
   }
   log(`${fontTables.length} font tables, listed at ${hex(fontList.address)}`);
   const graphics = findGraphicsTable(rom, fontList);
@@ -71,7 +72,7 @@ function findFontList(rom: RomData): FoundTable {
     }
     log(`Skipped the font lookup at ${hex(codeAddress)}, which leads nowhere`);
   }
-  throw new Error("Could not determine data table location in ROM image.");
+  throw new WpcEditError("not-a-wpc-rom", "Could not determine data table location in ROM image.");
 }
 
 function findGraphicsTable(rom: RomData, fontList: FoundTable): FoundTable | undefined {

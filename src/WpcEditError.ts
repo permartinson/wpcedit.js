@@ -1,0 +1,42 @@
+/**
+ * Why the library couldn't do something:
+ *
+ * - `not-a-wpc-rom`: the file isn't a WPC ROM, or its images can't be found.
+ * - `not-found`: there is no such string, image, glyph or table.
+ * - `invalid-text`: the text can't be a string in the ROM.
+ * - `invalid-image`: the ROM can't hold the image.
+ * - `invalid-bmp`: the file isn't a BMP that can be read.
+ * - `invalid-address`: nothing can be moved to the address.
+ * - `unknown-header`: the glyph is stored in a way the library doesn't know.
+ * - `does-not-fit`: the new data is larger than the old. Use `add()` and `move()`.
+ * - `no-free-space`: there is no room in the free space.
+ * - `would-overwrite`: the change would write over something else. Use `add()` and `move()`.
+ * - `would-lose-data`: after the change the library wouldn't find the same things in the ROM.
+ * - `holds-marker`: the data looks like the marker that `add()` writes.
+ */
+export type WpcEditErrorCode =
+  | "not-a-wpc-rom"
+  | "not-found"
+  | "invalid-text"
+  | "invalid-image"
+  | "invalid-bmp"
+  | "invalid-address"
+  | "unknown-header"
+  | "does-not-fit"
+  | "no-free-space"
+  | "would-overwrite"
+  | "would-lose-data"
+  | "holds-marker";
+
+/** An error that the library throws on purpose. When it does, nothing in the ROM has changed. */
+export class WpcEditError extends Error {
+  public override readonly name = "WpcEditError";
+
+  constructor(
+    /** Tells the errors apart. The message can change between versions, but not the code. */
+    public readonly code: WpcEditErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}

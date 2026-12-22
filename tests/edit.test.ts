@@ -262,7 +262,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
 // Indiana Jones L-7, with the string Garrett Lee's notes use as an example.
 const indianaJones = romFiles.find(
   (file) =>
-    createHash("sha1").update(readRom(file)).digest("hex") ==
+    createHash("sha1").update(readRom(file)).digest("hex") ===
     "b47ab064ff954bd182919f714ed8930cf0bed896",
 );
 

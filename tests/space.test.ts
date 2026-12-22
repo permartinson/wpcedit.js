@@ -2,10 +2,9 @@
  * The map of the ROM (rom.space) and new strings (rom.strings.add()).
  * Tests that need ROM files are skipped when they are missing.
  */
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
-import type { Rom } from "../src/WPCEdit.js";
+
 import { loadRom, romFiles } from "./helpers/roms.js";
 
 const PAGE = 0x4000;

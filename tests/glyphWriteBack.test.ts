@@ -8,8 +8,7 @@
  * missing.
  */
 import { describe, expect, test } from "vitest";
-import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-import type { Rom } from "../src/WPCEdit.js";
+import { DmdImage } from "../src/WPCEdit.js";
 import { loadRom, romDir, romFiles } from "./helpers/roms.js";
 
 /** A glyph with the first pixel of each plane flipped. */

@@ -13,13 +13,11 @@ export default tseslint.config(
       "no-case-declarations": "error",
       "no-empty": "error",
 
-      // Warnings while the code is being cleaned up. A rule becomes an error
-      // when it has no warnings left.
-      "no-fallthrough": "warn",
-      "no-useless-assignment": "warn",
-      "@typescript-eslint/no-unused-vars": "warn",
-      "@typescript-eslint/no-namespace": "warn",
-      eqeqeq: "warn",
+      "no-fallthrough": "error",
+      "no-useless-assignment": "error",
+      "@typescript-eslint/no-unused-vars": "error",
+      "@typescript-eslint/no-namespace": "error",
+      eqeqeq: "error",
 
       // Naming standard for the project.
       "@typescript-eslint/naming-convention": [
@@ -31,7 +29,7 @@ export default tseslint.config(
           modifiers: ["const", "global"],
           format: ["camelCase", "UPPER_CASE"],
         },
-        // Constants may also be PascalCase, for example WPC.DmdRows
+        // Constants may also be PascalCase, for example GlyphHeader.monochrome
         {
           selector: "variable",
           modifiers: ["const", "exported"],
@@ -47,11 +45,11 @@ export default tseslint.config(
     // Short functions and files that are about one thing.
     files: ["src/**/*.ts"],
     rules: {
-      "max-lines-per-function": ["warn", { max: 50, skipBlankLines: true, skipComments: true }],
-      "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
-      complexity: ["warn", 15],
-      "max-depth": ["warn", 4],
-      "@typescript-eslint/no-non-null-assertion": "warn",
+      "max-lines-per-function": ["error", { max: 50, skipBlankLines: true, skipComments: true }],
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 15],
+      "max-depth": ["error", 4],
+      "@typescript-eslint/no-non-null-assertion": "error",
     },
   },
 );

@@ -8,6 +8,7 @@ import type { FoundStrings } from "./findStrings.js";
 import { readString } from "./instructions.js";
 import type { RomString, StringSource, StringTable } from "./StringTable.js";
 import { unescapeText } from "./text.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** A string and the table it is in. See `RomStrings.usages()`. */
 export interface StringUsage {
@@ -96,12 +97,13 @@ export class RomStrings {
     const { address } = entry;
     const [current] = this.usages(address);
     if (current === undefined) {
-      throw new Error(`No known string starts at ${hex(address)}.`);
+      throw new WpcEditError("not-found", `No known string starts at ${hex(address)}.`);
     }
     const bytes = stringBytes(text);
     const { maxLength } = current.entry;
     if (bytes.length > maxLength) {
-      throw new Error(
+      throw new WpcEditError(
+        "does-not-fit",
         `The text is ${bytes.length} bytes, but only ${maxLength} fit at ${hex(address)}.`,
       );
     }
@@ -131,13 +133,19 @@ export class RomStrings {
     const current = this.requirePointer(pointerAddress);
     const from = current.entry.address;
     if (!Number.isInteger(address) || address < 0 || address >= rom.size) {
-      throw new Error(`${address} is not a position in the ROM.`);
+      throw new WpcEditError("invalid-address", `${address} is not a position in the ROM.`);
     }
     if (!rom.addresses.inSameArea(address, from)) {
-      throw new Error(`${hex(address)} is not in the same page as the string at ${hex(from)}.`);
+      throw new WpcEditError(
+        "invalid-address",
+        `${hex(address)} is not in the same page as the string at ${hex(from)}.`,
+      );
     }
     if (!this.isStringStart(address)) {
-      throw new Error(`${hex(address)} is not the start of a zero-terminated string.`);
+      throw new WpcEditError(
+        "invalid-address",
+        `${hex(address)} is not the start of a zero-terminated string.`,
+      );
     }
     const pointer = rom.addresses.toPointer(address).address;
     const bytes = new Uint8Array([pointer >> 8, pointer & 0xff]);
@@ -148,7 +156,10 @@ export class RomStrings {
   private requirePointer(pointerAddress: number): StringUsage {
     const usage = this.byPointer.get(pointerAddress);
     if (usage === undefined) {
-      throw new Error(`No known string has its pointer at ${hex(pointerAddress)}.`);
+      throw new WpcEditError(
+        "not-found",
+        `No known string has its pointer at ${hex(pointerAddress)}.`,
+      );
     }
     return usage;
   }
@@ -190,7 +201,8 @@ export class RomStrings {
     const { space } = this.host;
     const bytes = stringBytes(text);
     if (bytes.length > MAX_LENGTH) {
-      throw new Error(
+      throw new WpcEditError(
+        "invalid-text",
         `The text is ${bytes.length} bytes, but a string can be at most ${MAX_LENGTH}.`,
       );
     }
@@ -198,7 +210,10 @@ export class RomStrings {
     const placement = space.place(string, page);
     if (placement === undefined) {
       const length = space.lengthWithMarker(string, page);
-      throw new Error(`There is no free space for ${length} bytes in page ${page}.`);
+      throw new WpcEditError(
+        "no-free-space",
+        `There is no free space for ${length} bytes in page ${page}.`,
+      );
     }
     this.host.write([placement.write]);
     space.reserve(placement.write);
@@ -265,7 +280,10 @@ function tableKey(source: StringSource, group: number, language: number | null):
 function stringBytes(text: string | Uint8Array): Uint8Array {
   const bytes = typeof text === "string" ? unescapeText(text) : text;
   if (bytes.includes(0)) {
-    throw new Error("The text can't have a 0x00 in it: that is where a string ends.");
+    throw new WpcEditError(
+      "invalid-text",
+      "The text can't have a 0x00 in it: that is where a string ends.",
+    );
   }
   return bytes;
 }

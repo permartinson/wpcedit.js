@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `WpcEditError`, the class of every error the library throws on purpose, with a `code` such as `does-not-fit` or `no-free-space`, so that a program doesn't have to look at the message. It extends `Error`, and the messages are the same as before except one (see Changed), so existing code works as it did. The codes are listed in the README.
+- The types `GlyphInfo`, `GlyphUsage`, `FullFrameInfo`, `FullFrameEditOptions` and `WpcEditErrorCode` are exported.
+
 ### Changed
 - The code is reorganised by what it does (`rom/`, `tables/`, `decoding/`, `encoding/`, `images/`, `strings/`, `space/`) and cleaned up: shorter functions and files, clearer names, no unused code. The output is unchanged. Only `dist/WPCEdit.js` is a documented entry point; other paths in `dist/` have moved.
 - `WPCEdit.verbose` logs less: which tables are found and where, and why something is skipped.

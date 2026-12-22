@@ -5,6 +5,7 @@ import { FRAME_ENCODINGS } from "../decoding/frameEncodings.js";
 import type { DmdImage } from "../images/DmdImage.js";
 import { FRAME_ENCODERS } from "./frameEncoders.js";
 import type { FrameBytes } from "./frameEncoders.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** One way an image can be encoded. */
 export interface EncodingCandidate {
@@ -56,7 +57,8 @@ export function encodeFullFrame(image: DmdImage, options: EncodeOptions = {}): E
     .map((encoding) => encodeAs(encoding, frame))
     .filter((bytes) => bytes !== undefined);
   if (encoded.length === 0) {
-    throw new Error(
+    throw new WpcEditError(
+      "invalid-image",
       frame.mask
         ? "None of the allowed encodings can show an image with a mask (only 0x08-0x0B can)."
         : "None of the allowed encodings could encode the image.",
@@ -102,12 +104,16 @@ function decodesTo(bytes: Uint8Array, { data, mask }: FramePlanes): boolean {
 /** The data and mask of an image. Throws if it can't be encoded. */
 function framePlanes(image: DmdImage): FramePlanes {
   if (image.width !== DMD_WIDTH || image.height !== DMD_HEIGHT) {
-    throw new Error(`A full frame image is 128 x 32 pixels, not ${image.width} x ${image.height}.`);
+    throw new WpcEditError(
+      "invalid-image",
+      `A full frame image is 128 x 32 pixels, not ${image.width} x ${image.height}.`,
+    );
   }
   const [data] = image.planes;
   const mask = maskWithXor(image);
   if (data.length !== FULL_FRAME_BYTES) {
-    throw new Error(
+    throw new WpcEditError(
+      "invalid-image",
       `A full frame image is ${FULL_FRAME_BYTES} bytes (128 x 32 pixels), not ${data.length}.`,
     );
   }
@@ -127,20 +133,27 @@ function maskWithXor({ mask, xor, xorFlags }: DmdImage): Uint8Array | null {
     return mask;
   }
   if (xor?.some((bits, i) => xorFlags[i] !== 0 && bits !== 0)) {
-    throw new Error("The image flips pixels with XOR, which the encoder doesn't write.");
+    throw new WpcEditError(
+      "invalid-image",
+      "The image flips pixels with XOR, which the encoder doesn't write.",
+    );
   }
   return xorFlags.map((flag, i) => (flag !== 0 || mask?.[i] ? 0xff : 0x00));
 }
 
 function checkMask(mask: Uint8Array) {
   if (mask.length !== FULL_FRAME_BYTES) {
-    throw new Error(`The mask must be ${FULL_FRAME_BYTES} bytes, like the image.`);
+    throw new WpcEditError(
+      "invalid-image",
+      `The mask must be ${FULL_FRAME_BYTES} bytes, like the image.`,
+    );
   }
   const partial = mask.findIndex((byte) => byte !== 0x00 && byte !== 0xff);
   if (partial >= 0) {
     const row = Math.floor(partial / ROW_BYTES);
     const firstPixel = (partial % ROW_BYTES) * 8;
-    throw new Error(
+    throw new WpcEditError(
+      "invalid-image",
       `The mask covers 8 pixels per byte, so each byte must be 0x00 or 0xFF: byte ${partial} (row ${row}, pixels ${firstPixel}-${firstPixel + 7}) is not.`,
     );
   }

@@ -1,3 +1,5 @@
+import { WpcEditError } from "../WpcEditError.js";
+
 const BACKSLASH = 0x5c;
 
 /** The bytes that are the same in ASCII, from the space to the tilde. */
@@ -34,7 +36,10 @@ export function unescapeText(text: string): Uint8Array {
     if (code === BACKSLASH) {
       const escape = /^\\(?:\\|x([0-9A-Fa-f]{2}))/.exec(text.slice(position, position + 4));
       if (escape === null) {
-        throw new Error(`Unexpected escape at position ${position} in "${text}"`);
+        throw new WpcEditError(
+          "invalid-text",
+          `Unexpected escape at position ${position} in "${text}"`,
+        );
       }
       const [whole, digits] = escape;
       bytes.push(digits === undefined ? BACKSLASH : parseInt(digits, 16));
@@ -43,7 +48,10 @@ export function unescapeText(text: string): Uint8Array {
       bytes.push(code);
       position++;
     } else {
-      throw new Error(`Unexpected character at position ${position} in "${text}"`);
+      throw new WpcEditError(
+        "invalid-text",
+        `Unexpected character at position ${position} in "${text}"`,
+      );
     }
   }
   return new Uint8Array(bytes);

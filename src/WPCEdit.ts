@@ -6,13 +6,18 @@ import { drawGlyph, drawOnTop } from "./images/drawing.js";
 import { encodeFullFrame } from "./encoding/encodeFullFrame.js";
 import type { EncodeOptions, EncodeResult } from "./encoding/encodeFullFrame.js";
 
+export { WpcEditError } from "./WpcEditError.js";
+export type { WpcEditErrorCode } from "./WpcEditError.js";
 export { DmdImage } from "./images/DmdImage.js";
 export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./images/DmdImage.js";
 export { Rom } from "./rom/Rom.js";
 export type { Font } from "./images/Font.js";
+export type { FullFrameEditOptions, FullFrameInfo } from "./images/FullFrameEditor.js";
 export type { FullFrames } from "./images/FullFrames.js";
+export type { GlyphUsage } from "./images/GlyphEditor.js";
 export type { RomChecksum } from "./rom/Checksum.js";
 export type { Reference, TableLocation } from "./rom/Rom.js";
+export type { GlyphInfo } from "./decoding/glyphLayout.js";
 export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/encodeFullFrame.js";
 export type { RomWrite } from "./rom/RomData.js";
 export { STRINGS_FORMAT_VERSION } from "./strings/exportStrings.js";
@@ -29,7 +34,7 @@ const composed = (planes: Uint8Array[]) =>
 export class WPCEdit {
   private constructor() {}
 
-  /** Reads a ROM file. Copies the data, and throws an Error if it isn't a WPC ROM. */
+  /** Reads a ROM file. Copies the data, and throws a WpcEditError if it isn't a WPC ROM. */
   public static load(data: Uint8Array): Rom {
     return Rom.load(data);
   }

@@ -4,6 +4,7 @@ import { hex } from "../rom/hex.js";
 import type { DmdImage } from "./DmdImage.js";
 import type { Font } from "./Font.js";
 import type { ImageHost, ImageWriter } from "./ImageWriter.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** A glyph in a font or sprite table: the table's index and the glyph's. */
 export interface GlyphUsage {
@@ -36,7 +37,8 @@ export class GlyphEditor {
     const { rooms } = this.writer.known;
     const info = this.require(font, index);
     if (info.header !== null && !EDITABLE_HEADERS.includes(info.header)) {
-      throw new Error(
+      throw new WpcEditError(
+        "unknown-header",
         `Glyph ${index} in table ${font} has an unknown header (${hex(info.header)}), so it can't be changed.`,
       );
     }
@@ -44,7 +46,8 @@ export class GlyphEditor {
     const bytes = encodeGlyph(image, this.tableHeight(font), info);
     const room = Math.max(info.size, rooms.get(address) ?? 0);
     if (bytes.length > room) {
-      throw new Error(
+      throw new WpcEditError(
+        "does-not-fit",
         `The glyph needs ${bytes.length} bytes, but only ${room} fit where glyph ${index} in table ${font} is (${hex(address)}). Use add() and move().`,
       );
     }
@@ -64,7 +67,10 @@ export class GlyphEditor {
     this.font(font);
     const tableAddress = this.host.ctx.fontTables[font].address;
     if (tableAddress === undefined || addresses.isFixed(tableAddress)) {
-      throw new Error(`Table ${font} is in the fixed area, where there is no free space.`);
+      throw new WpcEditError(
+        "no-free-space",
+        `Table ${font} is in the fixed area, where there is no free space.`,
+      );
     }
     const bytes = encodeGlyph(image, this.tableHeight(font), null);
     // The glyph pointers have no page number, so a glyph is in the same page as its table.
@@ -79,7 +85,8 @@ export class GlyphEditor {
     const info = this.require(font, index);
     const canReach = addresses.isFixed(address) || addresses.inSameArea(address, info.address);
     if (!canReach || !glyphStarts.has(address)) {
-      throw new Error(
+      throw new WpcEditError(
+        "invalid-address",
         `${hex(address)} is not where a glyph starts in the same page as table ${font}: use the address of a glyph or one from add().`,
       );
     }
@@ -88,7 +95,8 @@ export class GlyphEditor {
     this.host.write([{ address: info.pointerAddress, bytes }], () => {
       const table = this.font(font);
       if (table.info(index)?.address !== address || table.glyph(index) === null) {
-        throw new Error(
+        throw new WpcEditError(
+          "would-lose-data",
           `Glyph ${index} can't point to ${hex(address)}: the library would stop finding it.`,
         );
       }
@@ -98,7 +106,7 @@ export class GlyphEditor {
   private font(font: number): Font {
     const table = this.host.fonts()[font];
     if (table === undefined) {
-      throw new Error(`There is no font or sprite table ${font}.`);
+      throw new WpcEditError("not-found", `There is no font or sprite table ${font}.`);
     }
     return table;
   }
@@ -107,7 +115,7 @@ export class GlyphEditor {
     const table = this.font(font);
     const info = table.info(index);
     if (info === null || table.glyph(index) === null) {
-      throw new Error(`Table ${font} has no glyph ${index}.`);
+      throw new WpcEditError("not-found", `Table ${font} has no glyph ${index}.`);
     }
     return info;
   }
@@ -125,7 +133,8 @@ export class GlyphEditor {
       glyph.planes.length === image.planes.length &&
       glyph.planes.every((plane, i) => plane.every((byte, j) => byte === image.planes[i][j]));
     if (!isSame) {
-      throw new Error(
+      throw new WpcEditError(
+        "would-lose-data",
         `Glyph ${index} in table ${font} didn't come out as written, so nothing was changed.`,
       );
     }

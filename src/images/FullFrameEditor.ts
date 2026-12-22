@@ -4,6 +4,7 @@ import type { EncodeOptions } from "../encoding/encodeFullFrame.js";
 import { hex } from "../rom/hex.js";
 import type { DmdImage } from "./DmdImage.js";
 import type { ImageHost, ImageWriter } from "./ImageWriter.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** Where a full frame image is in the ROM. See `rom.fullFrames.info()`. */
 export interface FullFrameInfo {
@@ -67,7 +68,8 @@ export class FullFrameEditor {
     // The upper 4 bits of the type byte are 0 in nearly all images.
     bytes[0] |= typeByte & 0xf0;
     if (bytes.length > room) {
-      throw new Error(
+      throw new WpcEditError(
+        "does-not-fit",
         `The image needs ${bytes.length} bytes, but only ${room} fit where image ${index} is (${hex(address)}). Use add() and move().`,
       );
     }
@@ -93,7 +95,8 @@ export class FullFrameEditor {
     const { frameStarts } = this.writer.known;
     const { pointerAddress } = this.require(index);
     if (!frameStarts.has(address)) {
-      throw new Error(
+      throw new WpcEditError(
+        "invalid-address",
         `${hex(address)} is not where a full frame image starts: use the address of an image or one from add().`,
       );
     }
@@ -102,7 +105,8 @@ export class FullFrameEditor {
     const count = this.host.fullFrameCount();
     this.host.write([{ address: pointerAddress, bytes }], () => {
       if (this.info(index)?.address !== address || this.host.fullFrameCount() !== count) {
-        throw new Error(
+        throw new WpcEditError(
+          "would-lose-data",
           `Image ${index} can't point to ${hex(address)}: the library would stop finding images.`,
         );
       }
@@ -112,7 +116,7 @@ export class FullFrameEditor {
   private require(index: number): FullFrameInfo {
     const info = index < this.host.fullFrameCount() ? this.info(index) : null;
     if (info === null) {
-      throw new Error(`There is no full frame image ${index}.`);
+      throw new WpcEditError("not-found", `There is no full frame image ${index}.`);
     }
     return info;
   }
@@ -126,7 +130,10 @@ export class FullFrameEditor {
       expected?.data.every((byte, i) => actual.data[i] === byte) &&
       expected.skipped.every((byte, i) => actual.skipped[i] === byte);
     if (!isSame) {
-      throw new Error(`Image ${index} didn't come out as written, so nothing was changed.`);
+      throw new WpcEditError(
+        "would-lose-data",
+        `Image ${index} didn't come out as written, so nothing was changed.`,
+      );
     }
   }
 

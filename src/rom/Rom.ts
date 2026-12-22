@@ -12,6 +12,7 @@ import { RomChecksum } from "./Checksum.js";
 import { fontAreas, fullFrameAreas, stringAreas, systemArea } from "./knownAreas.js";
 import { RomContext } from "./RomContext.js";
 import type { RomWrite } from "./RomData.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** Where a table is, and how the library found it. All values are ROM positions, or -1. */
 export interface TableLocation {
@@ -91,7 +92,7 @@ export class Rom {
     this.reload(data.slice());
   }
 
-  /** Reads a ROM file. Copies the data, and throws an Error if it isn't a WPC ROM. */
+  /** Reads a ROM file. Copies the data, and throws a WpcEditError if it isn't a WPC ROM. */
   public static load(data: Uint8Array): Rom {
     return new Rom(data);
   }
@@ -213,7 +214,7 @@ export class Rom {
   private write(writes: readonly RomWrite[], verify?: () => void) {
     const { data } = this.ctx.rom;
     if (writes.some(({ address, bytes }) => address < 0 || address + bytes.length > data.length)) {
-      throw new Error("The change is outside the ROM.");
+      throw new WpcEditError("invalid-address", "The change is outside the ROM.");
     }
     const stringsBefore = this.stringTableSizes();
     const imagesBefore = verify && this.imageIndices();
@@ -225,12 +226,14 @@ export class Rom {
     try {
       this.reload(data);
       if (this.stringTableSizes() !== stringsBefore) {
-        throw new Error(
+        throw new WpcEditError(
+          "would-lose-data",
           "The change would make the library stop finding strings, so nothing was changed.",
         );
       }
       if (verify && this.imageIndices() !== imagesBefore) {
-        throw new Error(
+        throw new WpcEditError(
+          "would-lose-data",
           "The change would make the library find other images or glyphs than before (a table overlaps what changes), so nothing was changed.",
         );
       }

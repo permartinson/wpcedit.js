@@ -1,5 +1,6 @@
 import { AddressMap } from "./AddressMap.js";
 import { ROM_SIZES } from "./layout.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** Bytes to write at a ROM position. */
 export interface RomWrite {
@@ -15,7 +16,7 @@ export class RomData {
   /** Uses the data, without copying it. Throws if it doesn't have the size of a WPC ROM. */
   public setRom(data: Uint8Array) {
     if (!ROM_SIZES.includes(data.length)) {
-      throw new Error("The file doesn't appear to be a WPC rom image.");
+      throw new WpcEditError("not-a-wpc-rom", "The file doesn't appear to be a WPC rom image.");
     }
     this.bytes = data;
     this.addressMap = AddressMap.of(data);

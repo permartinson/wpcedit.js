@@ -49,7 +49,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 
 ### `WPCEdit`
 
-- `WPCEdit.load(data)`: reads a ROM file (a `Uint8Array` of 256 KB, 512 KB or 1 MB) and returns a `Rom`. The data is copied, so the array you pass in is never changed. Throws an `Error` if the data isn't a WPC ROM. Several ROMs can be open at the same time.
+- `WPCEdit.load(data)`: reads a ROM file (a `Uint8Array` of 256 KB, 512 KB or 1 MB) and returns a `Rom`. The data is copied, so the array you pass in is never changed. Throws a `WpcEditError` if the data isn't a WPC ROM. Several ROMs can be open at the same time.
 - `WPCEdit.placeInFrame(glyph, x, y, background?)`: draws a glyph or sprite into a 128 x 32 full frame at (x, y) and returns a new `DmdImage`. Without a background the frame is empty. Parts outside the frame are cut off.
 - `WPCEdit.mergePlanes(frame, other)`: shows the full frame `other` on top of `frame`, the way the game does, using the mask and XOR data of `other` (see below). Returns a new `DmdImage`.
 - `WPCEdit.encodeFullFrame(image, options?)`: encodes a full frame image the way the ROM holds it, in the smallest encoding that shows it exactly, see [Changing images](#changing-images).
@@ -95,6 +95,39 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 - `disable()`: sets the delta to 0x00FF, which turns off the checksum test (and some other startup tests) in the game. Returns 1 if the ROM changed, otherwise 0. When the modified ROM is ready, write a correct checksum with `update()`, so that the game warns you about errors.
 
 `update()` and `disable()` change the ROM: `rom.isModified` becomes `true`, and `rom.toBytes()` gives the new data.
+
+### Errors
+
+When something isn't possible the library throws a `WpcEditError`, and nothing in the ROM has changed. It is an `Error` with a `message` in English and a `code` that a program can compare with. The messages can change between versions, but the codes stay the same:
+
+| `code` | Meaning |
+|---|---|
+| `not-a-wpc-rom` | The file isn't a WPC ROM, or its images can't be found. |
+| `not-found` | There is no such string, image, glyph or table. |
+| `invalid-text` | The text can't be a string in the ROM. |
+| `invalid-image` | The ROM can't hold the image: its size, mask, XOR data or number of planes. |
+| `invalid-bmp` | The file isn't a BMP that `DmdImage.fromBmp()` can read. |
+| `invalid-address` | `move()` can't point to the address. |
+| `unknown-header` | The glyph is stored in a way the library doesn't know. |
+| `does-not-fit` | The new data is larger than the room. Use `add()` and `move()`. |
+| `no-free-space` | There is no room in the free space. |
+| `would-overwrite` | The change would write over something else. Use `add()` and `move()`. |
+| `would-lose-data` | After the change the library wouldn't find the same strings and images in the ROM. |
+| `holds-marker` | The data looks like the marker that `add()` writes. |
+
+```js
+import { WpcEditError } from "wpcedit";
+
+try {
+  rom.fullFrames.edit(17, image);
+} catch (error) {
+  if (error instanceof WpcEditError && error.code === "does-not-fit") {
+    rom.fullFrames.move(17, rom.fullFrames.add(image));
+  } else {
+    throw error;
+  }
+}
+```
 
 ## Strings
 

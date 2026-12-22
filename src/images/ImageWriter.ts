@@ -5,6 +5,7 @@ import type { RomSpace } from "../space/RomSpace.js";
 import type { KnownArea } from "../space/SpaceArea.js";
 import type { RomWrite } from "../rom/RomData.js";
 import type { Font } from "./Font.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** What the image editing needs from the `Rom`. */
 export interface ImageHost {
@@ -95,7 +96,10 @@ export class ImageWriter {
       }
     }
     const where = pages.length === 1 ? `page ${pages[0]}` : "any page";
-    throw new Error(`There is no free space for ${padded.length} bytes in ${where}.`);
+    throw new WpcEditError(
+      "no-free-space",
+      `There is no free space for ${padded.length} bytes in ${where}.`,
+    );
   }
 
   /**
@@ -113,7 +117,8 @@ export class ImageWriter {
         ? undefined
         : changed.find((i) => address + i >= start && address + i < end);
       if (hit !== undefined) {
-        throw new Error(
+        throw new WpcEditError(
+          "would-overwrite",
           `The new bytes would change ${hex(address + hit)}, which belongs to a ${use} at ${hex(start)}. Use add() and move().`,
         );
       }

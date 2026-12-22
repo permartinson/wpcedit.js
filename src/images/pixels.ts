@@ -1,4 +1,5 @@
 import type { PixelOptions } from "./DmdImage.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** The size of an image in pixels. */
 interface Size {
@@ -10,7 +11,7 @@ interface Size {
 export function packPixels(size: Size, pixels: ArrayLike<number>, options: PixelOptions) {
   const { width, height } = size;
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
-    throw new Error(`${width} x ${height} is not an image size.`);
+    throw new WpcEditError("invalid-image", `${width} x ${height} is not an image size.`);
   }
   checkLength(size, pixels, "The image");
   const planes = [packPlane(size, pixels)];
@@ -34,7 +35,8 @@ export function packPixels(size: Size, pixels: ArrayLike<number>, options: Pixel
 function checkLength({ width, height }: Size, values: ArrayLike<number>, what: string) {
   const count = width * height;
   if (values.length !== count) {
-    throw new Error(
+    throw new WpcEditError(
+      "invalid-image",
       `${what} has ${values.length} values, but a ${width} x ${height} image has ${count} pixels.`,
     );
   }
@@ -61,7 +63,8 @@ function packMask(size: Size, values: ArrayLike<number>): Uint8Array {
     const pixelCount = Math.min(8, width - first);
     if (transparent !== 0 && transparent !== 0xff >> (8 - pixelCount)) {
       const row = Math.floor(i / bytesPerRow);
-      throw new Error(
+      throw new WpcEditError(
+        "invalid-image",
         `The mask covers 8 pixels at a time, but pixels ${first}-${first + pixelCount - 1} in row ${row} are partly transparent.`,
       );
     }
