@@ -13,6 +13,8 @@ export interface DrawingCode {
    * a type byte and code for images without, and use both with one table.
    */
   readonly storages: readonly FrameStorage[];
+  /** The number of images, if the code checks the number of the image before drawing it. */
+  readonly imageCount: number | undefined;
   /** The graphics table, if the code has its address. */
   readonly graphics: FoundTable | undefined;
 }
@@ -56,6 +58,9 @@ const DRAW_MIRRORED: BytePattern = [
   0xbd, null, null, 0x33, 0xa9, 0x01, 0xf0, 0x8e, 0, 16, 0xec, 0xa4, 0xed, 0xc4,
 ];
 
+/** PSHS; CMPY #number of images; BCS; JSR error */
+const CHECK_NUMBER: BytePattern = [0x34, 0x76, 0x10, 0x8c, null, null, 0x25, 0x06, 0xbd];
+
 /**
  * Two ways in to the code for drawing an image: PSHS; LDX #graphics table;
  * BRA; PSHS; LDX #another part of the table; BRA
@@ -72,7 +77,9 @@ export function readDrawingCode(rom: RomData): DrawingCode {
     ...(typed ? [typed] : []),
     ...(hasImagesWithoutType ? [WITHOUT_TYPE_BYTE] : []),
   ];
+  const check = findFirst(rom, CHECK_NUMBER);
   return {
+    imageCount: check === undefined ? undefined : rom.wordAt(check + 4),
     storages: storages.length > 0 ? storages : [PLAIN],
     graphics: findGraphicsTable(rom),
   };

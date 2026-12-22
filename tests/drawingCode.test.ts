@@ -21,6 +21,7 @@ describe("readDrawingCode", () => {
   test("takes for granted that images have a type byte if the code isn't found", () => {
     expect(read([])).toEqual({
       storages: [PLAIN],
+      imageCount: undefined,
       graphics: undefined,
     });
   });
@@ -42,6 +43,11 @@ describe("readDrawingCode", () => {
     const code = [0xbd, 0, 0, 0x33, 0xa9, 1, 0xf0, 0x8e, 0, 16, 0xec, 0xa4, 0xed, 0xc4];
     expect(read([[CODE, code]]).storages).toEqual([{ hasTypeByte: true, isType4Mirrored: true }]);
   });
+
+  test("knows the number of images", () => {
+    const code = [0x34, 0x76, 0x10, 0x8c, 0x02, 0x34, 0x25, 0x06, 0xbd];
+    expect(read([[CODE, code]]).imageCount).toBe(0x234);
+  });
 });
 
 describe("readFrameTable", () => {
@@ -49,7 +55,7 @@ describe("readFrameTable", () => {
   /** Flag 0xAA, then 256 x 0x55 and 256 x 0x66. */
   const withoutType = [0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66];
   const pointer = (position: number) => [0x41, position, FIRST_PAGE];
-  const code = { storages: [PLAIN], graphics: undefined };
+  const code = { storages: [PLAIN], imageCount: undefined, graphics: undefined };
 
   test("ends at the first pointer that leads to no image", () => {
     const pointers = [...pointer(0), ...pointer(8), 0x00, 0x00, 0x00];
@@ -60,6 +66,11 @@ describe("readFrameTable", () => {
     expect(readFrameTable(rom, tableAddress, code).map(({ address }) => address)).toEqual([
       0x100, 0x108,
     ]);
+  });
+
+  test("ends at the number of images that the game knows", () => {
+    const rom = makeRom([[tableAddress, [...pointer(0), ...pointer(8), ...pointer(0)]]]);
+    expect(readFrameTable(rom, tableAddress, { ...code, imageCount: 2 })).toHaveLength(2);
   });
 
   test("tells images with and without a type byte apart by where the next image starts", () => {

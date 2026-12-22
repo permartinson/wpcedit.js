@@ -2,7 +2,7 @@ import { decodeFullFrame } from "../decoding/decodeFullFrame.js";
 import type { FrameStorage } from "../decoding/FrameStorage.js";
 import type { RomData } from "../rom/RomData.js";
 import type { DrawingCode } from "./drawingCode.js";
-import { followPointer, POINTER_LENGTH } from "./pointers.js";
+import { followListPointer, POINTER_LENGTH } from "./pointers.js";
 
 /** A full frame image in the graphics table. */
 export interface FrameEntry {
@@ -12,16 +12,17 @@ export interface FrameEntry {
 
 /**
  * The full frame images in the graphics table. The table has no length in
- * the ROM. It ends at the first entry that doesn't lead to an image.
+ * the ROM. It ends at the number of images that the game's code knows, or
+ * before that at the first entry that doesn't lead to an image.
  */
 export function readFrameTable(
   rom: RomData,
   tableAddress: number,
-  { storages }: DrawingCode,
+  { storages, imageCount = Infinity }: DrawingCode,
 ): FrameEntry[] {
   const addresses: number[] = [];
-  for (;;) {
-    const address = followPointer(rom, tableAddress + POINTER_LENGTH * addresses.length);
+  while (addresses.length < imageCount) {
+    const address = followListPointer(rom, tableAddress + POINTER_LENGTH * addresses.length);
     const isImage =
       address !== undefined &&
       storages.some((storage) => decodeFullFrame(rom.data, address, storage) !== undefined);
