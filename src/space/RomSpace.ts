@@ -1,0 +1,190 @@
+import type { AddressMap } from "../rom/AddressMap.js";
+import { PAGE_LENGTH } from "../rom/layout.js";
+import type { RomWrite } from "../rom/RomData.js";
+import { freeSpaceAtEnds, mapAreas, markedAreas } from "./mapAreas.js";
+import { findMarker, holdsMarker, MARKER_LENGTH, markerBytes } from "./marker.js";
+import type { Range } from "./ranges.js";
+import type { KnownArea, SpaceArea, SpaceKind, SpaceSummary } from "./SpaceArea.js";
+
+/** What `RomSpace` needs from the ROM. */
+export interface SpaceHost {
+  /** The data as it was loaded. */
+  original(): Uint8Array;
+  /** The data as it is now. */
+  current(): Uint8Array;
+  addresses(): AddressMap;
+  /** Everything the library knows in the ROM now. */
+  known(): readonly KnownArea[];
+}
+
+/** New data in free space, before it is written. See `RomSpace.place()`. */
+export interface Placement {
+  /** The position of the data. */
+  readonly address: number;
+  /** The data, after a marker if the page had none. */
+  readonly write: RomWrite;
+}
+
+/**
+ * A map of the ROM: what is used, what is free and what is unknown.
+ *
+ * Free space follows one rule, worked out from 41 ROMs (see the README):
+ * the 0xFF bytes at the end of a 16 kB page that the tools left when the
+ * game's program didn't fill the page. Only banked pages count (not the
+ * fixed area with the game's main code), only the 0xFF run that reaches
+ * the end of the page, and only from 16 bytes after the last byte that
+ * isn't 0xFF or that a known structure uses. The rule is applied to the
+ * ROM as it was loaded; every byte changed since then, and everything the
+ * library knows about now, is not free.
+ *
+ * A page where an `add()` has written has a marker (see
+ * `MARKER_TAG`). The marker and what comes after it are `added`, and in a
+ * ROM loaded with a marker, free space starts right after the last added
+ * data, without a new margin.
+ */
+export class RomSpace {
+  private originalFree: readonly Range[] | undefined;
+  private cachedAreas: readonly SpaceArea[] | undefined;
+  private readonly reserved: Range[] = [];
+
+  constructor(private readonly host: SpaceHost) {}
+
+  /**
+   * Forgets the map after the ROM data has changed.
+   * @internal
+   */
+  public invalidate() {
+    this.cachedAreas = undefined;
+  }
+
+  /**
+   * Forgets everything, also the free space of the loaded ROM.
+   * @internal
+   */
+  public reset() {
+    this.originalFree = undefined;
+    this.reserved.length = 0;
+    this.cachedAreas = undefined;
+  }
+
+  /** The whole ROM as areas, in order, without gaps. */
+  public areas(): readonly SpaceArea[] {
+    this.cachedAreas ??= this.findAreas();
+    return this.cachedAreas;
+  }
+
+  /** The free areas, in the whole ROM or in one page (ROM position / 0x4000). */
+  public free(page?: number): SpaceArea[] {
+    const { host } = this;
+    return this.areas().filter(
+      ({ kind, start }) =>
+        kind === "free" && (page === undefined || host.addresses().pageOf(start) === page),
+    );
+  }
+
+  /** How many bytes are used, free and unknown, in all and per page. */
+  public summary(): SpaceSummary {
+    const size = this.host.current().length;
+    const pages = Array.from({ length: size / PAGE_LENGTH }, (_, page) => ({
+      page,
+      wpcPage: this.wpcPage(page),
+      used: 0,
+      free: 0,
+      unknown: 0,
+    }));
+    for (const { start, end, kind } of this.areas()) {
+      // An area can go on over several pages.
+      for (let page = Math.floor(start / PAGE_LENGTH); page * PAGE_LENGTH < end; page++) {
+        const pageStart = page * PAGE_LENGTH;
+        const pageEnd = pageStart + PAGE_LENGTH;
+        pages[page][kind] += Math.min(end, pageEnd) - Math.max(start, pageStart);
+      }
+    }
+    const total = (kind: SpaceKind) => pages.reduce((sum, page) => sum + page[kind], 0);
+    return { size, used: total("used"), free: total("free"), unknown: total("unknown"), pages };
+  }
+
+  /**
+   * The ROM position of the marker that an `add()` wrote in a page (ROM
+   * position / 0x4000), or -1 if the page has none. See `MARKER_TAG`.
+   */
+  public marker(page: number): number {
+    const addresses = this.host.addresses();
+    if (!Number.isInteger(page) || page < 0 || page >= addresses.bankedPageCount) {
+      return -1;
+    }
+    return findMarker(this.host.current(), addresses, page)?.start ?? -1;
+  }
+
+  /** The page number the game uses for a page (ROM position / 0x4000). @internal */
+  public wpcPage(page: number): number {
+    return this.host.addresses().wpcPage(page);
+  }
+
+  /**
+   * Finds room for new data in the free space of a page, and for a marker
+   * before it if the page has none. Gives undefined if there is no room.
+   * Throws if the data would hold a marker of its own.
+   * @internal
+   */
+  public place(bytes: Uint8Array, page: number): Placement | undefined {
+    const addresses = this.host.addresses();
+    const length = this.lengthWithMarker(bytes, page);
+    const area = this.free(page).find(({ start, end }) => end - start >= length);
+    if (area === undefined) {
+      return undefined;
+    }
+    const marker = length > bytes.length ? markerBytes(addresses, area.start) : [];
+    const address = area.start + marker.length;
+    this.refuseMarker(bytes, address);
+    return {
+      address,
+      write: { address: area.start, bytes: new Uint8Array([...marker, ...bytes]) },
+    };
+  }
+
+  /** The number of bytes that `place()` needs in a page. @internal */
+  public lengthWithMarker(bytes: Uint8Array, page: number): number {
+    return bytes.length + (this.marker(page) < 0 ? MARKER_LENGTH : 0);
+  }
+
+  /**
+   * Throws if data written at a position would hold a marker for its own
+   * place. Data with `WPCE` in it is fine otherwise.
+   * @internal
+   */
+  public refuseMarker(bytes: Uint8Array, address: number) {
+    if (holdsMarker(this.host.addresses(), address, bytes)) {
+      throw new Error(
+        "The data would hold a WPCEdit marker (WPCE and its own address), so it can't be written there.",
+      );
+    }
+  }
+
+  /**
+   * Remembers that an area is used by data that nothing points to yet, so
+   * that the library doesn't know it as a string or an image.
+   * @internal
+   */
+  public reserve({ address, bytes }: RomWrite) {
+    this.reserved.push({ start: address, end: address + bytes.length });
+    this.cachedAreas = undefined;
+  }
+
+  private findAreas(): readonly SpaceArea[] {
+    const { host } = this;
+    const original = host.original();
+    const current = host.current();
+    const addresses = host.addresses();
+    const known = host.known();
+    this.originalFree ??= freeSpaceAtEnds(original, addresses, known);
+    return mapAreas({
+      original,
+      current,
+      known,
+      originalFree: this.originalFree,
+      added: markedAreas(current, addresses),
+      reserved: this.reserved,
+    });
+  }
+}

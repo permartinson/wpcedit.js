@@ -1,7 +1,7 @@
 import { hex } from "../rom/hex.js";
 import type { RomData, RomWrite } from "../rom/RomData.js";
-import { isMarker, MARKER_LENGTH, markerBytes } from "../space/Space.js";
-import type { RomSpace } from "../space/Space.js";
+import { MARKER_LENGTH } from "../space/marker.js";
+import type { RomSpace } from "../space/RomSpace.js";
 import { exportStrings } from "./exportStrings.js";
 import type { StringExport } from "./exportStrings.js";
 import type { FoundStrings } from "./findStrings.js";
@@ -105,7 +105,7 @@ export class RomStrings {
         `The text is ${bytes.length} bytes, but only ${maxLength} fit at ${hex(address)}.`,
       );
     }
-    this.refuseMarker(bytes, address);
+    this.host.space.refuseMarker(bytes, address);
     const room = new Uint8Array(maxLength + 1);
     room.set(bytes);
     this.host.write([{ address, bytes: room }]);
@@ -194,36 +194,15 @@ export class RomStrings {
         `The text is ${bytes.length} bytes, but a string can be at most ${MAX_LENGTH}.`,
       );
     }
-    const isMarked = space.marker(page) >= 0;
-    const length = bytes.length + 1 + (isMarked ? 0 : MARKER_LENGTH);
-    const start = space.find(length, page);
-    if (start < 0) {
+    const string = new Uint8Array([...bytes, 0x00]);
+    const placement = space.place(string, page);
+    if (placement === undefined) {
+      const length = space.lengthWithMarker(string, page);
       throw new Error(`There is no free space for ${length} bytes in page ${page}.`);
     }
-    const marker = isMarked ? [] : markerBytes(start, space.wpcPage(page));
-    const address = start + marker.length;
-    this.refuseMarker(bytes, address);
-    this.host.write([{ address: start, bytes: new Uint8Array([...marker, ...bytes, 0x00]) }]);
-    space.reserve(start, start + length);
-    return address;
-  }
-
-  /**
-   * Throws if text written at `address` would hold a marker for its own
-   * place, which the library would take as the start of the area that
-   * WPCEdit has written in. Text with `WPCE` in it is fine otherwise.
-   */
-  private refuseMarker(bytes: Uint8Array, address: number) {
-    const { addresses } = this.host.rom;
-    if (addresses.isFixed(address)) {
-      return;
-    }
-    const wpcPage = addresses.wpcPage(addresses.pageOf(address));
-    if (bytes.some((_, i) => isMarker(bytes, i, address + i, wpcPage))) {
-      throw new Error(
-        "The text can't be a WPCEdit marker (WPCE and its own address): see rom.strings.add().",
-      );
-    }
+    this.host.write([placement.write]);
+    space.reserve(placement.write);
+    return placement.address;
   }
 
   /** All string tables, in the order the ROM's lists hold them. */

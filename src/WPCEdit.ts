@@ -20,14 +20,8 @@ export type { StringExport, StringExportEntry } from "./strings/exportStrings.js
 export type { RomStrings, StringUsage } from "./strings/RomStrings.js";
 export type { RomString, StringSource, StringTable } from "./strings/StringTable.js";
 export { escapeText, unescapeText } from "./strings/text.js";
-export type {
-  PageSpace,
-  RomSpace,
-  SpaceArea,
-  SpaceKind,
-  SpaceSummary,
-  SpaceUse,
-} from "./space/Space.js";
+export type { RomSpace } from "./space/RomSpace.js";
+export type { PageSpace, SpaceArea, SpaceKind, SpaceSummary, SpaceUse } from "./space/SpaceArea.js";
 
 const composed = (planes: Uint8Array[]) =>
   new DmdImage({ width: DMD_WIDTH, height: DMD_HEIGHT, planes, encoding: 255, address: -1 });

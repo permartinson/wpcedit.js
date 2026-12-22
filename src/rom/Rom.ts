@@ -4,8 +4,8 @@ import { GlyphEditor } from "../images/GlyphEditor.js";
 import { FullFrameEditor } from "../images/FullFrameEditor.js";
 import { ImageWriter } from "../images/ImageWriter.js";
 import type { ImageHost } from "../images/ImageWriter.js";
-import { RomSpace } from "../space/Space.js";
-import type { KnownArea } from "../space/Space.js";
+import { RomSpace } from "../space/RomSpace.js";
+import type { KnownArea } from "../space/SpaceArea.js";
 import { findStrings } from "../strings/findStrings.js";
 import { RomStrings } from "../strings/RomStrings.js";
 import { RomChecksum } from "./Checksum.js";
@@ -70,7 +70,7 @@ export class Rom {
       original: () => this.original,
       current: () => this.ctx.rom.data,
       known: () => this.knownAreas(),
-      basePageIndex: () => this.ctx.rom.addresses.firstWpcPage,
+      addresses: () => this.ctx.rom.addresses,
     });
     const host: ImageHost = {
       ctx: this.ctx,

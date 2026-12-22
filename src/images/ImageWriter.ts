@@ -1,8 +1,8 @@
 import type { DecodedFullFrame } from "../decoding/decodeFullFrame.js";
 import { hex } from "../rom/hex.js";
 import type { RomContext } from "../rom/RomContext.js";
-import { isMarker, MARKER_LENGTH, markerBytes } from "../space/Space.js";
-import type { KnownArea, RomSpace } from "../space/Space.js";
+import type { RomSpace } from "../space/RomSpace.js";
+import type { KnownArea } from "../space/SpaceArea.js";
 import type { RomWrite } from "../rom/RomData.js";
 import type { Font } from "./Font.js";
 
@@ -85,36 +85,17 @@ export class ImageWriter {
     const { rooms } = this.known;
     const padded = bytes[bytes.length - 1] === 0x00 ? bytes : new Uint8Array([...bytes, 0x00]);
     for (const page of pages) {
-      const isMarked = space.marker(page) >= 0;
-      const length = padded.length + (isMarked ? 0 : MARKER_LENGTH);
-      const start = space.find(length, page);
-      if (start < 0) {
-        continue;
+      const placement = space.place(padded, page);
+      if (placement) {
+        const { address, write: change } = placement;
+        write([change], () => undefined);
+        space.reserve(change);
+        rooms.set(address, bytes.length);
+        return address;
       }
-      const marker = isMarked ? [] : markerBytes(start, space.wpcPage(page));
-      const address = start + marker.length;
-      this.refuseMarker(padded, address);
-      write([{ address: start, bytes: new Uint8Array([...marker, ...padded]) }], () => undefined);
-      space.reserve(start, start + length);
-      rooms.set(address, bytes.length);
-      return address;
     }
     const where = pages.length === 1 ? `page ${pages[0]}` : "any page";
     throw new Error(`There is no free space for ${padded.length} bytes in ${where}.`);
-  }
-
-  /** Throws if bytes written at `address` would hold a marker for their own place. */
-  private refuseMarker(bytes: Uint8Array, address: number) {
-    const { addresses } = this.host.ctx.rom;
-    if (addresses.isFixed(address)) {
-      return;
-    }
-    const wpcPage = addresses.wpcPage(addresses.pageOf(address));
-    if (bytes.some((_, i) => isMarker(bytes, i, address + i, wpcPage))) {
-      throw new Error(
-        "The data would hold a WPCEdit marker (WPCE and its own address), so it can't be written there.",
-      );
-    }
   }
 
   /**
