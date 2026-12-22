@@ -7,6 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
+import { readTypeByte } from "../src/decoding/FrameStorage.js";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";
 import { loadRom, romFiles } from "./helpers/roms.js";
@@ -58,6 +59,16 @@ function changed(image: DmdImage, at: number): DmdImage {
     encoding: 255,
     address: -1,
   });
+}
+
+/** The position of an added image, or undefined if the ROM has no room for it. */
+function addIfRoom(rom: Rom, image: DmdImage): number | undefined {
+  try {
+    return rom.fullFrames.add(image);
+  } catch (error) {
+    expect(String(error)).toMatch(/no free space/);
+    return undefined;
+  }
 }
 
 /** The first written (not masked) byte of an image, and an image that can be encoded. */
@@ -141,17 +152,28 @@ describe("full frame images", () => {
     test("edit() and add() only use the encodings of the ROM's own images, unless told otherwise", () => {
       const rom = load(name);
       const own = new Set<number>();
-      for (let i = 0; i < rom.fullFrames.count; i++) {
-        own.add(rom.fullFrames.info(i)!.typeByte & 0x0f);
-      }
+      rom.context.frames.forEach(({ storage }, i) => {
+        const encoding = rom.fullFrames.info(i)!.typeByte & 0x0f;
+        // A few games have no code for the encoding of some of their own images.
+        const { undrawable } = rom.context.drawingCode!;
+        const isOrdinary = encoding !== 0x04 || !storage.isType4Mirrored;
+        if (isOrdinary && !undrawable.includes(encoding)) {
+          own.add(encoding);
+        }
+      });
       expect(rom.fullFrames.encodings).toEqual([...own].sort((a, b) => a - b));
       const found = editable(rom);
       if (found === null) {
         return;
       }
       const next = changed(found.image, found.at);
-      const address = rom.fullFrames.add(next);
-      expect(own.has(rom.toBytes()[address] & 0x0f)).toBe(true);
+      const address = addIfRoom(rom, next);
+      if (address === undefined) {
+        return;
+      }
+      const [storage] = rom.context.drawingCode!.storages;
+      const typeOf = (at: number) => readTypeByte(rom.toBytes(), at, storage) & 0x0f;
+      expect(own.has(typeOf(address))).toBe(true);
       try {
         rom.fullFrames.edit(found.index, next);
         expect(own.has(rom.fullFrames.info(found.index)!.typeByte & 0x0f)).toBe(true);
@@ -162,9 +184,10 @@ describe("full frame images", () => {
       if (!next.mask?.some((m) => m)) {
         try {
           const raw = rom.fullFrames.add(next, undefined, { encodings: [0x00] });
-          expect(rom.toBytes()[raw]).toBe(0x00);
+          expect(typeOf(raw)).toBe(0x00);
         } catch (e) {
-          expect(String(e)).toMatch(/no free space/); // 513 bytes is a lot
+          // 513 bytes is a lot, and without a type byte there is only one encoding.
+          expect(String(e)).toMatch(storage.hasTypeByte ? /no free space/ : /None of the allowed/);
         }
       }
       // The encodings are those the ROM had when it was loaded
@@ -183,7 +206,10 @@ describe("full frame images", () => {
       }
       const next = changed(found.image, found.at);
       const freeBefore = rom.space.summary().free;
-      const address = rom.fullFrames.add(next);
+      const address = addIfRoom(rom, next);
+      if (address === undefined) {
+        return;
+      }
       const page = Math.floor(address / 0x4000);
       expect(rom.space.marker(page)).toBe(address - 8);
       // Nothing points to it yet.
@@ -193,7 +219,8 @@ describe("full frame images", () => {
       } catch (e) {
         // In some ROMs a font table found by the library overlaps the
         // graphics table, so a pointer can't change without changing it.
-        expect(String(e)).toMatch(/other images or glyphs than before/);
+        // Others have images with and without a type byte.
+        expect(String(e)).toMatch(/other images or glyphs than before|with other code/);
         expect(rom.fullFrames.info(found.index)!.address).toBe(found.image.address);
         return;
       }
@@ -210,8 +237,9 @@ describe("full frame images", () => {
       expect(after.glyphs).toEqual(before.glyphs);
       expect(after.strings).toEqual(before.strings);
       // Only the marker, the image (and its 0x00) and the 3-byte pointer changed.
-      const size = WPCEdit.encodeFullFrame(next, { encodings: rom.fullFrames.encodings }).bytes
-        .length;
+      const { encodings } = rom.fullFrames;
+      const typeByteLength = rom.context.drawingCode!.storages[0].hasTypeByte ? 1 : 0;
+      const size = WPCEdit.encodeFullFrame(next, { encodings }).bytes.length - 1 + typeByteLength;
       const pointer = rom.fullFrames.info(found.index)!.pointerAddress;
       for (const d of differences(original, rom.toBytes())) {
         const inAdded = d >= address - 8 && d <= address + size;
