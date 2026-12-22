@@ -83,6 +83,16 @@ describe("readTables", () => {
       const rom: RomContents = [...oneFont, [0x39100, [...toTable(0x20), 0x91, 0x80, 0x00]]];
       expect(countTables(rom)).toBe(1);
     });
+
+    test("with an empty table, but goes on after a table that can't be read", () => {
+      const rom: RomContents = [
+        ...oneFont,
+        [0x39100, [...toTable(0x20), ...toTable(0x40), ...toTable(0x60), ...toTable(0x20)]],
+        [0x40, [9, 8, 0x00, 7, 1]],
+        [0x60, [0x00, 7, 1]],
+      ];
+      expect(countTables(rom)).toBe(3);
+    });
   });
 
   test("throws for a ROM without the code or without fonts", () => {
@@ -106,9 +116,34 @@ describe("FontTable", () => {
     expect(table.glyphAddress(0x11)).toBe(0x188);
   });
 
+  test("allows one more number after the ranges, which has no glyph", () => {
+    const table = makeTable([1, 2, 5, 0x00, 8, 1, ...glyphPointers(2)]);
+    expect(table.indices).toEqual([1, 2]);
+    expect(table.glyphAddress(1)).toBe(0x180);
+    expect(table.byteLength).toBe(6 + 2 * 2);
+  });
+
+  test("ends at the first pointer that leads nowhere", () => {
+    const table = makeTable([...ranges, ...glyphPointers(3), 0x00, 0x00]);
+    expect(table.indices).toEqual([0x10, 0x11, 0x12]);
+    expect(table.byteLength).toBe(ranges.length + 2 * 3);
+  });
+
+  test("ends where the first glyph starts", () => {
+    const firstGlyph = 0x100 + ranges.length + 2 * 2;
+    const pointer = [0x41, firstGlyph & 0xff];
+    const table = makeTable([...ranges, ...pointer, ...pointer, ...pointer]);
+    expect(table.indices).toEqual([0x10, 0x11]);
+  });
+
   test("finds no glyphs in a table with a range that ends before it starts", () => {
     const table = makeTable([5, 6, 9, 8, 0, 8, 1, ...glyphPointers(4)]);
-    expect(table.indices).toEqual([5, 6]);
+    expect(table.indices).toEqual([]);
+    expect(table.isEmpty).toBe(false);
     expect(table.glyphAddress(5)).toBeUndefined();
+  });
+
+  test("is empty if there are no ranges", () => {
+    expect(makeTable([0x00, 8, 1]).isEmpty).toBe(true);
   });
 });

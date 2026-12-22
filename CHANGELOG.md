@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Up to 5 images at the end of the list that were other data are gone in Indianapolis 500 (1,219, now 1,214), The Getaway (387, now 386) and The Addams Family Gold (438, now 437).
 - `rom.fullFrames.edit()` and `add()` don't write encodings that the game has no code for, even if some of the ROM's own images have them, and `rom.fullFrames.encodings` doesn't list them. In Road Show, two images that the game can't draw are in 0x04, so many changed images came out in 0x04 and didn't show.
 - The list of font tables ends where another table begins. Tables that were other data are gone in Black Rose (122 font tables, now 22), Star Trek: The Next Generation (115, now 63), Hurricane (66, now 29) and Slugfest (73, now 71).
+- Font tables are read the way the game reads them, so that every character in all games can be decoded. Tables that were empty now have their sprites (for example tables 28 and 38 in Medieval Madness), characters that were other data are gone (one in table 41 in Cirqus Voltaire), and a table that can't be read no longer ends the list: White Water has 32 tables (18 before), Corvette 46 (24), No Good Gofers 44 (30) and Twilight Zone 9.4H 30 (29). In the snapshot files those fonts change, and `used` for them and Dirty Harry.
 
 ## [1.4.0] - 2026-12-22
 

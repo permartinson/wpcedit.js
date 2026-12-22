@@ -111,7 +111,7 @@ function skipPointer(rom: RomData, position: number): number {
 
 /**
  * The list has no length in the ROM, so it ends at the first pointer that
- * leads nowhere, with the first table without glyphs, or where the graphics
+ * leads nowhere, with the first empty table, or where the graphics
  * table or one of the font tables begins.
  */
 function readFontTables(
@@ -129,7 +129,7 @@ function readFontTables(
   while (pointerAddress < end && followListPointer(rom, pointerAddress) !== undefined) {
     const table = readFontTable(rom, pointerAddress);
     tables.push(table);
-    if (table.indices.length === 0) {
+    if (table.isEmpty) {
       break;
     }
     endBefore(table.address);
