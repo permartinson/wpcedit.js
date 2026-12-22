@@ -64,11 +64,14 @@ function encodePackedRepeats({ values }: FrameBytes): number[] {
 }
 
 function encodePackedSkips(frame: FrameBytes): number[] {
-  const packing = pack(encodeSkips(frame, 1), ({ values }) => {
+  const makeSymbols = ({ values }: CommonValues) => {
     // The first value can be anything but 0, so take the cheapest.
     const cheapest = values.find((value) => value !== 0) ?? 1;
     return encodeSkips(frame, cheapest);
-  });
+  };
+  // In some games the code takes a count of 0 for 256, if it isn't a common
+  // value and its bits start at the last bit of a byte.
+  const packing = pack(encodeSkips(frame, 1), makeSymbols, 0);
   return packedBytes(packing);
 }
 
@@ -130,19 +133,20 @@ interface Packing {
   readonly bitCount: number;
 }
 
-/** Finds the common values that make the bit stream short. */
+/** Finds the common values that make the bit stream short. `required` is always one of them. */
 function pack(
   firstGuess: readonly number[],
   makeSymbols: (commonValues: CommonValues) => readonly number[],
+  required?: number,
 ): Packing {
   const attempts: Packing[] = [];
-  let commonValues = new CommonValues(firstGuess);
+  let commonValues = new CommonValues(firstGuess, required);
   for (let round = 0; round < PACKING_ROUNDS; round++) {
     const symbols = makeSymbols(commonValues);
     const { costs } = commonValues;
     const bitCount = symbols.reduce((sum, symbol) => sum + costs[symbol], 0);
     attempts.push({ commonValues, symbols, bitCount });
-    commonValues = new CommonValues(symbols);
+    commonValues = new CommonValues(symbols, required);
   }
   return attempts.reduce((best, attempt) => (attempt.bitCount < best.bitCount ? attempt : best));
 }

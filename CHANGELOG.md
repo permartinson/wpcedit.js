@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The list of font tables ends where another table begins. Tables that were other data are gone in Black Rose (122 font tables, now 22), Star Trek: The Next Generation (115, now 63), Hurricane (66, now 29) and Slugfest (73, now 71).
 - Font tables are read the way the game reads them, so that every character in all games can be decoded. Tables that were empty now have their sprites (for example tables 28 and 38 in Medieval Madness), characters that were other data are gone (one in table 41 in Cirqus Voltaire), and a table that can't be read no longer ends the list: White Water has 32 tables (18 before), Corvette 46 (24), No Good Gofers 44 (30) and Twilight Zone 9.4H 30 (29). In the snapshot files those fonts change, and `used` for them and Dirty Harry.
 - `WPCEdit.load()` throws a `WpcEditError` (`not-a-wpc-rom`) for something that isn't a `Uint8Array`, such as null, an array or an `ArrayBuffer`. It threw a `TypeError`, or went on with a text.
+- `WPCEdit.encodeFullFrame()`, and with it `edit()` and `add()`, could write a full frame image in 0x0A or 0x0B that the game drew wrong: some games take a count of 0 for 256 when its bits start at the last bit of a byte. It showed in about 1 of 20 images with more than 255 bytes in a row to write or skip, in the games that have these encodings (Corvette and Dirty Harry were tried). Now 0 is always one of the common values when it is used.
 
 ## [1.4.0] - 2026-12-22
 

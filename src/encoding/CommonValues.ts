@@ -30,9 +30,13 @@ export class CommonValues {
   /** The number of bits that each value 0-255 takes in the bit stream. */
   public readonly costs = new Uint8Array(ALL_VALUES.length).fill(OTHER_VALUE_BITS);
 
-  /** Takes the 8 values that are used most. */
-  constructor(symbols: readonly number[]) {
-    this.values = mostUsed(symbols, COMMON_VALUE_COUNT);
+  /** Takes the 8 values that are used most, and always `required` if it is used at all. */
+  constructor(symbols: readonly number[], required?: number) {
+    const values = mostUsed(symbols, COMMON_VALUE_COUNT);
+    if (required !== undefined && symbols.includes(required) && !values.includes(required)) {
+      values[COMMON_VALUE_COUNT - 1] = required;
+    }
+    this.values = values;
     this.values.forEach((value, place) => {
       this.costs[value] = Math.min(place + 2, COMMON_VALUE_COUNT);
     });
