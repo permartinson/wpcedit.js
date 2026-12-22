@@ -1,4 +1,3 @@
-import { PlaneStatus } from "../decoding/PlaneStatus.js";
 import type { Font } from "../images/Font.js";
 import type { KnownArea, SpaceUse } from "../space/Space.js";
 import type { StringTable } from "../strings/Strings.js";
@@ -33,13 +32,11 @@ export function systemArea(rom: RomData): KnownArea[] {
 
 /** The graphics table and the full frame images it points to. */
 export function fullFrameAreas(ctx: RomContext, count: number): KnownArea[] {
-  const { decoder, ffData } = ctx;
-  const areas = area(ffData.tableAddress, 3 * count, "graphicsTable");
+  const areas = area(ctx.graphics?.address ?? -1, 3 * count, "graphicsTable");
   for (let index = 0; index < count; index++) {
-    decoder.decodeFullFrameGraphic(index);
-    const plane = ffData.planes.plane0;
-    if (plane.status === PlaneStatus.valid) {
-      areas.push(...area(plane.address, Math.max(plane.size, 1), "image"));
+    const image = ctx.decodeFullFrame(index);
+    if (image) {
+      areas.push(...area(image.address, image.size, "image"));
     }
   }
   return areas;

@@ -1,119 +1,101 @@
 /**
- * Unit tests for the small helper classes
- * RomReader, BitReader and PlaneWriter. They use a made-up ROM, so they run
- * without any real ROM files.
+ * Unit tests for the small helper classes RomReader, BitReader, BitWriter
+ * and FrameWriter.
  */
 import { describe, expect, test } from "vitest";
-import { RomData } from "../src/rom/RomData.js";
-
-const rom = new RomData();
-import { RomReader } from "../src/rom/RomReader.js";
 import { BitReader } from "../src/decoding/BitReader.js";
-import { PlaneWriter } from "../src/decoding/PlaneWriter.js";
+import { FrameWriter } from "../src/decoding/FrameWriter.js";
+import { EndOfRomError, RomReader } from "../src/decoding/RomReader.js";
+import { BitWriter } from "../src/encoding/BitWriter.js";
+import { CommonValues } from "../src/encoding/CommonValues.js";
 
-function loadRom(bytes: number[]) {
-  const data = new Uint8Array(0x40000);
-  data.set(bytes);
-  rom.setRom(data);
+function read(bytes: number[]) {
+  return new RomReader(new Uint8Array([...bytes, 0, 0]), 0);
 }
 
 describe("RomReader", () => {
   test("reads bytes and moves forward", () => {
-    loadRom([0x11, 0x22, 0x33]);
-    const src = new RomReader(rom, 0);
-    expect(src.peek()).toBe(0x11);
-    expect(src.u8()).toBe(0x11);
-    expect(src.u8()).toBe(0x22);
-    expect(src.pos).toBe(2);
-    src.skip();
-    expect(src.pos).toBe(3);
+    const source = read([0x11, 0x22, 0x33]);
+    expect(source.peek()).toBe(0x11);
+    expect(source.next()).toBe(0x11);
+    expect(source.next()).toBe(0x22);
+    expect(source.position).toBe(2);
+    source.skip();
+    expect(source.position).toBe(3);
   });
 
-  test("knows when it reaches the end of the ROM", () => {
-    loadRom([]);
-    const src = new RomReader(rom, rom.size - 2);
-    expect(src.atEnd).toBe(false);
-    src.u8();
-    expect(src.atEnd).toBe(true);
-  });
-
-  test("shares its position with every function that gets it", () => {
-    loadRom([1, 2, 3, 4]);
-    const src = new RomReader(rom, 0);
-    const readTwo = (reader: RomReader) => reader.u8() + reader.u8();
-    expect(readTwo(src)).toBe(3);
-    expect(src.u8()).toBe(3);
+  test("throws at the end of the ROM", () => {
+    const source = new RomReader(new Uint8Array(10), 7);
+    source.next();
+    expect(() => source.next()).toThrow(EndOfRomError);
   });
 });
 
 describe("BitReader", () => {
-  test("reads a plain 8-bit value after a 0 bit", () => {
-    // 0 1010101 1 ... -> value 0b10101011
-    loadRom([0b01010101, 0b11000000]);
-    const src = new RomReader(rom, 0);
-    const bits = new BitReader(src, [0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(bits.readValue()).toBe(0b10101011);
-    expect(src.pos).toBe(1);
-    expect(bits.atByteStart).toBe(false);
+  test("reads a value of 8 bits after a 0 bit", () => {
+    const source = read([0b01010101, 0b11000000]);
+    const bits = new BitReader(source, []);
+    expect(bits.next()).toBe(0b10101011);
+    expect(source.position).toBe(1);
+    bits.finishByte();
+    expect(source.position).toBe(2);
   });
 
-  test("uses the repeat bytes after an extension bit", () => {
-    // 1 0 -> repeat byte 0; 1 1 1 0 -> repeat byte 2; 1 1111111 -> repeat byte 7
-    loadRom([0b10111011, 0b11111100]);
-    const src = new RomReader(rom, 0);
-    const bits = new BitReader(src, [10, 11, 12, 13, 14, 15, 16, 17]);
-    expect(bits.readValue()).toBe(10);
-    expect(bits.readValue()).toBe(12);
-    expect(bits.readValue()).toBe(17);
+  test("reads the place of a common value after a 1 bit", () => {
+    // 1 0 is place 0, 1 110 is place 2 and 1 1111111 is place 7.
+    const bits = new BitReader(read([0b10111011, 0b11111100]), [10, 11, 12, 13, 14, 15, 16, 17]);
+    expect([bits.next(), bits.next(), bits.next()]).toEqual([10, 12, 17]);
   });
 
-  test("moves the RomReader one byte forward per 8 bits", () => {
-    loadRom([0xff, 0x00]);
-    const src = new RomReader(rom, 0);
-    const bits = new BitReader(src, []);
-    for (let i = 0; i < 8; i++) {
-      expect(bits.readBit()).not.toBe(0);
-    }
-    expect(src.pos).toBe(1);
-    expect(bits.atByteStart).toBe(true);
+  test("doesn't skip a byte when the bits end with one", () => {
+    const source = read([0xff]);
+    const bits = new BitReader(source, [0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(bits.next()).toBe(7);
+    bits.finishByte();
+    expect(source.position).toBe(1);
+  });
+
+  test("reads what BitWriter writes", () => {
+    const values = [5, 5, 200, 0, 5, 9, 1, 2, 3, 4, 6, 7, 8, 255];
+    const common = new CommonValues(values);
+    const writer = new BitWriter(common);
+    values.forEach((value) => writer.write(value));
+    const reader = new BitReader(read(writer.bytes), common.values);
+    expect(values.map(() => reader.next())).toEqual(values);
   });
 });
 
-describe("PlaneWriter", () => {
-  test("writes rows left to right", () => {
-    const out = PlaneWriter.fullFrame("rows");
-    out.write(1);
-    out.write(2);
-    expect(out.data[0]).toBe(1);
-    expect(out.data[1]).toBe(2);
-    expect(out.count).toBe(2);
+describe("FrameWriter", () => {
+  test("writes rows from left to right", () => {
+    const frame = new FrameWriter("rows");
+    frame.write(1);
+    frame.skip();
+    frame.xor(3);
+    expect([...frame.data.subarray(0, 3)]).toEqual([1, 0, 0]);
+    expect([...frame.skipped.subarray(0, 3)]).toEqual([0, 0xff, 0]);
+    expect([...frame.xorFlags.subarray(0, 3)]).toEqual([0, 0, 0xff]);
+    expect([...frame.xorBits.subarray(0, 3)]).toEqual([0, 0, 3]);
   });
 
-  test("writes columns top to bottom, then moves to the next column", () => {
-    const out = PlaneWriter.fullFrame("columns");
+  test("writes columns from top to bottom, then moves to the next column", () => {
+    const frame = new FrameWriter("columns");
     for (let i = 0; i < 33; i++) {
-      out.write(i + 1);
+      frame.write(i + 1);
     }
-    expect(out.data[0]).toBe(1); // row 0, column 0
-    expect(out.data[16]).toBe(2); // row 1, column 0
-    expect(out.data[31 * 16]).toBe(32); // row 31, column 0
-    expect(out.data[1]).toBe(33); // row 0, column 1
+    expect(frame.data[0]).toBe(1); // row 0, column 0
+    expect(frame.data[16]).toBe(2); // row 1, column 0
+    expect(frame.data[31 * 16]).toBe(32); // row 31, column 0
+    expect(frame.data[1]).toBe(33); // row 0, column 1
   });
 
   test("is full after 512 bytes", () => {
-    const out = PlaneWriter.fullFrame("columns");
+    const frame = new FrameWriter("columns");
     for (let i = 0; i < 511; i++) {
-      out.write(0xaa);
+      frame.write(0xaa);
     }
-    expect(out.full).toBe(false);
-    out.write(0xbb);
-    expect(out.full).toBe(true);
-    expect(out.data[511]).toBe(0xbb);
-    expect(out.data.every((value) => value !== 0)).toBe(true);
-  });
-
-  test("supports other sizes than a full frame", () => {
-    const out = new PlaneWriter(new Uint8Array(6), "rows", 12, 3);
-    expect(out.capacity).toBe(6);
+    expect(frame.isFull).toBe(false);
+    frame.write(0xbb);
+    expect(frame.isFull).toBe(true);
+    expect(frame.data[511]).toBe(0xbb);
   });
 });

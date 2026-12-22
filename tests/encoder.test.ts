@@ -7,7 +7,8 @@
  */
 import { describe, expect, test } from "vitest";
 import { WPCEdit, DmdImage } from "../src/WPCEdit.js";
-import { decodeFullFrameBytes, ENCODABLE } from "../src/encoding/Encoder.js";
+import { decodeFullFrameBytes } from "../src/decoding/decodeFullFrame.js";
+import { ENCODABLE } from "../src/encoding/encodeFullFrame.js";
 import { mergePlanes } from "../src/images/Compose.js";
 import { loadRom, romFiles } from "./helpers/roms.js";
 
@@ -178,7 +179,7 @@ describe.skipIf(romFiles.length === 0)("encodeFullFrame on every image in the RO
             shown(background, image),
           );
         }
-        const size = rom.context.ffData.planes.plane0.size;
+        const size = rom.fullFrames.info(index)!.size;
         original += size;
         encoded += result.bytes.length;
         if (result.bytes.length > size) {

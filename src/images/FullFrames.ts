@@ -1,4 +1,3 @@
-import { PlaneStatus } from "../decoding/PlaneStatus.js";
 import { DMD_HEIGHT, DMD_WIDTH } from "../decoding/display.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { DmdImage } from "./DmdImage.js";
@@ -6,7 +5,7 @@ import type { FullFrameEditOptions, FullFrameInfo, ImageEditor } from "./ImageEd
 
 /** The full frame images of a ROM. */
 export class FullFrames {
-  private _count = -1;
+  private cachedCount: number | undefined;
 
   constructor(
     private readonly ctx: RomContext,
@@ -18,28 +17,31 @@ export class FullFrames {
    * ROM, so it ends at the first entry that isn't a valid image.
    */
   public get count(): number {
-    if (this._count < 0) {
-      this._count = this.ctx.decoder.countFullFrameImages();
+    if (this.cachedCount === undefined) {
+      let count = 0;
+      while (this.ctx.decodeFullFrame(count)) {
+        count++;
+      }
+      this.cachedCount = count;
     }
-    return this._count;
+    return this.cachedCount;
   }
 
   /** The full frame image at the index, or null if it can't be decoded. */
   public get(index: number): DmdImage | null {
-    this.ctx.decoder.decodeFullFrameGraphic(index);
-    const plane = this.ctx.ffData.planes.plane0;
-    if (plane.status != PlaneStatus.valid) {
+    const image = this.ctx.decodeFullFrame(index);
+    if (!image) {
       return null;
     }
     return new DmdImage({
       width: DMD_WIDTH,
       height: DMD_HEIGHT,
-      planes: [plane.data.slice()],
-      mask: plane.skipped.slice(),
-      xor: plane.xorBits.slice(),
-      xorFlags: plane.xorFlags.slice(),
-      encoding: plane.encoding,
-      address: plane.address,
+      planes: [image.data],
+      mask: image.skipped,
+      xor: image.xorBits,
+      xorFlags: image.xorFlags,
+      encoding: image.encoding,
+      address: image.address,
     });
   }
 
@@ -111,7 +113,7 @@ export class FullFrames {
 
   /** Forgets the cached count, after the ROM has changed. */
   public reset() {
-    this._count = -1;
+    this.cachedCount = undefined;
   }
 
   public *[Symbol.iterator](): IterableIterator<DmdImage | null> {

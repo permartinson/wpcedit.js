@@ -3,8 +3,8 @@ import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "./decoding/display.js";
 import { Rom } from "./rom/Rom.js";
 import { DmdImage } from "./images/DmdImage.js";
 import { mergePlanes, placeInFullFrame } from "./images/Compose.js";
-import { encodeFullFrameInput, fullFrameInput } from "./encoding/Encoder.js";
-import type { EncodeOptions, EncodeResult } from "./encoding/Encoder.js";
+import { encodeFullFrame } from "./encoding/encodeFullFrame.js";
+import type { EncodeOptions, EncodeResult } from "./encoding/encodeFullFrame.js";
 
 export { DmdImage } from "./images/DmdImage.js";
 export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./images/DmdImage.js";
@@ -13,7 +13,7 @@ export type { Font } from "./images/Font.js";
 export type { FullFrames } from "./images/FullFrames.js";
 export type { RomChecksum } from "./rom/Checksum.js";
 export type { Reference, TableLocation } from "./rom/Rom.js";
-export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/Encoder.js";
+export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/encodeFullFrame.js";
 export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./strings/Strings.js";
 export type {
   PageSpace,
@@ -93,7 +93,7 @@ export class WPCEdit {
    * data, the wrong size, or a mask byte that isn't 0x00 or 0xFF.
    */
   public static encodeFullFrame(image: DmdImage, options: EncodeOptions = {}): EncodeResult {
-    return encodeFullFrameInput(fullFrameInput(image), options);
+    return encodeFullFrame(image, options);
   }
 
   /** Logs which tables the library finds, and why it skips something, to the console. */

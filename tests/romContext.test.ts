@@ -1,5 +1,5 @@
 /**
- * Each RomContext holds its own ROM and decoding state, so two ROMs can be
+ * Each RomContext holds its own ROM and tables, so two ROMs can be
  * open at the same time. Uses Attack from Mars and Medieval Madness.
  * Skipped when the ROM files are missing.
  */
@@ -17,8 +17,7 @@ function open(file: string) {
 }
 
 function fingerprint(ctx: RomContext, image: number) {
-  ctx.decoder.decodeFullFrameGraphic(image);
-  return createHash("sha1").update(ctx.ffData.planes.plane0.data).digest("hex");
+  return createHash("sha1").update(ctx.decodeFullFrame(image)!.data).digest("hex");
 }
 
 describe.skipIf(!files.every(hasRom))("two ROMs at the same time", () => {

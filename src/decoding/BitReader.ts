@@ -1,84 +1,60 @@
-import { RomReader } from "../rom/RomReader.js";
+import type { RomReader } from "./RomReader.js";
+
+/** The number of common values in the header of an image with a bit stream. */
+export const COMMON_VALUE_COUNT = 8;
 
 /**
- * Reads the bit stream used by image encodings 0x04/0x05 and 0x0A/0x0B.
+ * Reads the bit stream of encodings 0x04, 0x05, 0x0A and 0x0B, where the 8
+ * most common values take fewer bits. A value is one of:
  *
- * This replaces `ReadNextBit()` and `ReadNext8BitValue()` in DMD.cpp, and the
- * `ReadMask` and `RepeatBytes` fields of their `ImageHeader` argument. The
- * bits are read from a `RomReader`, which moves one byte forward each time
- * all 8 bits of the current byte have been read.
+ * - a 0 bit, then the 8 bits of the value, the highest first,
+ * - a 1 bit, then the place (0-7) of a common value: as many 1 bits, then a
+ *   0 bit unless the place is 7.
  */
 export class BitReader {
   /** The bit to read next in the current byte, from 0x80 down to 0x01. */
-  public readMask = 0x80;
+  private mask = 0x80;
 
   constructor(
-    private readonly src: RomReader,
-    private readonly repeatBytes: number[],
+    private readonly source: RomReader,
+    private readonly commonValues: readonly number[],
   ) {}
 
-  /** True when the next bit is the first bit of a byte. */
-  public get atByteStart(): boolean {
-    return this.readMask == 0x80;
+  public next(): number {
+    return this.nextBit() ? this.commonValues[this.nextPlace()] : this.nextByte();
   }
 
-  /** Returns the next bit: 0, or a non-zero value if the bit is set. */
-  public readBit(): number {
-    const bit = this.src.peek() & this.readMask;
-    this.readMask >>= 1;
-    if (!this.readMask) {
-      this.readMask = 0x80;
-      this.src.skip();
-      if (this.src.atEnd) {
-        return 0x00;
-      }
+  /** Moves past the current byte if some of its bits have been read. */
+  public finishByte() {
+    if (this.mask !== 0x80) {
+      this.source.position++;
+      this.mask = 0x80;
     }
-    return bit;
   }
 
-  /**
-   * Returns the next 8-bit value.
-   *
-   * A 0 bit is followed by 8 bits holding the value. A 1 bit (the extension
-   * bit) is followed by up to 7 more 1 bits; their count selects one of the
-   * 8 repeat bytes from the image header.
-   */
-  public readValue(): number {
-    const extended = this.readBit();
-    if (this.src.atEnd) {
-      return 0x00;
+  private nextPlace(): number {
+    let place = 0;
+    while (place < COMMON_VALUE_COUNT - 1 && this.nextBit()) {
+      place++;
     }
+    return place;
+  }
 
-    if (extended) {
-      let onesCount = 0;
-      for (let i = 0; i < 7; i++) {
-        // at most 7 one-bits to follow
-        if (this.readBit()) {
-          onesCount++;
-        } else {
-          i = 7;
-        }
-        if (this.src.atEnd) {
-          return 0x00;
-        }
-      }
-      return this.repeatBytes[onesCount];
-    }
-
-    //
-    // Read the next 8 bits and return the value.
-    //
-    let writeMask = 0x80;
-    let value = 0x00;
+  private nextByte(): number {
+    let value = 0;
     for (let i = 0; i < 8; i++) {
-      if (this.readBit()) {
-        value |= writeMask;
-      }
-      if (this.src.atEnd) {
-        return 0x00;
-      }
-      writeMask >>= 1;
+      value = (value << 1) | (this.nextBit() ? 1 : 0);
     }
     return value;
+  }
+
+  private nextBit(): boolean {
+    const isSet = (this.source.peek() & this.mask) !== 0;
+    this.mask >>= 1;
+    if (this.mask === 0) {
+      this.mask = 0x80;
+      this.source.skip();
+    }
+    return isSet;
   }
 }

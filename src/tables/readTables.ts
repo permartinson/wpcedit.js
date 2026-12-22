@@ -40,7 +40,8 @@ const FONT_LOOKUP: BytePattern = [
   0xbe, null, null, 0x3a, 0x58, 0x3a, 0xd6, null, 0x34, 0x04,
   LDB_OR_JSR, null, null, LDB_OR_JSR, null, null,
 ];
-const POINTER_LENGTH = 3;
+/** A 2-byte address and a page number. */
+export const POINTER_LENGTH = 3;
 
 /** Finds the font and graphics tables. Throws if the ROM has no font tables that can be read. */
 export function readTables(rom: RomData): RomTables {

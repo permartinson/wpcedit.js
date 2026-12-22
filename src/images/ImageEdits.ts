@@ -1,5 +1,6 @@
 import { hex } from "../rom/hex.js";
-import { PlaneStatus } from "../decoding/PlaneStatus.js";
+import { decodeFullFrameBytes } from "../decoding/decodeFullFrame.js";
+import type { GlyphInfo } from "../decoding/glyphLayout.js";
 import {
   BANKED_ADDRESS,
   FIXED_ADDRESS,
@@ -8,10 +9,9 @@ import {
   PAGE_LENGTH,
 } from "../rom/layout.js";
 import { DmdImage } from "./DmdImage.js";
-import { decodeFullFrameBytes, encodeFullFrameInput, fullFrameInput } from "../encoding/Encoder.js";
-import type { EncodeOptions } from "../encoding/Encoder.js";
-import { EDITABLE_HEADERS, encodeGlyph } from "./Glyphs.js";
-import type { GlyphInfo } from "./Glyphs.js";
+import { encodeFullFrame } from "../encoding/encodeFullFrame.js";
+import type { EncodeOptions } from "../encoding/encodeFullFrame.js";
+import { EDITABLE_HEADERS, encodeGlyph } from "../encoding/encodeGlyph.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { isMarker, markerBytes, MARKER_LENGTH } from "../space/Space.js";
 import type { KnownArea, RomSpace } from "../space/Space.js";
@@ -133,23 +133,18 @@ export class ImageEditor {
   // ------------------------------------------------------------ full frames
 
   public fullFrameInfo(index: number): FullFrameInfo | null {
-    const { decoder, ffData, rom } = this.host.ctx;
     if (!Number.isInteger(index) || index < 0) {
       return null;
     }
-    decoder.decodeFullFrameGraphic(index);
-    const plane = ffData.planes.plane0;
-    if (plane.status != PlaneStatus.valid) {
+    const { ctx } = this.host;
+    const image = ctx.decodeFullFrame(index);
+    const pointerAddress = ctx.fullFramePointer(index);
+    if (!image || pointerAddress === undefined) {
       return null;
     }
-    const size = plane.size;
-    return {
-      address: plane.address,
-      pointerAddress: ffData.tableAddress + 3 * index,
-      typeByte: rom.data[plane.address],
-      size,
-      room: Math.max(size, this.rooms?.get(plane.address) ?? 0),
-    };
+    const { address, typeByte, size } = image;
+    const room = Math.max(size, this.rooms?.get(address) ?? 0);
+    return { address, pointerAddress, typeByte, size, room };
   }
 
   public fullFrameUsages(index: number): number[] {
@@ -173,8 +168,7 @@ export class ImageEditor {
   ): number[] {
     this.remember();
     const info = this.requireFullFrame(index);
-    const input = fullFrameInput(image);
-    const result = encodeFullFrameInput(input, {
+    const result = encodeFullFrame(image, {
       encodings: options.encodings ?? this.encodings!,
       prefer: info.typeByte & 0x0f,
     });
@@ -202,7 +196,7 @@ export class ImageEditor {
 
   public addFullFrame(image: DmdImage, page?: number, options: FullFrameEditOptions = {}): number {
     this.remember();
-    const result = encodeFullFrameInput(fullFrameInput(image), {
+    const result = encodeFullFrame(image, {
       encodings: options.encodings ?? this.encodings!,
     });
     const address = this.writeAdded(result.bytes, page === undefined ? this.bankedPages() : [page]);
@@ -248,14 +242,12 @@ export class ImageEditor {
 
   /** Throws if image `index` doesn't show what `bytes` show. */
   private checkFullFrame(index: number, bytes: Uint8Array) {
-    const expected = decodeFullFrameBytes(bytes)!;
-    const info = this.fullFrameInfo(index);
-    const plane = this.host.ctx.ffData.planes.plane0;
+    const expected = decodeFullFrameBytes(bytes);
+    const actual = this.host.ctx.decodeFullFrame(index);
     const same =
-      info !== null &&
-      info.size == bytes.length &&
-      expected.data.every((b, i) => plane.data[i] == b) &&
-      expected.skipped.every((b, i) => plane.skipped[i] == b);
+      actual?.size === bytes.length &&
+      expected?.data.every((byte, i) => actual.data[i] === byte) &&
+      expected.skipped.every((byte, i) => actual.skipped[i] === byte);
     if (!same) {
       throw new Error(`Image ${index} didn't come out as written, so nothing was changed.`);
     }

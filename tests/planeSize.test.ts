@@ -1,23 +1,17 @@
 /**
  * size is the number of ROM bytes a full frame image takes up,
  * including its type byte.
- * This test uses a made-up ROM with one graphics table entry.
+ * This test uses made-up ROMs.
  */
 import { describe, expect, test } from "vitest";
-import { RomContext } from "../src/rom/RomContext.js";
+import { decodeFullFrame } from "../src/decoding/decodeFullFrame.js";
 
-const tableAddress = 0x100;
-const imageAddress = 0x38010; // WPC address 0x8010 in non-banked ROM (256 KB ROM)
+const imageAddress = 0x38010;
 
 function decodeImage(image: number[]) {
   const data = new Uint8Array(0x40000);
-  data.set([0x80, 0x10, 0xff], tableAddress); // graphics table entry 0 -> 0x8010
   data.set(image, imageAddress);
-  const ctx = new RomContext();
-  ctx.rom.setRom(data);
-  ctx.ffData.tableAddress = tableAddress;
-  ctx.decoder.decodeFullFrameGraphic(0);
-  return ctx.ffData.planes.plane0;
+  return decodeFullFrame(data, imageAddress)!;
 }
 
 describe("size", () => {

@@ -1,9 +1,11 @@
-import { PlaneStatus } from "../decoding/PlaneStatus.js";
+import { decodeGlyphPlanes, readGlyphLayout } from "../decoding/glyphLayout.js";
+import type { GlyphInfo } from "../decoding/glyphLayout.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { DmdImage } from "./DmdImage.js";
-import { readGlyphLayout } from "./Glyphs.js";
-import type { GlyphInfo } from "./Glyphs.js";
 import type { GlyphUsage, ImageEditor } from "./ImageEdits.js";
+
+/** The `encoding` of a glyph, since glyphs have a header instead. */
+const NO_ENCODING = 255;
 
 /** A font or sprite table in a ROM. */
 export class Font {
@@ -74,32 +76,13 @@ export class Font {
    * xorFlags are always null, since fonts and sprites have no such data.
    */
   public glyph(index: number): DmdImage | null {
-    if (!this.indices.includes(index)) {
+    const info = this.info(index);
+    const planes = info && decodeGlyphPlanes(this.ctx.rom.data, info);
+    if (!info || !planes) {
       return null;
     }
-    const vs = this.ctx.vsData;
-    vs.currentTableIndex = this.index;
-    vs.currentImageIndex = index;
-    vs.currentImageXShift = 0;
-    vs.currentImageYShift = 0;
-    this.ctx.decoder.decodeVariableSizedImageData();
-    const { plane0, plane1 } = vs.planes;
-    if (plane0.status != PlaneStatus.valid) {
-      return null;
-    }
-    const planes = [plane0.data.slice()];
-    if (plane1.status == PlaneStatus.valid) {
-      planes.push(plane1.data.slice());
-    }
-    return new DmdImage({
-      width: vs.currentImageXSize,
-      height: vs.currentImageYSize,
-      planes,
-      // Fonts and sprites have no mask or XOR data in the ROM, so mask,
-      // xor and xorFlags are null.
-      encoding: plane0.encoding,
-      address: vs.address,
-    });
+    const { width, height, address } = info;
+    return new DmdImage({ width, height, planes, encoding: NO_ENCODING, address });
   }
 
   /**
@@ -111,19 +94,7 @@ export class Font {
     if (!this.indices.includes(index)) {
       return null;
     }
-    const table = this.ctx.fontTables[this.index];
-    const pointerAddress = table.glyphPointerAddress(index);
-    const address = table.glyphAddress(index);
-    if (pointerAddress === undefined || address === undefined) {
-      return null;
-    }
-    return readGlyphLayout(
-      this.ctx.rom.data,
-      address,
-      pointerAddress,
-      table.glyphHeight,
-      (position) => table.followPointer(position) ?? -1,
-    );
+    return readGlyphLayout(this.ctx.rom.data, this.ctx.fontTables[this.index], index) ?? null;
   }
 
   /** Goes through the glyphs in the table, with their indices. */

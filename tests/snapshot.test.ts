@@ -21,7 +21,6 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit, type DmdImage } from "../src/WPCEdit.js";
-import type { RomContext } from "../src/rom/RomContext.js";
 import { readRom, romDir, romFiles } from "./helpers/roms.js";
 
 const snapshotDir = join(__dirname, "snapshots");
@@ -59,24 +58,9 @@ function imageFingerprint(image: DmdImage): string {
   );
 }
 
-// A glyph that can't be decoded is null. The snapshot has a fingerprint of
-// what the decoder left for it, so that is read from the decoding state.
-function invalidFingerprint(ctx: RomContext): string {
-  const vs = ctx.vsData;
-  const plane = vs.planes.plane0;
-  return fingerprint(
-    plane.data,
-    plane.skipped,
-    plane.xorBits,
-    zeros,
-    vs.currentImageXSize,
-    vs.currentImageYSize,
-    0,
-    0,
-    plane.encoding,
-    vs.address,
-  );
-}
+// A glyph that can't be decoded is null. The snapshots were made when it was
+// an empty image without a size or an address.
+const missingGlyph = fingerprint(zeros, zeros, zeros, zeros, 0, 0, 0, 0, 255, -1);
 
 function describeRom(data: Uint8Array) {
   const rom = WPCEdit.load(data);
@@ -104,9 +88,7 @@ function describeRom(data: Uint8Array) {
   // Variable sized images (fonts and sprites): one line per font.
   const fonts: string[] = [];
   for (const font of rom.fonts) {
-    const glyphs = [...font].map(([, glyph]) =>
-      glyph ? imageFingerprint(glyph) : invalidFingerprint(ctx),
-    );
+    const glyphs = [...font].map(([, glyph]) => (glyph ? imageFingerprint(glyph) : missingGlyph));
     const indices = font.indices;
     const ranges = indices.length
       ? `${hex(indices[0])}-${hex(indices[indices.length - 1])}`
