@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
 ### Added
 - Games with a segment display instead of a dot matrix display can be loaded: Funhouse, Harley-Davidson and The Machine: Bride of Pin-Bot were tried. They have no fonts and no full frame images, so `rom.fonts` is empty, `rom.fullFrames.count` is 0, and `rom.fontTable` and `rom.graphicsTable` have -1. Strings, free space and the checksum work as in other games. A ROM without code that looks up fonts is taken for such a game only if it has the function that looks up strings. Three snapshot files are new.
 - ROMs of 128 KB can be loaded (Harley-Davidson).
@@ -199,7 +201,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/permartinson/wpcedit.js/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/permartinson/wpcedit.js/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/permartinson/wpcedit.js/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/permartinson/wpcedit.js/compare/v1.3.0...v1.3.1
