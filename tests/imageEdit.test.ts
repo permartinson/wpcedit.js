@@ -427,6 +427,13 @@ describe.skipIf(graphicRoms.length === 0).each(graphicRoms)("glyphs in %s", (nam
     expect(() => found.font.edit(found.index, masked)).toThrow(/no mask/);
     const tall = DmdImage.fromPixels(8, 33, new Array(8 * 33).fill(1));
     expect(() => found.font.edit(found.index, tall)).toThrow(/1-128 pixels wide and 1-32 high/);
+    const glyph = DmdImage.fromPixels(16, 4, new Array(64).fill(1));
+    const [plane] = glyph.planes;
+    const threePlanes = new DmdImage({ ...glyph, planes: [plane, plane, plane] });
+    expect(() => found.font.edit(found.index, threePlanes)).toThrow(/at most two planes/);
+    const shortPlane = new DmdImage({ ...glyph, planes: [plane.subarray(1)] });
+    expect(() => found.font.edit(found.index, shortPlane)).toThrow(/Plane 0 has/);
+    expect(() => found.font.edit(256, glyph)).toThrow(/no glyph 256/);
     expect(() => found.font.move(found.index, found.info.address + 1)).toThrow(
       /not where a glyph starts/,
     );

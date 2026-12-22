@@ -56,6 +56,17 @@ describe.skipIf(graphicRoms.length === 0)("Rom", () => {
     });
   }
 
+  test("copies a Buffer, which slice() doesn't, so that changes can be undone", () => {
+    const data = Buffer.from(readRom(graphicRoms[0]));
+    const rom = WPCEdit.load(data);
+    const before = rom.toBytes();
+    rom.checksum.update(99, true);
+    expect(Buffer.compare(data, before)).toBe(0);
+    rom.revert();
+    expect(Buffer.compare(rom.toBytes(), before)).toBe(0);
+    expect(rom.toBytes().constructor).toBe(Uint8Array);
+  });
+
   test("checksum changes the ROM, and revert() undoes it", () => {
     const data = readRom(graphicRoms[0]);
     const rom = WPCEdit.load(data);

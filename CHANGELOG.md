@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `WPCEdit.load()` throws a `WpcEditError` (`not-a-wpc-rom`) for something that isn't a `Uint8Array`, such as null, an array or an `ArrayBuffer`. It threw a `TypeError`, or went on with a text.
 - `WPCEdit.encodeFullFrame()`, and with it `edit()` and `add()`, could write a full frame image in 0x0A or 0x0B that the game drew wrong: some games take a count of 0 for 256 when its bits start at the last bit of a byte. It showed in about 1 of 20 images with more than 255 bytes in a row to write or skip, in the games that have these encodings (Corvette and Dirty Harry were tried). Now 0 is always one of the common values when it is used.
 - `DmdImage.fromBmp()` throws a `WpcEditError` (`invalid-bmp`) for a file that ends in the middle of its colours, or says that it has more than there can be. It threw a `RangeError`.
+- `WPCEdit.load()` copies a Node.js `Buffer` as well. The ROM used to share its bytes with the buffer, so changes were made in the buffer too, and `revert()` and `space` did not know the original. `new Uint8Array(buffer)`, as in the README, always worked.
 
 ## [1.4.0] - 2026-12-22
 

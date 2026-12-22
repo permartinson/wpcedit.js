@@ -52,7 +52,7 @@ export class WPCEdit {
   ): DmdImage {
     const planes = glyph.planes.map((_, plane) => {
       const behind = background?.planes[plane] ?? background?.planes[0];
-      const frame = behind?.slice() ?? new Uint8Array(FULL_FRAME_BYTES);
+      const frame = behind ? new Uint8Array(behind) : new Uint8Array(FULL_FRAME_BYTES);
       drawGlyph(frame, glyph, plane, x, y);
       return frame;
     });

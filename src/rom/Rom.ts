@@ -89,7 +89,7 @@ export class Rom {
       space: this.space,
       write: (writes) => this.write(writes),
     });
-    this.reload(data.slice());
+    this.reload(data);
   }
 
   /** Reads a ROM file. Copies the data, and throws a WpcEditError if it isn't a WPC ROM. */
@@ -97,7 +97,8 @@ export class Rom {
     if (!ArrayBuffer.isView(data) || data.BYTES_PER_ELEMENT !== 1) {
       throw new WpcEditError("not-a-wpc-rom", "The bytes of the ROM must be in a Uint8Array.");
     }
-    return new Rom(data);
+    // A new array is always a copy, but slice() isn't: a Node.js Buffer shares its bytes with it.
+    return new Rom(new Uint8Array(data));
   }
 
   /** @internal The decoding state, for tests. */
