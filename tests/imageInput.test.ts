@@ -4,7 +4,8 @@
  * with fromBmp(), and must be the same.
  */
 import { describe, expect, test } from "vitest";
-import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
+import { DmdImage, WPCEdit, WpcEditError } from "../src/WPCEdit.js";
+import { makeRandom } from "./helpers/random.js";
 import { loadRom, graphicRoms } from "./helpers/roms.js";
 
 /** A BMP file with a palette (1, 4 or 8 bits) or true colour (24 or 32 bits). */
@@ -107,6 +108,23 @@ describe("fromPixels", () => {
 });
 
 describe("fromBmp", () => {
+  test("refuses a broken file with a WpcEditError, whatever is wrong with it", () => {
+    const { below } = makeRandom(9);
+    const whole = DmdImage.fromPixels(20, 10, new Array(200).fill(1)).toBmp();
+    const headersLength = 62;
+    for (let round = 0; round < 2000; round++) {
+      const file = whole.slice(0, below(2) === 0 ? whole.length : below(whole.length));
+      for (let i = 0; i < 3; i++) {
+        file[below(headersLength)] = [0, 1, 0xff, below(256)][below(4)];
+      }
+      try {
+        DmdImage.fromBmp(file);
+      } catch (error) {
+        expect(error).toBeInstanceOf(WpcEditError);
+      }
+    }
+  });
+
   const expected = pixels(13, 5);
 
   test("reads 1, 4, 8, 24 and 32 bits per pixel, bottom-up and top-down", () => {

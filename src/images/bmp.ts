@@ -158,7 +158,11 @@ function readPixelFormat(view: DataView): number {
 
 function readPalette(view: DataView, bitsPerPixel: number): number[] {
   const start = FILE_HEADER_LENGTH + view.getUint32(FIELD.infoHeaderSize, true);
-  const length = view.getUint32(FIELD.colorCount, true) || 1 << bitsPerPixel;
+  const most = 1 << bitsPerPixel;
+  const length = Math.min(view.getUint32(FIELD.colorCount, true) || most, most);
+  if (start + COLOR_LENGTH * length > view.byteLength) {
+    throw new WpcEditError("invalid-bmp", "The BMP file ends in the middle of its colours.");
+  }
   return Array.from(
     { length },
     (_, i) => view.getUint32(start + COLOR_LENGTH * i, true) & 0xffffff,
