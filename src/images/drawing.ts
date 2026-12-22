@@ -1,7 +1,5 @@
-import { DMD_HEIGHT, DMD_WIDTH } from "../decoding/display.js";
+import { DMD_HEIGHT, DMD_WIDTH, ROW_BYTES } from "../decoding/display.js";
 import type { DmdImage } from "./DmdImage.js";
-
-const ROW_BYTES = DMD_WIDTH / 8;
 
 /**
  * Draws one plane of a glyph into a plane of a full frame, with its top left

@@ -1,5 +1,6 @@
 import { BANKED_ADDRESS, FIXED_ADDRESS, FIXED_PAGE } from "../rom/layout.js";
 import type { RomData } from "../rom/RomData.js";
+import { POINTER_LENGTH } from "../tables/pointers.js";
 import { findLdx, INSTRUCTION_LENGTH, ldxTarget, Opcode, readString } from "./instructions.js";
 import type { LookupFunction } from "./lookupFunction.js";
 import type { FoundString, FoundStringTable, StringSource } from "./StringTable.js";
@@ -8,7 +9,6 @@ import type { FoundString, FoundStringTable, StringSource } from "./StringTable.
 const HEADER_LENGTH = 3;
 /** An entry is a 2-byte address. */
 const ENTRY_LENGTH = 2;
-const POINTER_LENGTH = 3;
 const MAX_STRINGS = 4096;
 const MAX_STRING_LENGTH = 256;
 const MAX_GAME_GROUPS = 256;

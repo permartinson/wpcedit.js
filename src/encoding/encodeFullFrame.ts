@@ -1,5 +1,11 @@
 import { decodeFullFrameBytes } from "../decoding/decodeFullFrame.js";
-import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES, planePosition } from "../decoding/display.js";
+import {
+  DMD_HEIGHT,
+  DMD_WIDTH,
+  FULL_FRAME_BYTES,
+  planePosition,
+  ROW_BYTES,
+} from "../decoding/display.js";
 import type { Direction } from "../decoding/display.js";
 import { FRAME_ENCODINGS } from "../decoding/frameEncodings.js";
 import type { DmdImage } from "../images/DmdImage.js";
@@ -42,8 +48,6 @@ interface FramePlanes {
   /** 0xFF where the game leaves 8 pixels as they are, and 0x00 where it writes them. */
   readonly mask: Uint8Array | null;
 }
-
-const ROW_BYTES = DMD_WIDTH / 8;
 
 /**
  * Encodes a full frame image in every encoding that can show it, checks each
