@@ -94,6 +94,9 @@ export class Rom {
 
   /** Reads a ROM file. Copies the data, and throws a WpcEditError if it isn't a WPC ROM. */
   public static load(data: Uint8Array): Rom {
+    if (!ArrayBuffer.isView(data) || data.BYTES_PER_ELEMENT !== 1) {
+      throw new WpcEditError("not-a-wpc-rom", "The bytes of the ROM must be in a Uint8Array.");
+    }
     return new Rom(data);
   }
 
