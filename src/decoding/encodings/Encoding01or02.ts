@@ -1,4 +1,4 @@
-import { WriteTypes } from "../../rom/Constants.js";
+import type { Direction } from "../PlaneWriter.js";
 import { RomReader } from "../../rom/RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 
@@ -22,7 +22,7 @@ export function decode01(src: RomReader): Uint8Array {
   // encoding method writes in columns from LEFT to RIGHT starting at the top
   // left and ending at the bottom right of the DMD.
   //
-  return decode01or02(src, WriteTypes.Columns);
+  return decode01or02(src, "columns");
 }
 
 export function decode02(src: RomReader): Uint8Array {
@@ -58,10 +58,10 @@ export function decode02(src: RomReader): Uint8Array {
   // <Special Flag Byte>.  The length should not be 0, if the length is zero, then
   // the pattern will end up being repeated 256 times.
   //
-  return decode01or02(src, WriteTypes.Rows);
+  return decode01or02(src, "rows");
 }
 
-function decode01or02(src: RomReader, direction: number) {
+function decode01or02(src: RomReader, direction: Direction) {
   const out = PlaneWriter.fullFrame(direction);
 
   const specialFlagByte = src.u8();

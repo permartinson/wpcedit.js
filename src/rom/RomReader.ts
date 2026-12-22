@@ -1,41 +1,31 @@
 import type { RomData } from "./RomData.js";
 
-/**
- * Reads bytes from the ROM and remembers its position.
- *
- * This replaces the `unsigned char **SourcePtr` arguments in DMD.cpp. In C,
- * several functions share one read position by passing a pointer to a
- * pointer. Here they share one `RomReader` object instead, so a function that
- * reads three bytes moves the position for its caller too.
- *
- *   C:  ch = **SourcePtr; (*SourcePtr)++;
- *   TS: ch = src.u8();
- */
+/** Reads bytes from the ROM and remembers its position. */
 export class RomReader {
   constructor(
     private readonly rom: RomData,
     public pos: number,
   ) {}
 
-  /** Returns the byte at the current position (plus `offset`) without moving. */
-  public peek(offset = 0): number {
-    return this.rom.byteAtAddr(this.pos + offset);
+  /** The byte at the current position, without moving. */
+  public peek(): number {
+    return this.rom.byteAt(this.pos);
   }
 
-  /** Returns the byte at the current position and moves one byte forward. */
+  /** The byte at the current position. Moves one byte forward. */
   public u8(): number {
-    const value = this.rom.byteAtAddr(this.pos);
+    const value = this.peek();
     this.pos++;
     return value;
   }
 
-  /** Moves forward without reading. */
-  public skip(count = 1) {
-    this.pos += count;
+  /** Moves one byte forward without reading. */
+  public skip() {
+    this.pos++;
   }
 
-  /** True when the position has reached the end of the ROM (`CommonData.EndPtr` in DMD.cpp). */
+  /** True at the last byte of the ROM, which is never part of an image (it is a 6809 vector). */
   public get atEnd(): boolean {
-    return this.pos >= this.rom.endPtr;
+    return this.pos >= this.rom.size - 1;
   }
 }

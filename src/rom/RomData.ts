@@ -1,53 +1,39 @@
-import { WPC } from "./Constants.js";
-import { logStr } from "./Helpers.js";
+import { AddressMap } from "./AddressMap.js";
+import { ROM_SIZES } from "./layout.js";
 
-/** The ROM image and its layout, like CommonData in the original WPC Edit. */
+/** The bytes of a ROM. */
 export class RomData {
-  private currentData: Uint8Array = new Uint8Array(0);
-  public size: number = 0;
-  public startPtr: number = 0;
-  public endPtr: number = 0;
-  public totalPages: number = 0; // includes non-banked, conceptual pages (2 pages nonbanked)
-  public basePageIndex: number = 0;
-  public vSImageTableMap: number[][] = [[0]]; // a map of all variable sized image tables, and images
+  private bytes: Uint8Array = new Uint8Array(0);
+  private addressMap = AddressMap.of(this.bytes);
 
-  public byteAtAddr(addr: number) {
-    if (addr > this.size) {
-      logStr("ERROR: Address is out of range!");
-    }
-    return this.currentData[addr] & 0xff;
-  }
-
+  /** Uses the data, without copying it. Throws if it doesn't have the size of a WPC ROM. */
   public setRom(data: Uint8Array) {
-    const length = data.length;
-    const status = { error: false, msg: "" };
-    if (length != 0x40000 && length != 0x80000 && length != 0x100000) {
-      const msg = "The file doesn't appear to be a WPC rom image.";
-      logStr(msg);
-      status.error = true;
-      status.msg = msg;
-      return status;
+    if (!ROM_SIZES.includes(data.length)) {
+      throw new Error("The file doesn't appear to be a WPC rom image.");
     }
-    this.size = length;
-    this.endPtr = length;
-    this.currentData = data;
-    this.totalPages = Math.floor((length + (WPC.PageLength - 1)) / WPC.PageLength);
-    this.startPtr = 0;
-    this.endPtr = this.size - 1;
-    this.basePageIndex = this.byteAtAddr(this.startPtr) & 0xff;
-    this.vSImageTableMap = [[0]];
-    return status;
+    this.bytes = data;
+    this.addressMap = AddressMap.of(data);
   }
 
   public get data(): Uint8Array {
-    return this.currentData;
+    return this.bytes;
   }
 
-  public set data(data: Uint8Array) {
-    this.setRom(data);
+  public get size(): number {
+    return this.bytes.length;
   }
 
-  public get nonPagedBankAddr() {
-    return this.size - WPC.BaseCodeAddrNonpagedRom;
+  public get addresses(): AddressMap {
+    return this.addressMap;
+  }
+
+  /** The byte at a position, or 0 outside the ROM. */
+  public byteAt(position: number): number {
+    return this.bytes[position] ?? 0;
+  }
+
+  /** The 2 bytes at a position as a number, high byte first. */
+  public wordAt(position: number): number {
+    return (this.byteAt(position) << 8) | this.byteAt(position + 1);
   }
 }

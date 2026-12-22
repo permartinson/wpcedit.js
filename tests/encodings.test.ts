@@ -1,6 +1,5 @@
 /**
  * Unit tests for the full frame image encodings, with made-up ROMs.
- * Each test shows a difference from DMD.cpp that has been fixed.
  */
 import { describe, expect, test } from "vitest";
 import { RomContext } from "../src/rom/RomContext.js";
@@ -32,7 +31,7 @@ describe("encoding 0x00 (raw)", () => {
 function packBits(bits: string) {
   const bytes = new Array(Math.ceil(bits.length / 8) + 1).fill(0);
   for (let i = 0; i < bits.length; i++) {
-    if (bits[i] == "1") {
+    if (bits[i] === "1") {
       bytes[i >> 3] |= 0x80 >> (i & 7);
     }
   }
@@ -53,7 +52,7 @@ describe("encoding 0x0A/0x0B (bit stream with repeat bytes)", () => {
       two +
       aa +
       aa + // 2 data bytes 0xAA: the plane is now full (512 bytes)
-      five; // DMD.cpp stops before this skip count; it must not be used
+      five; // the image is complete before this skip count; it must not be used
     const plane = decodeImage([0x0b, ...repeatBytes, ...packBits(stream)]);
     expect(plane.data[254]).toBe(0x00);
     expect(plane.data[255]).toBe(0xaa);
@@ -62,7 +61,7 @@ describe("encoding 0x0A/0x0B (bit stream with repeat bytes)", () => {
 });
 
 describe("repeat count 0", () => {
-  test("means 256 repeats, like the unsigned char in DMD.cpp (0x02)", () => {
+  test("means 256 repeats (0x02)", () => {
     // special flag byte 0xAA, then 256 x 0x55 and 256 x 0x66
     const plane = decodeImage([0x02, 0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66]);
     expect(plane.data[255]).toBe(0x55);

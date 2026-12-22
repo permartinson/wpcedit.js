@@ -1,4 +1,12 @@
-import { PlaneStatuses, WPC } from "../rom/Constants.js";
+import { hex } from "../rom/hex.js";
+import { PlaneStatus } from "../decoding/PlaneStatus.js";
+import {
+  BANKED_ADDRESS,
+  FIXED_ADDRESS,
+  FIXED_LENGTH,
+  FIXED_PAGE,
+  PAGE_LENGTH,
+} from "../rom/layout.js";
 import { DmdImage } from "./DmdImage.js";
 import { decodeFullFrameBytes, encodeFullFrameInput, fullFrameInput } from "../encoding/Encoder.js";
 import type { EncodeOptions } from "../encoding/Encoder.js";
@@ -54,8 +62,6 @@ export interface ImageHost {
     glyph(index: number): DmdImage | null;
   }[];
 }
-
-const hex = (n: number) => "0x" + n.toString(16);
 
 /**
  * Changes full frame images and glyphs in a `Rom`: `edit` (in place),
@@ -133,7 +139,7 @@ export class ImageEditor {
     }
     decoder.decodeFullFrameGraphic(index);
     const plane = ffData.planes.plane0;
-    if (plane.status != PlaneStatuses.Valid) {
+    if (plane.status != PlaneStatus.valid) {
       return null;
     }
     const size = plane.size;
@@ -323,14 +329,14 @@ export class ImageEditor {
     this.remember();
     this.font(font);
     const data = this.host.ctx.rom.data;
-    const fixedStart = data.length - WPC.NonpagedLength;
+    const fixedStart = data.length - FIXED_LENGTH;
     const tableAddress = this.host.ctx.parser.getROMAddressOfVariableSizedImageTable(font);
     if (tableAddress === null || tableAddress >= fixedStart) {
       throw new Error(`Table ${font} is in the fixed area, where there is no free space.`);
     }
     // The glyph pointers are 2 bytes: a glyph is in the same page as its table.
     const bytes = encodeGlyph(image, this.tableHeight(font), null);
-    const address = this.writeAdded(bytes, [Math.floor(tableAddress / WPC.PageLength)]);
+    const address = this.writeAdded(bytes, [Math.floor(tableAddress / PAGE_LENGTH)]);
     this.glyphStarts!.add(address);
     return address;
   }
@@ -339,11 +345,11 @@ export class ImageEditor {
     this.remember();
     const info = this.requireGlyph(font, index);
     const data = this.host.ctx.rom.data;
-    const fixedStart = data.length - WPC.NonpagedLength;
+    const fixedStart = data.length - FIXED_LENGTH;
     const samePage =
       address >= fixedStart ||
       (info.address < fixedStart &&
-        Math.floor(address / WPC.PageLength) == Math.floor(info.address / WPC.PageLength));
+        Math.floor(address / PAGE_LENGTH) == Math.floor(info.address / PAGE_LENGTH));
     if (!samePage || !this.glyphStarts!.has(address)) {
       throw new Error(
         `${hex(address)} is not where a glyph starts in the same page as table ${font}: use the address of a glyph or one from add().`,
@@ -384,10 +390,7 @@ export class ImageEditor {
   /** The banked pages, with the ones that have a marker first. */
   private bankedPages(): number[] {
     const data = this.host.ctx.rom.data;
-    const pages = Array.from(
-      { length: (data.length - WPC.NonpagedLength) / WPC.PageLength },
-      (_, p) => p,
-    );
+    const pages = Array.from({ length: (data.length - FIXED_LENGTH) / PAGE_LENGTH }, (_, p) => p);
     const marked = pages.filter((p) => this.host.space.marker(p) >= 0);
     return [...marked, ...pages.filter((p) => !marked.includes(p))];
   }
@@ -430,10 +433,10 @@ export class ImageEditor {
   /** Throws if bytes written at `address` would hold a marker for their own place. */
   private refuseMarker(bytes: Uint8Array, address: number) {
     const data = this.host.ctx.rom.data;
-    if (address >= data.length - WPC.NonpagedLength) {
+    if (address >= data.length - FIXED_LENGTH) {
       return;
     }
-    const wpcPage = this.host.space.wpcPage(Math.floor(address / WPC.PageLength));
+    const wpcPage = this.host.space.wpcPage(Math.floor(address / PAGE_LENGTH));
     for (let i = 0; i + MARKER_LENGTH <= bytes.length; i++) {
       if (isMarker(bytes, i, address + i, wpcPage)) {
         throw new Error(
@@ -469,16 +472,16 @@ export class ImageEditor {
   /** The WPC address and page byte that point to a ROM position. */
   private wpcPointer(address: number): { wpc: number; page: number } {
     const data = this.host.ctx.rom.data;
-    const fixedStart = data.length - WPC.NonpagedLength;
+    const fixedStart = data.length - FIXED_LENGTH;
     if (address >= fixedStart) {
       return {
-        wpc: WPC.BaseCodeAddrNonpagedRom + address - fixedStart,
-        page: WPC.NonpagedBankIndicator,
+        wpc: FIXED_ADDRESS + address - fixedStart,
+        page: FIXED_PAGE,
       };
     }
     return {
-      wpc: WPC.BaseCodeAddrPagedRom + (address % WPC.PageLength),
-      page: this.host.space.wpcPage(Math.floor(address / WPC.PageLength)),
+      wpc: BANKED_ADDRESS + (address % PAGE_LENGTH),
+      page: this.host.space.wpcPage(Math.floor(address / PAGE_LENGTH)),
     };
   }
 }

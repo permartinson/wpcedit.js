@@ -1,6 +1,6 @@
 /**
  * size is the number of ROM bytes a full frame image takes up,
- * including its type byte, like size in the original WPC Edit.
+ * including its type byte.
  * This test uses a made-up ROM with one graphics table entry.
  */
 import { describe, expect, test } from "vitest";

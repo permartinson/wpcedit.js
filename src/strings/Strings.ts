@@ -1,5 +1,12 @@
+import { hex } from "../rom/hex.js";
+import {
+  BANKED_ADDRESS,
+  FIXED_ADDRESS,
+  FIXED_LENGTH,
+  FIXED_PAGE,
+  PAGE_LENGTH,
+} from "../rom/layout.js";
 import type { RomData } from "../rom/RomData.js";
-import { WPC } from "../rom/Constants.js";
 import { sha1 } from "../rom/Sha1.js";
 import type { RomSpace } from "../space/Space.js";
 import { MARKER_LENGTH, isMarker, markerBytes } from "../space/Space.js";
@@ -93,9 +100,9 @@ export function unescapeText(text: string): Uint8Array {
         i++;
         continue;
       }
-      const hex = text.slice(i + 2, i + 4);
-      if (next == "x" && /^[0-9A-Fa-f]{2}$/.test(hex)) {
-        bytes.push(parseInt(hex, 16));
+      const digits = text.slice(i + 2, i + 4);
+      if (next == "x" && /^[0-9A-Fa-f]{2}$/.test(digits)) {
+        bytes.push(parseInt(digits, 16));
         i += 3;
         continue;
       }
@@ -182,7 +189,7 @@ export class StringFinder {
   constructor(private readonly rom: RomData) {
     this.data = rom.data;
     this.size = rom.size;
-    this.fixedStart = this.size - WPC.NonpagedLength;
+    this.fixedStart = this.size - FIXED_LENGTH;
   }
 
   /** Reads all string tables. Returns no tables if the ROM has no lookup function. */
@@ -215,12 +222,16 @@ export class StringFinder {
 
   /** The ROM position of a WPC address and page, or null. */
   private position(addr: number, page: number): number | null {
-    if (addr >= WPC.BaseCodeAddrNonpagedRom && addr <= 0xffff) {
-      return this.fixedStart + addr - WPC.BaseCodeAddrNonpagedRom;
+    if (addr >= FIXED_ADDRESS && addr <= 0xffff) {
+      return this.fixedStart + addr - FIXED_ADDRESS;
     }
-    const base = this.rom.basePageIndex;
-    if (addr >= WPC.BaseCodeAddrPagedRom && page >= base && page < base + this.rom.totalPages - 2) {
-      return (page - base) * WPC.PageLength + addr - WPC.BaseCodeAddrPagedRom;
+    const base = this.rom.addresses.firstWpcPage;
+    if (
+      addr >= BANKED_ADDRESS &&
+      page >= base &&
+      page < base + this.rom.addresses.bankedPageCount
+    ) {
+      return (page - base) * PAGE_LENGTH + addr - BANKED_ADDRESS;
     }
     return null;
   }
@@ -297,7 +308,7 @@ export class StringFinder {
    * isn't a valid table.
    */
   private readTable(addr: number, page: number): RawTable | null {
-    if (addr < WPC.BaseCodeAddrPagedRom || addr >= WPC.BaseCodeAddrNonpagedRom) {
+    if (addr < BANKED_ADDRESS || addr >= FIXED_ADDRESS) {
       return null;
     }
     const pos = this.position(addr, page);
@@ -312,7 +323,7 @@ export class StringFinder {
     let unreadable = 0;
     for (let i = 0; i < count; i++) {
       const stringAddr = this.u16(pos + 3 + 2 * i);
-      if (stringAddr < WPC.BaseCodeAddrPagedRom || stringAddr >= WPC.BaseCodeAddrNonpagedRom) {
+      if (stringAddr < BANKED_ADDRESS || stringAddr >= FIXED_ADDRESS) {
         return null;
       }
       const start = this.position(stringAddr, page)!;
@@ -345,7 +356,7 @@ export class StringFinder {
    */
   private walkList(source: "game" | "menu" | "diag", lookup: Lookup): Draft[] {
     const { wpcAddress, codeAddress } = lookup.lists[source];
-    const listPos = this.position(wpcAddress, WPC.NonpagedBankIndicator);
+    const listPos = this.position(wpcAddress, FIXED_PAGE);
     if (listPos === null) {
       return [];
     }
@@ -392,7 +403,7 @@ export class StringFinder {
    */
   private findLanguageLists(lookup: Lookup, known: Draft[]): Draft[] {
     const d = this.data;
-    const fn = lookup.languageFunction - this.fixedStart + WPC.BaseCodeAddrNonpagedRom;
+    const fn = lookup.languageFunction - this.fixedStart + FIXED_ADDRESS;
     const knownPointers = new Set(known.map((t) => t.pointerAddress));
     const drafts: Draft[] = [];
     for (let i = 0; i < this.size - 5; i++) {
@@ -403,8 +414,8 @@ export class StringFinder {
       // A list in a banked page is in the same page as the code that loads it.
       const page =
         i < this.fixedStart
-          ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex
-          : WPC.NonpagedBankIndicator;
+          ? Math.floor(i / PAGE_LENGTH) + this.rom.addresses.firstWpcPage
+          : FIXED_PAGE;
       const listPos = this.position(listAddr, page);
       if (listPos === null || knownPointers.has(listPos)) {
         continue;
@@ -464,8 +475,8 @@ export class StringFinder {
       }
       const page =
         i < this.fixedStart
-          ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex
-          : WPC.NonpagedBankIndicator;
+          ? Math.floor(i / PAGE_LENGTH) + this.rom.addresses.firstWpcPage
+          : FIXED_PAGE;
       const pos = this.position(this.u16(i + 1), page);
       if (pos === null || seen.has(pos) || d[pos + 2] != width) {
         continue;
@@ -480,7 +491,7 @@ export class StringFinder {
       for (let q = 0; q < count && valid; q++) {
         for (let k = 0; k < languages + 4 && valid; k++) {
           const addr = this.u16(pos + 3 + q * width + 2 * k);
-          const start = addr < WPC.BaseCodeAddrNonpagedRom ? this.position(addr, page) : null;
+          const start = addr < FIXED_ADDRESS ? this.position(addr, page) : null;
           const end = start === null ? -1 : this.readableEnd(start);
           if (start === null || end < 0) {
             valid = false;
@@ -593,7 +604,7 @@ export class StringFinder {
     const target = (i: number) => {
       const addr = this.u16(i + 1);
       const page =
-        i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : -1;
+        i < this.fixedStart ? Math.floor(i / PAGE_LENGTH) + this.rom.addresses.firstWpcPage : -1;
       const pos = this.position(addr, page);
       return pos === null ? -1 : pos;
     };
@@ -632,7 +643,7 @@ export class StringFinder {
       if (
         last &&
         (i - last.next > MAX_BYTES_BETWEEN_CALLS ||
-          Math.floor(i / WPC.PageLength) != Math.floor(last.i / WPC.PageLength))
+          Math.floor(i / PAGE_LENGTH) != Math.floor(last.i / PAGE_LENGTH))
       ) {
         endRun();
       }
@@ -703,7 +714,7 @@ export class StringFinder {
     if (
       next === undefined ||
       next - address > 256 ||
-      Math.floor(next / WPC.PageLength) != Math.floor(address / WPC.PageLength)
+      Math.floor(next / PAGE_LENGTH) != Math.floor(address / PAGE_LENGTH)
     ) {
       return length;
     }
@@ -715,8 +726,6 @@ export class StringFinder {
     return next - address - 1;
   }
 }
-
-const hex = (value: number) => "0x" + value.toString(16).toUpperCase();
 
 /** The version of the JSON format of `RomStrings.toJSON()`. */
 export const STRINGS_FORMAT_VERSION = 1;
@@ -899,7 +908,7 @@ export class RomStrings {
       throw new Error(`No known string has its pointer at ${hex(entry.pointerAddress)}.`);
     }
     const d = this.data;
-    const fixedStart = d.length - WPC.NonpagedLength;
+    const fixedStart = d.length - FIXED_LENGTH;
     const from = current.entry.address;
     if (!Number.isInteger(address) || address < 0 || address >= d.length) {
       throw new Error(`${address} is not a position in the ROM.`);
@@ -908,7 +917,7 @@ export class RomStrings {
       from >= fixedStart
         ? address >= fixedStart
         : address < fixedStart &&
-          Math.floor(address / WPC.PageLength) == Math.floor(from / WPC.PageLength);
+          Math.floor(address / PAGE_LENGTH) == Math.floor(from / PAGE_LENGTH);
     if (!sameArea) {
       throw new Error(`${hex(address)} is not in the same page as the string at ${hex(from)}.`);
     }
@@ -917,14 +926,14 @@ export class RomStrings {
     const known =
       this.starts.has(address) ||
       (address < fixedStart &&
-        this.space?.marker(Math.floor(address / WPC.PageLength)) === address - MARKER_LENGTH);
+        this.space?.marker(Math.floor(address / PAGE_LENGTH)) === address - MARKER_LENGTH);
     if (end < 0 || (!known && address > 0 && d[address - 1] != 0x00 && d[address - 1] != 0xff)) {
       throw new Error(`${hex(address)} is not the start of a zero-terminated string.`);
     }
     const wpc =
       address >= fixedStart
-        ? WPC.BaseCodeAddrNonpagedRom + address - fixedStart
-        : WPC.BaseCodeAddrPagedRom + (address % WPC.PageLength);
+        ? FIXED_ADDRESS + address - fixedStart
+        : BANKED_ADDRESS + (address % PAGE_LENGTH);
     this.write([{ address: entry.pointerAddress, bytes: new Uint8Array([wpc >> 8, wpc & 0xff]) }]);
     return this.byPointer.get(entry.pointerAddress)!;
   }
@@ -981,10 +990,10 @@ export class RomStrings {
    * WPCEdit has written in. Text with `WPCE` in it is fine otherwise.
    */
   private refuseMarker(bytes: Uint8Array, address: number) {
-    if (address >= this.data.length - WPC.NonpagedLength) {
+    if (address >= this.data.length - FIXED_LENGTH) {
       return;
     }
-    const wpcPage = this.space?.wpcPage(Math.floor(address / WPC.PageLength));
+    const wpcPage = this.space?.wpcPage(Math.floor(address / PAGE_LENGTH));
     for (let i = 0; wpcPage !== undefined && i + MARKER_LENGTH <= bytes.length; i++) {
       if (isMarker(bytes, i, address + i, wpcPage)) {
         throw new Error(

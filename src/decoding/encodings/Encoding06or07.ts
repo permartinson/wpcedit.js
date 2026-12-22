@@ -1,4 +1,4 @@
-import { WriteTypes } from "../../rom/Constants.js";
+import type { Direction } from "../PlaneWriter.js";
 import { RomReader } from "../../rom/RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 
@@ -16,7 +16,7 @@ export function decode06(src: RomReader): Uint8Array[] {
   // drawn to DMD ram in COLUMNS from LEFT to RIGHT starting at the top left of
   // the DMD and ending at the bottom right.
   //
-  return decode06or07(src, WriteTypes.Columns);
+  return decode06or07(src, "columns");
 }
 
 export function decode07(src: RomReader): Uint8Array[] {
@@ -50,10 +50,10 @@ export function decode07(src: RomReader): Uint8Array[] {
   // the existing data in the RAM is XORed with the <XOR Value> for the number of
   // bytes in <Repeat Count>.
   //
-  return decode06or07(src, WriteTypes.Rows);
+  return decode06or07(src, "rows");
 }
 
-function decode06or07(src: RomReader, direction: number) {
+function decode06or07(src: RomReader, direction: Direction) {
   const out = PlaneWriter.fullFrame(direction);
   const xorFlags = PlaneWriter.fullFrame(direction);
   const xorBits = PlaneWriter.fullFrame(direction);

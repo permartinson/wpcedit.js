@@ -1,4 +1,5 @@
-import { WPC, WriteTypes } from "../rom/Constants.js";
+import type { Direction } from "../decoding/PlaneWriter.js";
+import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "../decoding/display.js";
 import { RomData } from "../rom/RomData.js";
 import { RomReader } from "../rom/RomReader.js";
 import type { DmdImage } from "../images/DmdImage.js";
@@ -39,7 +40,7 @@ export interface FullFrameInput {
  * one. Throws for other XOR data and for the wrong size.
  */
 export function fullFrameInput(image: DmdImage): FullFrameInput {
-  if (image.width != WPC.DmdCols || image.height != WPC.DmdRows) {
+  if (image.width != DMD_WIDTH || image.height != DMD_HEIGHT) {
     throw new Error(`A full frame image is 128 x 32 pixels, not ${image.width} x ${image.height}.`);
   }
   const flags = image.xorFlags;
@@ -48,7 +49,7 @@ export function fullFrameInput(image: DmdImage): FullFrameInput {
     if (xor !== null && xor.some((b, i) => flags[i] != 0 && b != 0)) {
       throw new Error("The image flips pixels with XOR, which the encoder doesn't write.");
     }
-    const mask = new Uint8Array(WPC.DmdPageBytes);
+    const mask = new Uint8Array(FULL_FRAME_BYTES);
     for (let i = 0; i < mask.length; i++) {
       mask[i] = flags[i] != 0 || (image.mask !== null && image.mask[i] != 0) ? 0xff : 0x00;
     }
@@ -76,16 +77,16 @@ export interface EncodeResult {
 }
 
 /** The order of the 512 plane bytes when an encoding writes in `direction`. */
-function order(direction: number): number[] {
-  const rowBytes = WPC.DmdCols / 8;
+function order(direction: Direction): number[] {
+  const rowBytes = DMD_WIDTH / 8;
   const result: number[] = [];
-  if (direction == WriteTypes.Rows) {
-    for (let i = 0; i < WPC.DmdPageBytes; i++) {
+  if (direction == "rows") {
+    for (let i = 0; i < FULL_FRAME_BYTES; i++) {
       result.push(i);
     }
   } else {
     for (let col = 0; col < rowBytes; col++) {
-      for (let row = 0; row < WPC.DmdRows; row++) {
+      for (let row = 0; row < DMD_HEIGHT; row++) {
         result.push(row * rowBytes + col);
       }
     }
@@ -93,18 +94,18 @@ function order(direction: number): number[] {
   return result;
 }
 
-const ROWS = order(WriteTypes.Rows);
-const COLUMNS = order(WriteTypes.Columns);
+const ROWS = order("rows");
+const COLUMNS = order("columns");
 
 /** The plane bytes in the order of `direction`. */
-function stream(data: Uint8Array, direction: number): number[] {
-  return (direction == WriteTypes.Rows ? ROWS : COLUMNS).map((i) => data[i]);
+function stream(data: Uint8Array, direction: Direction): number[] {
+  return (direction == "rows" ? ROWS : COLUMNS).map((i) => data[i]);
 }
 
 // ---------------------------------------------------------------- 0x00
 
 function encode00(input: FullFrameInput): Uint8Array {
-  const bytes = new Uint8Array(1 + WPC.DmdPageBytes);
+  const bytes = new Uint8Array(1 + FULL_FRAME_BYTES);
   bytes[0] = 0x00;
   bytes.set(input.data, 1);
   return bytes;
@@ -391,7 +392,7 @@ export function decodeFullFrameBytes(bytes: Uint8Array): DecodedFullFrame | null
   rom.data.fill(0xff, 0, bytes.length + 1024);
   rom.data.set(bytes, 0);
   const src = new RomReader(rom, 1);
-  const empty = new Uint8Array(WPC.DmdPageBytes);
+  const empty = new Uint8Array(FULL_FRAME_BYTES);
   let result: [Uint8Array, Uint8Array] | null = null;
   switch (bytes[0] & 0x0f) {
     case 0x00:
@@ -439,7 +440,7 @@ function decodesTo(bytes: Uint8Array, input: FullFrameInput): boolean {
   if (decoded === null || decoded.size != bytes.length) {
     return false;
   }
-  for (let i = 0; i < WPC.DmdPageBytes; i++) {
+  for (let i = 0; i < FULL_FRAME_BYTES; i++) {
     const masked = input.mask !== null && input.mask[i] != 0;
     if (decoded.skipped[i] != (masked ? 0xff : 0x00)) {
       return false;
@@ -474,14 +475,14 @@ export function encodeFullFrameInput(
   input: FullFrameInput,
   options: EncodeOptions = {},
 ): EncodeResult {
-  if (input.data.length != WPC.DmdPageBytes) {
+  if (input.data.length != FULL_FRAME_BYTES) {
     throw new Error(
-      `A full frame image is ${WPC.DmdPageBytes} bytes (128 x 32 pixels), not ${input.data.length}.`,
+      `A full frame image is ${FULL_FRAME_BYTES} bytes (128 x 32 pixels), not ${input.data.length}.`,
     );
   }
   if (input.mask !== null) {
-    if (input.mask.length != WPC.DmdPageBytes) {
-      throw new Error(`The mask must be ${WPC.DmdPageBytes} bytes, like the image.`);
+    if (input.mask.length != FULL_FRAME_BYTES) {
+      throw new Error(`The mask must be ${FULL_FRAME_BYTES} bytes, like the image.`);
     }
     const bad = input.mask.findIndex((b) => b != 0x00 && b != 0xff);
     if (bad >= 0) {
@@ -495,29 +496,23 @@ export function encodeFullFrameInput(
   const image: FullFrameInput = { data: input.data, mask };
   const allowed = options.encodings ?? ENCODABLE;
   const tries: [number, () => Uint8Array][] = [];
-  const skipped = (direction: number) =>
-    stream(mask ?? new Uint8Array(WPC.DmdPageBytes), direction).map((b) => b != 0);
-  const values = (direction: number) => {
+  const skipped = (direction: Direction) =>
+    stream(mask ?? new Uint8Array(FULL_FRAME_BYTES), direction).map((b) => b != 0);
+  const values = (direction: Direction) => {
     const skip = skipped(direction);
     return stream(input.data, direction).map((b, i) => (skip[i] ? 0 : b));
   };
   if (!masked) {
     tries.push([0x00, () => encode00(image)]);
-    tries.push([0x01, () => encode01or02(values(WriteTypes.Columns), 0x01)]);
-    tries.push([0x02, () => encode01or02(values(WriteTypes.Rows), 0x02)]);
-    tries.push([0x04, () => encode04or05(values(WriteTypes.Columns), 0x04)]);
-    tries.push([0x05, () => encode04or05(values(WriteTypes.Rows), 0x05)]);
+    tries.push([0x01, () => encode01or02(values("columns"), 0x01)]);
+    tries.push([0x02, () => encode01or02(values("rows"), 0x02)]);
+    tries.push([0x04, () => encode04or05(values("columns"), 0x04)]);
+    tries.push([0x05, () => encode04or05(values("rows"), 0x05)]);
   }
-  tries.push([
-    0x08,
-    () => encode08or09(values(WriteTypes.Columns), skipped(WriteTypes.Columns), 0x08),
-  ]);
-  tries.push([0x09, () => encode08or09(values(WriteTypes.Rows), skipped(WriteTypes.Rows), 0x09)]);
-  tries.push([
-    0x0a,
-    () => encode0Aor0B(values(WriteTypes.Columns), skipped(WriteTypes.Columns), 0x0a),
-  ]);
-  tries.push([0x0b, () => encode0Aor0B(values(WriteTypes.Rows), skipped(WriteTypes.Rows), 0x0b)]);
+  tries.push([0x08, () => encode08or09(values("columns"), skipped("columns"), 0x08)]);
+  tries.push([0x09, () => encode08or09(values("rows"), skipped("rows"), 0x09)]);
+  tries.push([0x0a, () => encode0Aor0B(values("columns"), skipped("columns"), 0x0a)]);
+  tries.push([0x0b, () => encode0Aor0B(values("rows"), skipped("rows"), 0x0b)]);
 
   const results: { encoding: number; bytes: Uint8Array }[] = [];
   for (const [encoding, encode] of tries) {

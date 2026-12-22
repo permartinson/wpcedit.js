@@ -1,4 +1,5 @@
-import { ImageCodes, WPC } from "../rom/Constants.js";
+import { GlyphHeader } from "../decoding/GlyphHeader.js";
+import { DMD_HEIGHT, DMD_WIDTH } from "../decoding/display.js";
 import type { DmdImage } from "./DmdImage.js";
 
 /**
@@ -53,7 +54,7 @@ export function readGlyphLayout(
   planeAddress: (hi: number, lo: number) => number,
 ): GlyphInfo {
   const first = data[address];
-  if (first > 0 && first <= WPC.DmdCols) {
+  if (first > 0 && first <= DMD_WIDTH) {
     const width = first;
     const bytes = Math.ceil(width / 8) * rowsRead(tableHeight);
     return {
@@ -71,7 +72,7 @@ export function readGlyphLayout(
   const width = data[address + 4];
   const bytes = Math.ceil(width / 8) * rowsRead(height);
   const offsets: [number, number] = [data[address + 1], data[address + 2]];
-  if (first == ImageCodes.BicolorDirect) {
+  if (first == GlyphHeader.bicolorDirect) {
     return {
       address,
       pointerAddress,
@@ -83,7 +84,7 @@ export function readGlyphLayout(
       offsets,
     };
   }
-  if (first == ImageCodes.BicolorIndirect) {
+  if (first == GlyphHeader.bicolorIndirect) {
     return {
       address,
       pointerAddress,
@@ -108,12 +109,12 @@ export function readGlyphLayout(
 }
 
 /** Headers the encoder can write over: the ones the decoder knows. */
-export const EDITABLE_HEADERS = [
+export const EDITABLE_HEADERS: readonly (number | null)[] = [
   null,
-  ImageCodes.Monochrome,
-  ImageCodes.FD,
-  ImageCodes.BicolorIndirect,
-  ImageCodes.BicolorDirect,
+  GlyphHeader.monochrome,
+  GlyphHeader.fd,
+  GlyphHeader.bicolorIndirect,
+  GlyphHeader.bicolorDirect,
 ];
 
 /**
@@ -130,7 +131,7 @@ export function encodeGlyph(
   old: GlyphInfo | null,
 ): Uint8Array {
   const { width, height } = image;
-  if (width < 1 || width > WPC.DmdCols || height < 1 || height > WPC.DmdRows) {
+  if (width < 1 || width > DMD_WIDTH || height < 1 || height > DMD_HEIGHT) {
     throw new Error(
       `A glyph or sprite can be 1-128 pixels wide and 1-32 high, not ${width} x ${height}.`,
     );
@@ -154,7 +155,7 @@ export function encodeGlyph(
   const [yOffset, xOffset] = old?.offsets ?? [0, 0];
   if (image.planes.length == 2) {
     return new Uint8Array([
-      ImageCodes.BicolorDirect,
+      GlyphHeader.bicolorDirect,
       yOffset,
       xOffset,
       height,
@@ -163,7 +164,7 @@ export function encodeGlyph(
       ...plane(0),
     ]);
   }
-  const headerByte = old?.header == ImageCodes.FD ? ImageCodes.FD : ImageCodes.Monochrome;
+  const headerByte = old?.header == GlyphHeader.fd ? GlyphHeader.fd : GlyphHeader.monochrome;
   const withHeader = [headerByte, yOffset, xOffset, height, width, ...plane(0)];
   if (height != tableHeight) {
     return new Uint8Array(withHeader);

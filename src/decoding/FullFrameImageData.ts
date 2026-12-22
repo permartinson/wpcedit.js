@@ -1,5 +1,5 @@
+import { FULL_FRAME_BYTES } from "./display.js";
 import * as Defines from "./Defines.js";
-import { WPC } from "../rom/Constants.js";
 
 export class FullFrameImageData {
   public tableAddress = 0;
@@ -11,7 +11,7 @@ export class FullFrameImageData {
   public planes!: Defines.DmdPlanes;
 
   constructor() {
-    const plane = new Uint8Array(WPC.DmdPageBytes);
+    const plane = new Uint8Array(FULL_FRAME_BYTES);
     const dmdPlane: Defines.DmdPlane = {
       status: 0,
       size: 0,

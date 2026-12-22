@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The code is reorganised by what it does (`rom/`, `tables/`, `decoding/`, `encoding/`, `images/`, `strings/`, `space/`) and cleaned up: shorter functions and files, clearer names, no unused code. The output is unchanged. Only `dist/WPCEdit.js` is a documented entry point; other paths in `dist/` have moved.
+- `WPCEdit.verbose` logs less: which tables are found and where, and why something is skipped.
+
 ### Fixed
 - The published type definitions now have the documentation of every class, method and field, so that editors show it. It was removed when the package was built.
 

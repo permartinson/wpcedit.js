@@ -7,8 +7,7 @@ import { DmdDecoder } from "../decoding/DmdDecoder.js";
 /**
  * Everything the library knows about one ROM: the ROM data, the state of
  * the full frame and font decoding, and the parser and decoder that work on
- * them. In the original WPC Edit these are the members of the DMD class
- * (CommonData, FullFrameImageData, VariableSizedImageData).
+ * them.
  */
 export class RomContext {
   public readonly rom = new RomData();

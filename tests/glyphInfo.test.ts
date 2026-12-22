@@ -5,25 +5,15 @@
  * end in the first bytes of the next when they are the same. Some tables
  * also have entries that aren't real glyphs. So overlaps are allowed.)
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
+import { loadRom, romFiles } from "./helpers/roms.js";
 
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-
-describe.skipIf(romFiles.length == 0)("font.info() for every glyph in the ROMs", () => {
+describe.skipIf(romFiles.length === 0)("font.info() for every glyph in the ROMs", () => {
   test.each(romFiles)("%s", (name) => {
-    let rom;
-    try {
-      rom = WPCEdit.load(new Uint8Array(readFileSync(join(romDir, name))));
-    } catch {
-      return; // Funhouse and other ROMs without DMD graphics can't be loaded.
+    const rom = loadRom(name);
+    if (rom === null) {
+      return;
     }
     const data = rom.toBytes();
     for (const font of rom.fonts) {

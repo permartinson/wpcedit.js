@@ -5,26 +5,9 @@
  * edit() writes them with a mask. Images that flip pixels with XOR can't
  * be written. Tests that need ROM files are skipped when they are missing.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-import type { Rom } from "../src/WPCEdit.js";
-
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-
-function load(name: string): Rom | null {
-  try {
-    return WPCEdit.load(new Uint8Array(readFileSync(join(romDir, name))));
-  } catch {
-    return null; // Funhouse and other ROMs without DMD graphics can't be loaded.
-  }
-}
+import { loadRom, romDir, romFiles } from "./helpers/roms.js";
 
 /** A display with random pixels, the same every run. */
 function randomDisplay(seed: number): DmdImage {
@@ -36,8 +19,9 @@ function randomDisplay(seed: number): DmdImage {
   return new DmdImage({ width: 128, height: 32, planes: [plane], encoding: 255, address: -1 });
 }
 
-const hasXor = (image: DmdImage) => image.xorFlags !== null && image.xorFlags.some((b) => b != 0);
-const flips = (image: DmdImage) => image.xorFlags!.some((flags, b) => (flags & image.xor![b]) != 0);
+const hasXor = (image: DmdImage) => image.xorFlags !== null && image.xorFlags.some((b) => b !== 0);
+const flips = (image: DmdImage) =>
+  image.xorFlags!.some((flags, b) => (flags & image.xor![b]) !== 0);
 
 // Without ROM files (as on GitHub) the file has one skipped test, since
 // Vitest fails a file that has none.
@@ -47,7 +31,7 @@ if (romFiles.length === 0) {
 
 describe.each(romFiles)("XOR images in %s", (name) => {
   test("XOR that only skips shows the same as a mask, and edit() keeps how the image looks", () => {
-    const rom = load(name);
+    const rom = loadRom(name);
     if (rom === null) {
       return;
     }
@@ -59,7 +43,7 @@ describe.each(romFiles)("XOR images in %s", (name) => {
       }
       skipping.push(i);
       const mask = Uint8Array.from(image.xorFlags!, (flag, b) =>
-        flag != 0 || (image.mask?.[b] ?? 0) != 0 ? 0xff : 0x00,
+        flag !== 0 || (image.mask?.[b] ?? 0) !== 0 ? 0xff : 0x00,
       );
       const masked = new DmdImage({
         width: 128,
@@ -76,7 +60,7 @@ describe.each(romFiles)("XOR images in %s", (name) => {
         );
       }
     }
-    if (skipping.length == 0) {
+    if (skipping.length === 0) {
       return;
     }
     // The first and the last: written again where they are, they look the same.

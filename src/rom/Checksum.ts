@@ -1,98 +1,101 @@
+import { FIXED_ADDRESS } from "./layout.js";
+import { hex } from "./hex.js";
+import { log } from "./log.js";
 import type { RomData } from "./RomData.js";
-import { toHex, logStr } from "./Helpers.js";
-import { WPC } from "./Constants.js";
 
-/** The checksum of one ROM. update() and disable() change the ROM data in place. */
-export class ChecksumCalc {
-  constructor(private readonly rom: RomData) {}
+/** The WPC address of the delta, the 2 bytes that make the checksum come out right. */
+const DELTA_ADDRESS = 0xffec;
+const CHECKSUM_ADDRESS = 0xffee;
+/** A delta with this value makes the game skip the checksum check. */
+const DELTA_DISABLED = 0x00ff;
+/** Where to look for a new delta in a ROM with the check turned off. */
+const FIRST_DELTA = 0x2345;
 
-  private word(offset: number): number {
-    const addr = this.rom.nonPagedBankAddr + offset;
-    return this.rom.byteAtAddr(addr) * 256 + this.rom.byteAtAddr(addr + 1);
-  }
+function byteSum(word: number): number {
+  return (word >> 8) + (word & 0xff);
+}
 
+/** The checksum of a ROM. update() and disable() change the ROM. */
+export class RomChecksum {
+  constructor(
+    private readonly rom: RomData,
+    private readonly onChange: () => void,
+  ) {}
+
+  /** The checksum that the ROM says it has. */
   public get stored(): number {
-    return this.word(WPC.ChecksumOffset);
+    return this.rom.wordAt(this.position(CHECKSUM_ADDRESS));
   }
 
-  public get delta(): number {
-    return this.word(WPC.DeltaOffset);
-  }
-
+  /** The sum of all bytes in the ROM, modulo 0x10000. */
   public get calculated(): number {
-    const data = this.rom.data;
-    let checksum = 0;
-    for (let i = 0; i < this.rom.size; i++) {
-      checksum += data[i];
-    }
-    return checksum % 65536;
+    return this.rom.data.reduce((sum, byte) => sum + byte, 0) % 0x10000;
+  }
+
+  /** The 2 bytes in the ROM that are adjusted to make the checksum come out right. */
+  public get delta(): number {
+    return this.rom.wordAt(this.position(DELTA_ADDRESS));
   }
 
   public get isValid(): boolean {
-    return this.calculated == this.stored;
-  }
-
-  private static byteSumOf16bitVal(value: number) {
-    value &= 0xffff;
-    return ((value >> 8) & 0xff) + (value & 0xff);
-  }
-
-  /** Sets the delta to 0x00FF. Returns 1 if the ROM changed, otherwise 0. */
-  public disable(): number {
-    if (this.delta == 0x00ff) {
-      return 0;
-    }
-    this.rom.data.set([0x00, 0xff], this.rom.nonPagedBankAddr + WPC.DeltaOffset);
-    logStr("ROM modified to disable checksum.");
-    return 1;
+    return this.calculated === this.stored;
   }
 
   /**
-   * Finds a new checksum and delta for the version number, and writes them
+   * Writes a new checksum for the version number (for example 12 for 1.2)
    * to the ROM. Returns 1 if the ROM changed, 0 if no update was needed and
    * -1 if no checksum was found.
    */
   public update(version: number, force = false): number {
-    // The version number is the low byte of the checksum, but in hex.
-    // Hence, some translation back and force from decimal is needed:
-    version = parseInt(version.toString(), 16);
-    const romData = this.rom.data;
-    const stored = this.stored;
-    const calculated = this.calculated;
-    const clearedChecksum =
-      calculated -
-      ChecksumCalc.byteSumOf16bitVal(this.delta) -
-      ChecksumCalc.byteSumOf16bitVal(stored);
-
-    if (stored == calculated && version == (stored & 0xff) && !force) {
-      logStr("The checksum of the ROM is correct, no need to update");
+    // The game shows the low byte of the checksum in hex as its version.
+    const versionByte = parseInt(version.toString(), 16);
+    if (this.isValid && versionByte === (this.stored & 0xff) && !force) {
       return 0;
     }
-    logStr("Trying to figure out a new checksum and delta");
+    const found = this.findChecksum(versionByte);
+    if (found === undefined) {
+      log("No checksum was found for the version");
+      return -1;
+    }
+    log(`New checksum ${hex(found.checksum)}, delta ${hex(found.delta)}`);
+    this.writeWord(DELTA_ADDRESS, found.delta);
+    this.writeWord(CHECKSUM_ADDRESS, found.checksum);
+    this.onChange();
+    return 1;
+  }
+
+  /** Turns off the checksum check. Returns 1 if the ROM changed, otherwise 0. */
+  public disable(): number {
+    if (this.delta === DELTA_DISABLED) {
+      return 0;
+    }
+    this.writeWord(DELTA_ADDRESS, DELTA_DISABLED);
+    this.onChange();
+    return 1;
+  }
+
+  /** Finds a checksum that ends with the version byte and a delta that makes it right. */
+  private findChecksum(versionByte: number): { checksum: number; delta: number } | undefined {
+    const sumOfOtherBytes = this.calculated - byteSum(this.delta) - byteSum(this.stored);
     for (let delta = this.delta; delta < 0xffff; delta++) {
-      if (delta == 0x00ff) {
-        delta = 0x2345; // set another start value for the delta, just to make it prettier
+      if (delta === DELTA_DISABLED) {
+        delta = FIRST_DELTA;
       }
       for (let highByte = 0; highByte < 0xff; highByte++) {
-        const checksum = (highByte << 8) + version;
-        if (
-          clearedChecksum + ChecksumCalc.byteSumOf16bitVal(delta) + highByte + version ==
-          checksum
-        ) {
-          romData.set(
-            [(delta >> 8) & 0xff, delta & 0xff],
-            this.rom.nonPagedBankAddr + WPC.DeltaOffset,
-          );
-          romData.set(
-            [(checksum >> 8) & 0xff, checksum & 0xff],
-            this.rom.nonPagedBankAddr + WPC.ChecksumOffset,
-          );
-          logStr(`New checksum is ${toHex(checksum)} and delta is ${toHex(delta)}`);
-          return 1;
+        const checksum = (highByte << 8) + versionByte;
+        if (sumOfOtherBytes + byteSum(delta) + highByte + versionByte === checksum) {
+          return { checksum, delta };
         }
       }
     }
-    logStr(`Error: Could not figure out a new checksum`);
-    return -1;
+    return undefined;
+  }
+
+  private position(fixedAddress: number): number {
+    return this.rom.addresses.fixedStart + fixedAddress - FIXED_ADDRESS;
+  }
+
+  private writeWord(fixedAddress: number, value: number) {
+    this.rom.data.set([value >> 8, value & 0xff], this.position(fixedAddress));
   }
 }

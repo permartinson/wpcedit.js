@@ -1,5 +1,5 @@
 /**
- * Unit tests for the small helper classes that replace the C pointers:
+ * Unit tests for the small helper classes
  * RomReader, BitReader and PlaneWriter. They use a made-up ROM, so they run
  * without any real ROM files.
  */
@@ -10,7 +10,6 @@ const rom = new RomData();
 import { RomReader } from "../src/rom/RomReader.js";
 import { BitReader } from "../src/decoding/BitReader.js";
 import { PlaneWriter } from "../src/decoding/PlaneWriter.js";
-import { WriteTypes } from "../src/rom/Constants.js";
 
 function loadRom(bytes: number[]) {
   const data = new Uint8Array(0x40000);
@@ -32,7 +31,7 @@ describe("RomReader", () => {
 
   test("knows when it reaches the end of the ROM", () => {
     loadRom([]);
-    const src = new RomReader(rom, rom.endPtr - 1);
+    const src = new RomReader(rom, rom.size - 2);
     expect(src.atEnd).toBe(false);
     src.u8();
     expect(src.atEnd).toBe(true);
@@ -82,7 +81,7 @@ describe("BitReader", () => {
 
 describe("PlaneWriter", () => {
   test("writes rows left to right", () => {
-    const out = PlaneWriter.fullFrame(WriteTypes.Rows);
+    const out = PlaneWriter.fullFrame("rows");
     out.write(1);
     out.write(2);
     expect(out.data[0]).toBe(1);
@@ -91,7 +90,7 @@ describe("PlaneWriter", () => {
   });
 
   test("writes columns top to bottom, then moves to the next column", () => {
-    const out = PlaneWriter.fullFrame(WriteTypes.Columns);
+    const out = PlaneWriter.fullFrame("columns");
     for (let i = 0; i < 33; i++) {
       out.write(i + 1);
     }
@@ -102,7 +101,7 @@ describe("PlaneWriter", () => {
   });
 
   test("is full after 512 bytes", () => {
-    const out = PlaneWriter.fullFrame(WriteTypes.Columns);
+    const out = PlaneWriter.fullFrame("columns");
     for (let i = 0; i < 511; i++) {
       out.write(0xaa);
     }
@@ -110,11 +109,11 @@ describe("PlaneWriter", () => {
     out.write(0xbb);
     expect(out.full).toBe(true);
     expect(out.data[511]).toBe(0xbb);
-    expect(out.data.every((value) => value != 0)).toBe(true);
+    expect(out.data.every((value) => value !== 0)).toBe(true);
   });
 
   test("supports other sizes than a full frame", () => {
-    const out = new PlaneWriter(new Uint8Array(6), WriteTypes.Rows, 12, 3);
+    const out = new PlaneWriter(new Uint8Array(6), "rows", 12, 3);
     expect(out.capacity).toBe(6);
   });
 });

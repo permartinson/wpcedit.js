@@ -1,15 +1,18 @@
-import { Settings } from "./rom/Settings.js";
+import { logging } from "./rom/log.js";
+import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "./decoding/display.js";
 import { Rom } from "./rom/Rom.js";
 import { DmdImage } from "./images/DmdImage.js";
 import { mergePlanes, placeInFullFrame } from "./images/Compose.js";
-import { WPC } from "./rom/Constants.js";
 import { encodeFullFrameInput, fullFrameInput } from "./encoding/Encoder.js";
 import type { EncodeOptions, EncodeResult } from "./encoding/Encoder.js";
 
 export { DmdImage } from "./images/DmdImage.js";
 export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./images/DmdImage.js";
 export { Rom } from "./rom/Rom.js";
-export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./rom/Rom.js";
+export type { Font } from "./images/Font.js";
+export type { FullFrames } from "./images/FullFrames.js";
+export type { RomChecksum } from "./rom/Checksum.js";
+export type { Reference, TableLocation } from "./rom/Rom.js";
 export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/Encoder.js";
 export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./strings/Strings.js";
 export type {
@@ -31,9 +34,9 @@ export type {
   StringUsage,
 } from "./strings/Strings.js";
 
-const frameSize = WPC.DmdPageBytes;
+const frameSize = FULL_FRAME_BYTES;
 const composed = (planes: Uint8Array[]) =>
-  new DmdImage({ width: WPC.DmdCols, height: WPC.DmdRows, planes, encoding: 255, address: -1 });
+  new DmdImage({ width: DMD_WIDTH, height: DMD_HEIGHT, planes, encoding: 255, address: -1 });
 
 export class WPCEdit {
   private constructor() {}
@@ -93,12 +96,12 @@ export class WPCEdit {
     return encodeFullFrameInput(fullFrameInput(image), options);
   }
 
-  /** Logs what the library does to the console. */
+  /** Logs which tables the library finds, and why it skips something, to the console. */
   public static get verbose(): boolean {
-    return Settings.verboseMode;
+    return logging.verbose;
   }
 
   public static set verbose(state: boolean) {
-    Settings.verboseMode = state;
+    logging.verbose = state;
   }
 }

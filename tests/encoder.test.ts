@@ -5,19 +5,11 @@
  * original when drawn on top of a random display (so that the mask is
  * checked too). The sizes are compared with the original images.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit, DmdImage } from "../src/WPCEdit.js";
 import { decodeFullFrameBytes, ENCODABLE } from "../src/encoding/Encoder.js";
 import { mergePlanes } from "../src/images/Compose.js";
-
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
+import { loadRom, romFiles } from "./helpers/roms.js";
 
 /** A pseudo-random generator, so that every run tests the same bytes. */
 function random(seed: number) {
@@ -53,7 +45,7 @@ function shownBytes(below: Uint8Array, bytes: Uint8Array) {
 const next = random(1);
 const noise = Uint8Array.from({ length: 512 }, () => next());
 const stripes = Uint8Array.from({ length: 512 }, (_, i) =>
-  Math.floor(i / 16) % 4 == 0 ? 0xff : 0x00,
+  Math.floor(i / 16) % 4 === 0 ? 0xff : 0x00,
 );
 const empty = new Uint8Array(512);
 const below = Uint8Array.from({ length: 512 }, (_, i) => (i * 37) & 0xff);
@@ -81,7 +73,7 @@ describe("encodeFullFrame", () => {
     const sizes = result.candidates.map((c) => c.size);
     expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
     // A raw image is the largest: 1 type byte and 512 bytes.
-    expect(result.candidates.find((c) => c.encoding == 0)?.size).toBe(513);
+    expect(result.candidates.find((c) => c.encoding === 0)?.size).toBe(513);
     expect(result.bytes.length).toBeLessThan(40);
   });
 
@@ -89,7 +81,7 @@ describe("encodeFullFrame", () => {
     // The empty image is the same size in the column and the row variant.
     const first = WPCEdit.encodeFullFrame(frame(empty));
     const same = first.candidates
-      .filter((c) => c.size == first.bytes.length)
+      .filter((c) => c.size === first.bytes.length)
       .map((c) => c.encoding);
     const preferred = same[same.length - 1];
     expect(WPCEdit.encodeFullFrame(frame(empty), { prefer: preferred }).encoding).toBe(preferred);
@@ -156,15 +148,13 @@ describe("encodeFullFrame", () => {
   });
 });
 
-describe.skipIf(romFiles.length == 0)("encodeFullFrame on every image in the ROMs", () => {
+describe.skipIf(romFiles.length === 0)("encodeFullFrame on every image in the ROMs", () => {
   test.each(romFiles)(
     "%s",
     (name) => {
-      let rom;
-      try {
-        rom = WPCEdit.load(new Uint8Array(readFileSync(join(romDir, name))));
-      } catch {
-        return; // Funhouse and other ROMs without DMD graphics can't be loaded.
+      const rom = loadRom(name);
+      if (rom === null) {
+        return;
       }
       const backgrounds = [new Uint8Array(512), noise];
       let images = 0;
@@ -177,7 +167,7 @@ describe.skipIf(romFiles.length == 0)("encodeFullFrame on every image in the ROM
         if (image === null) {
           continue;
         }
-        if (image.xorFlags?.some((f, i) => f != 0 && image.xor![i] != 0)) {
+        if (image.xorFlags?.some((f, i) => f !== 0 && image.xor![i] !== 0)) {
           flipping++; // XOR that flips pixels can't be encoded.
           continue;
         }

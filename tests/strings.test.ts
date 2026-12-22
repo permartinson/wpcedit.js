@@ -4,21 +4,12 @@
  * ROM files are skipped when they are missing.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { escapeText, unescapeText, WPCEdit } from "../src/WPCEdit.js";
 import { StringFinder } from "../src/strings/Strings.js";
 import { RomData } from "../src/rom/RomData.js";
 import { sha1 } from "../src/rom/Sha1.js";
-
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
+import { loadRom, readRom, romFiles } from "./helpers/roms.js";
 
 describe("escapeText", () => {
   test("writes text as itself and other bytes as \\xNN", () => {
@@ -49,11 +40,9 @@ describe("StringFinder", () => {
 describe.skipIf(romFiles.length === 0)("rom.strings", () => {
   for (const name of romFiles) {
     test(`${name} has the game, menu and diagnostics lists in every language`, () => {
-      let rom;
-      try {
-        rom = WPCEdit.load(read(name));
-      } catch {
-        return; // Funhouse and other ROMs without DMD graphics can't be loaded.
+      const rom = loadRom(name);
+      if (rom === null) {
+        return;
       }
       const strings = rom.strings;
       expect(strings.languages).toBeGreaterThanOrEqual(3);
@@ -66,28 +55,28 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
       const wrong: string[] = [];
       for (const table of strings.tables()) {
         const where = `${table.source} ${table.group} ${table.language}`;
-        const isCode = table.source == "code";
+        const isCode = table.source === "code";
         // Every table but code strings and the quiz (list tables loaded
         // directly by the code) has a pointer; every table but code strings
         // has the instruction that loads it.
-        const hasPointer = !isCode && !(table.source == "list" && table.pointerAddress == -1);
+        const hasPointer = !isCode && !(table.source === "list" && table.pointerAddress === -1);
         if (
-          table.entries.length == 0 ||
+          table.entries.length === 0 ||
           (!isCode && table.codeAddress < 0) ||
           (hasPointer && table.pointerAddress < 0)
         ) {
           wrong.push(where);
         }
         // Text the code loads directly: the instruction is LDX #address.
-        if (isCode && table.entries.some((e) => data[e.codeAddress!] != 0x8e)) {
+        if (isCode && table.entries.some((e) => data[e.codeAddress!] !== 0x8e)) {
           wrong.push(`${where} LDX`);
         }
         for (const entry of table.entries) {
           const back = unescapeText(entry.text);
           if (
-            back.length != entry.length ||
-            back.some((c, i) => c != data[entry.address + i]) ||
-            data[entry.address + entry.length] != 0 ||
+            back.length !== entry.length ||
+            back.some((c, i) => c !== data[entry.address + i]) ||
+            data[entry.address + entry.length] !== 0 ||
             entry.maxLength < entry.length
           ) {
             wrong.push(`${where} #${entry.index}`);
@@ -110,7 +99,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
 // (for example WPCEDIT_ROMS=../../roms-extra).
 const indianaJones = romFiles.find(
   (name) =>
-    createHash("sha1").update(read(name)).digest("hex") ==
+    createHash("sha1").update(readRom(name)).digest("hex") ==
     "b47ab064ff954bd182919f714ed8930cf0bed896",
 );
 
@@ -120,10 +109,10 @@ describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's
   const paged = (addr: number, page: number) => (page - 0x20) * 0x4000 + addr - 0x4000;
 
   test("finds the same function, lists and strings", () => {
-    const strings = WPCEdit.load(read(indianaJones!)).strings;
+    const strings = WPCEdit.load(readRom(indianaJones!)).strings;
     expect(strings.lookupAddress).toBe(fixed(0xa3fb));
     expect(strings.languages).toBe(3);
-    const game = strings.tables().filter((t) => t.source == "game" && t.language == 0);
+    const game = strings.tables().filter((t) => t.source === "game" && t.language === 0);
     expect(game.map((t) => t.pointerAddress)).toEqual(
       Array.from({ length: 12 }, (_, g) => fixed(0x823d + 9 * g)),
     );
@@ -141,10 +130,8 @@ describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's
 describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
   for (const name of romFiles) {
     test(`${name} finds the pointer to every string table`, () => {
-      let rom;
-      try {
-        rom = WPCEdit.load(read(name));
-      } catch {
+      const rom = loadRom(name);
+      if (rom === null) {
         return;
       }
       const missing: string[] = [];
@@ -153,7 +140,7 @@ describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
           continue;
         }
         const refs = rom.findReferences(table.address);
-        if (!refs.some((r) => r.address == table.pointerAddress && r.length == 3)) {
+        if (!refs.some((r) => r.address === table.pointerAddress && r.length === 3)) {
           missing.push(`${table.source} ${table.group} ${table.language}`);
         }
       }
@@ -168,7 +155,7 @@ describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
   }
 
   test("gives nothing for a position outside the ROM", () => {
-    const rom = WPCEdit.load(read(romFiles[0]));
+    const rom = WPCEdit.load(readRom(romFiles[0]));
     expect(rom.findReferences(-1)).toEqual([]);
     expect(rom.findReferences(rom.size)).toEqual([]);
   });
@@ -186,10 +173,8 @@ describe("sha1", () => {
 describe.skipIf(romFiles.length === 0)("rom.strings.toJSON", () => {
   for (const name of romFiles) {
     test(`${name} exports every string with a unique key and text that reads back`, () => {
-      let rom;
-      try {
-        rom = WPCEdit.load(read(name));
-      } catch {
+      const rom = loadRom(name);
+      if (rom === null) {
         return;
       }
       const data = rom.toBytes();
@@ -206,7 +191,10 @@ describe.skipIf(romFiles.length === 0)("rom.strings.toJSON", () => {
         for (const entry of table.entries) {
           keys.add(entry.key);
           const bytes = unescapeText(entry.text);
-          if (bytes.length != entry.length || bytes.some((c, i) => c != data[entry.address + i])) {
+          if (
+            bytes.length !== entry.length ||
+            bytes.some((c, i) => c !== data[entry.address + i])
+          ) {
             wrong.push(entry.key);
           }
         }

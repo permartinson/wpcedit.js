@@ -1,4 +1,4 @@
-import { WPC } from "../rom/Constants.js";
+import { DMD_HEIGHT, DMD_WIDTH } from "../decoding/display.js";
 
 /**
  * Draws a font or sprite image (width x height, rows of Math.ceil(width / 8)
@@ -16,7 +16,7 @@ export function placeInFullFrame(
   const vsByteWidth = Math.ceil(width / 8); // The size of the VS image, rounded up to full bytes
   // The bits will be moved this amount within the destination bytes (0-7, also when xOffset is negative):
   const bitOffset = ((xOffset % 8) + 8) % 8;
-  const rowBytes = WPC.DmdCols / 8;
+  const rowBytes = DMD_WIDTH / 8;
 
   // Calculate how many bytes the VS image will need when the offset has been applied:
   const bytesPerRow = Math.ceil((bitOffset + width + 1) / 8);
@@ -42,7 +42,7 @@ export function placeInFullFrame(
 
     // Cut off the parts that are outside the full frame image. Without this, a byte past the
     // right edge would be written at the start of the next row.
-    if (destXPos < 0 || destXPos >= rowBytes || destYPos < 0 || destYPos >= WPC.DmdRows) {
+    if (destXPos < 0 || destXPos >= rowBytes || destYPos < 0 || destYPos >= DMD_HEIGHT) {
       continue;
     }
 

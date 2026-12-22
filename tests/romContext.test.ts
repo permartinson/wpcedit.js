@@ -1,22 +1,20 @@
+import { DataTypes } from "../src/tables/DataParser.js";
 /**
  * Each RomContext holds its own ROM and decoding state, so two ROMs can be
  * open at the same time. Uses Attack from Mars and Medieval Madness.
  * Skipped when the ROM files are missing.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { RomContext } from "../src/rom/RomContext.js";
-import { DataTypes } from "../src/rom/Constants.js";
+import { hasRom, readRom } from "./helpers/roms.js";
 
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const files = ["mars1_1.rom", "mm_g11.1_0.rom"].map((name) => join(romDir, name));
+const files = ["mars1_1.rom", "mm_g11.1_0.rom"];
 
 function open(file: string) {
   const ctx = new RomContext();
-  ctx.rom.setRom(new Uint8Array(readFileSync(file)));
-  expect(ctx.parser.initTableAddrs(DataTypes.FontData)).toBe(0);
+  ctx.rom.setRom(readRom(file));
+  expect(ctx.parser.initTableAddrs(DataTypes.fontData)).toBe(0);
   expect(ctx.parser.preAnalyzeVariableSizedImageTable()).toBe(0);
   return ctx;
 }
@@ -26,7 +24,7 @@ function fingerprint(ctx: RomContext, image: number) {
   return createHash("sha1").update(ctx.ffData.planes.plane0.data).digest("hex");
 }
 
-describe.skipIf(!files.every(existsSync))("two ROMs at the same time", () => {
+describe.skipIf(!files.every(hasRom))("two ROMs at the same time", () => {
   test("decode the same images as one ROM at a time", () => {
     const alone = files.map((file) => {
       const ctx = open(file);

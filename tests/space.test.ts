@@ -2,33 +2,18 @@
  * The map of the ROM (rom.space) and new strings (rom.strings.add()).
  * Tests that need ROM files are skipped when they are missing.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";
+import { loadRom, romFiles } from "./helpers/roms.js";
 
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
 const PAGE = 0x4000;
-
-function load(name: string): Rom | null {
-  try {
-    return WPCEdit.load(read(name));
-  } catch {
-    return null; // Funhouse and other ROMs without DMD graphics can't be loaded.
-  }
-}
 
 describe.skipIf(romFiles.length === 0)("rom.space", () => {
   for (const file of romFiles) {
     test(`${file}: the areas cover the ROM, and free space follows the rule`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -42,18 +27,18 @@ describe.skipIf(romFiles.length === 0)("rom.space", () => {
         expect(areas[i].start).toBe(areas[i - 1].end);
       }
       const wrong: string[] = [];
-      const used = areas.filter((a) => a.kind == "used");
+      const used = areas.filter((a) => a.kind === "used");
       for (const area of rom.space.free()) {
         const where = `0x${area.start.toString(16)}-0x${area.end.toString(16)}`;
         // Only banked pages, at least 16 bytes of 0xFF, up to the end of the page.
         if (
           area.start >= fixedStart ||
           area.end - area.start < 16 ||
-          area.end % PAGE != 0 ||
-          Math.floor(area.start / PAGE) != Math.floor((area.end - 1) / PAGE) ||
-          data.subarray(area.start, area.end).some((c) => c != 0xff) ||
+          area.end % PAGE !== 0 ||
+          Math.floor(area.start / PAGE) !== Math.floor((area.end - 1) / PAGE) ||
+          data.subarray(area.start, area.end).some((c) => c !== 0xff) ||
           // 16 bytes margin of 0xFF before it.
-          data.subarray(area.start - 16, area.start).some((c) => c != 0xff)
+          data.subarray(area.start - 16, area.start).some((c) => c !== 0xff)
         ) {
           wrong.push(where);
         }
@@ -81,7 +66,7 @@ describe.skipIf(romFiles.length === 0)("rom.space", () => {
 describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
   for (const file of romFiles) {
     test(`${file}: a longer text is added in free space and a string is moved to it`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -118,9 +103,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
       // Only the marker, the new string and the pointer changed.
       const data = rom.toBytes();
       for (let i = 0; i < data.length; i++) {
-        if (data[i] != original[i]) {
+        if (data[i] !== original[i]) {
           const inString = i >= address - 8 && i <= address + text.length;
-          const inPointer = i == entry.pointerAddress || i == entry.pointerAddress + 1;
+          const inPointer = i === entry.pointerAddress || i === entry.pointerAddress + 1;
           expect(inString || inPointer, `0x${i.toString(16)}`).toBe(true);
         }
       }
@@ -132,7 +117,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
     });
 
     test(`${file}: no room, a 0x00 or the fixed area changes nothing`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -167,7 +152,7 @@ const escaped = (bytes: number[]) =>
 describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   for (const file of romFiles) {
     test(`${file}: no page has a marker, and none of the ROM has WPCE`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -175,17 +160,17 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
       expect(text.includes("WPCE")).toBe(false);
       const pages = rom.space.summary().pages;
       expect(pages.filter((p) => rom.space.marker(p.page) >= 0)).toEqual([]);
-      expect(rom.space.areas().some((a) => a.use == "added")).toBe(false);
+      expect(rom.space.areas().some((a) => a.use === "added")).toBe(false);
     });
   }
 
   // One ROM is enough for the rest: the rules don't depend on the game.
-  const file = romFiles.find((name) => load(name) !== null);
+  const file = romFiles.find((name) => loadRom(name) !== null);
 
   test.skipIf(file === undefined)(
     "add() writes the marker once, and it is known again after loading",
     () => {
-      const rom = load(file!)!;
+      const rom = loadRom(file!)!;
       const entry = rom.strings
         .table("game", 0)!
         .entries.find(
@@ -222,7 +207,7 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   test.skipIf(file === undefined)(
     "a marker in the wrong place, or with other bytes after it, isn't one",
     () => {
-      const rom = load(file!)!;
+      const rom = loadRom(file!)!;
       const page = rom.space.summary().pages.find((p) => p.free > 64)!;
       const start = rom.space.free(page.page)[0].start;
       const freeBefore = page.free;
@@ -248,7 +233,7 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   );
 
   test.skipIf(file === undefined)("edit() and add() refuse text that would be a marker", () => {
-    const rom = load(file!)!;
+    const rom = loadRom(file!)!;
     const entry = rom.strings
       .table("game", 0)!
       // No 0x00 in the marker's page and address, so that the text has none
@@ -257,8 +242,8 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
         (e) =>
           e.maxLength >= 8 &&
           e.address < rom.size - 0x8000 &&
-          (e.address & 0xff) != 0 &&
-          rom.space.summary().pages[Math.floor(e.address / PAGE)].wpcPage != 0,
+          (e.address & 0xff) !== 0 &&
+          rom.space.summary().pages[Math.floor(e.address / PAGE)].wpcPage !== 0,
       )!;
     const page = Math.floor(entry.address / PAGE);
     const wpcPage = rom.space.summary().pages[page].wpcPage;
@@ -270,11 +255,11 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
     rom.strings.edit(entry, "WPCE");
     expect(rom.strings.table("game", 0)!.entries[entry.index].text).toBe("WPCE");
     rom.revert();
-    const nonZero = (at: number) => (at & 0xff) != 0 && ((at + 2) & 0xff) != 0;
+    const nonZero = (at: number) => (at & 0xff) !== 0 && ((at + 2) & 0xff) !== 0;
     const free = rom.space
       .summary()
       .pages.find(
-        (p) => p.free > 64 && p.wpcPage != 0 && nonZero(rom.space.free(p.page)[0].start + 8),
+        (p) => p.free > 64 && p.wpcPage !== 0 && nonZero(rom.space.free(p.page)[0].start + 8),
       )!;
     const at = rom.space.free(free.page)[0].start + 8;
     expect(() => rom.strings.add(escaped(marker(at, free.wpcPage)), free.page)).toThrow(/marker/);

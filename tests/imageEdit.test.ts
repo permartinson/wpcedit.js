@@ -6,27 +6,14 @@
  * area known. Tests that need ROM files are skipped when they are missing.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";
+import { loadRom, romFiles } from "./helpers/roms.js";
 
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-const roms = romFiles.filter((name) => {
-  try {
-    WPCEdit.load(new Uint8Array(readFileSync(join(romDir, name))));
-    return true;
-  } catch {
-    return false; // Funhouse and other ROMs without DMD graphics can't be loaded.
-  }
-});
-const load = (name: string) => WPCEdit.load(new Uint8Array(readFileSync(join(romDir, name))));
+const roms = romFiles.filter((name) => loadRom(name) !== null);
+const load = (name: string) => loadRom(name)!;
 
 const hash = (image: DmdImage | null) =>
   image === null
@@ -53,7 +40,7 @@ function fingerprints(rom: Rom) {
 function differences(a: Uint8Array, b: Uint8Array): number[] {
   const found: number[] = [];
   for (let i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) {
+    if (a[i] !== b[i]) {
       found.push(i);
     }
   }
@@ -78,10 +65,10 @@ function changed(image: DmdImage, at: number): DmdImage {
 function editable(rom: Rom) {
   for (let i = 0; i < rom.fullFrames.count; i++) {
     const image = rom.fullFrames.get(i);
-    if (image === null || image.xorFlags?.some((f) => f != 0)) {
+    if (image === null || image.xorFlags?.some((f) => f !== 0)) {
       continue;
     }
-    const at = image.mask?.findIndex((m) => m == 0) ?? 0;
+    const at = image.mask?.findIndex((m) => m === 0) ?? 0;
     try {
       WPCEdit.encodeFullFrame(changed(image, at));
     } catch {
@@ -105,7 +92,7 @@ describe("full frame images", () => {
     }
   });
 
-  describe.skipIf(roms.length == 0).each(roms)("%s", (name) => {
+  describe.skipIf(roms.length === 0).each(roms)("%s", (name) => {
     test("edit() writes a changed image in place and changes nothing else", () => {
       const rom = load(name);
       const original = rom.toBytes();
@@ -217,7 +204,7 @@ describe("full frame images", () => {
       );
       const after = fingerprints(rom);
       after.frames.forEach((h, i) => {
-        if (i != found.index) {
+        if (i !== found.index) {
           expect(h, `image ${i}`).toBe(before.frames[i]);
         }
       });
@@ -237,7 +224,7 @@ describe("full frame images", () => {
       expect(freeAfter).toBeLessThan(freeBefore);
       const saved = WPCEdit.load(rom.toBytes());
       expect(saved.space.marker(page)).toBe(address - 8);
-      const added = saved.space.areas().find((a) => a.use == "added" && a.start == address - 8)!;
+      const added = saved.space.areas().find((a) => a.use === "added" && a.start === address - 8)!;
       expect(added.end).toBeGreaterThanOrEqual(address + size);
       expect(saved.space.summary().free).toBe(freeAfter);
       expect(saved.fullFrames.get(found.index)!.planes[0]).toEqual(
@@ -328,14 +315,14 @@ function flipped(glyph: DmdImage): DmdImage {
   });
 }
 
-describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
+describe.skipIf(roms.length === 0).each(roms)("glyphs in %s", (name) => {
   test("edit() changes a glyph in place and every glyph that shares it, and nothing else", () => {
     const rom = load(name);
     const original = rom.toBytes();
     const before = fingerprints(rom);
     const found = findGlyph(
       rom,
-      (header, glyph) => (header === null || header == 0) && glyph.planes.length == 1,
+      (header, glyph) => (header === null || header === 0) && glyph.planes.length === 1,
     )!;
     expect(found).not.toBeNull();
     const next = flipped(found.glyph);
@@ -362,7 +349,7 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
     after.glyphs.forEach((list, f) =>
       list.forEach((h, i) => {
         const index = rom.fonts[f].indices[i];
-        if (!usages.some((u) => u.font == f && u.index == index)) {
+        if (!usages.some((u) => u.font === f && u.index === index)) {
           expect(h, `glyph ${index} in table ${f}`).toBe(before.glyphs[f][i]);
         }
       }),
@@ -375,7 +362,7 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
     const found = findGlyph(
       rom,
       (header, glyph) =>
-        (header === null || header == 0) && glyph.planes.length == 1 && glyph.width < 120,
+        (header === null || header === 0) && glyph.planes.length === 1 && glyph.width < 120,
     )!;
     const pixels = Array.from(found.glyph.toPixels());
     const width = found.glyph.width + 8;
@@ -404,7 +391,7 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
     const saved = WPCEdit.load(rom.toBytes());
     expect(hash(saved.fonts[found.font.index].glyph(found.index))).toBe(hash(wider));
     expect(
-      saved.space.areas().some((a) => a.use == "added" && a.start <= address && a.end > address),
+      saved.space.areas().some((a) => a.use === "added" && a.start <= address && a.end > address),
     ).toBe(true);
   });
 
@@ -420,7 +407,7 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
       /not where a glyph starts/,
     );
     expect(differences(original, rom.toBytes())).toEqual([]);
-    const sprite = findGlyph(rom, (header, glyph) => glyph.planes.length == 2);
+    const sprite = findGlyph(rom, (header, glyph) => glyph.planes.length === 2);
     if (sprite !== null) {
       const next = flipped(sprite.glyph);
       try {

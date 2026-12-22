@@ -1,5 +1,5 @@
+import { FULL_FRAME_BYTES } from "./display.js";
 import * as Defines from "./Defines.js";
-import { WPC } from "../rom/Constants.js";
 
 export class VariableSizedImageData {
   public tableAddress = 0;
@@ -22,10 +22,13 @@ export class VariableSizedImageData {
   public maxTableIndex = 0;
   public maxImageIndex = 0;
 
+  /** The glyph indices of each table. */
+  public glyphIndices: number[][] = [];
+
   public planes!: Defines.DmdPlanes;
 
   constructor() {
-    const plane = new Uint8Array(WPC.DmdPageBytes);
+    const plane = new Uint8Array(FULL_FRAME_BYTES);
     const dmdPlane: Defines.DmdPlane = {
       status: 0,
       size: 0,

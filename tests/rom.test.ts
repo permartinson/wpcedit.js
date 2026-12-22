@@ -3,18 +3,9 @@
  * composing images and changing the checksum. What the images look like
  * is checked by the snapshot test. Skipped when the ROM files are missing.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
+import { readRom, romFiles } from "./helpers/roms.js";
 
 describe("WPCEdit.load", () => {
   test("throws for data that isn't a WPC ROM", () => {
@@ -49,7 +40,7 @@ describe("WPCEdit.load", () => {
 describe.skipIf(romFiles.length === 0)("Rom", () => {
   for (const name of romFiles) {
     test(`${name} has valid full frames up to count, and glyphs for every index`, () => {
-      const rom = WPCEdit.load(read(name));
+      const rom = WPCEdit.load(readRom(name));
       for (let i = 0; i < rom.fullFrames.count; i++) {
         // The graphics table ends at the first entry that isn't a valid image.
         expect(rom.fullFrames.get(i), `full frame ${i}`).not.toBeNull();
@@ -66,9 +57,9 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
   }
 
   test("checksum changes the ROM, and revert() undoes it", () => {
-    const data = read(romFiles[0]);
+    const data = readRom(romFiles[0]);
     const rom = WPCEdit.load(data);
-    const other = WPCEdit.load(read(romFiles[romFiles.length - 1]));
+    const other = WPCEdit.load(readRom(romFiles[romFiles.length - 1]));
     const otherBytes = other.toBytes();
     expect(rom.isModified).toBe(false);
 
@@ -77,7 +68,7 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
     expect(rom.checksum.isValid).toBe(true);
     expect(rom.checksum.stored & 0xff).toBe(0x99);
     expect(rom.toBytes()).not.toEqual(data);
-    expect(data).toEqual(read(romFiles[0])); // load() copied the data
+    expect(data).toEqual(readRom(romFiles[0])); // load() copied the data
     expect(other.toBytes()).toEqual(otherBytes); // the other ROM is untouched
 
     rom.revert();
@@ -94,7 +85,7 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
 describe.skipIf(romFiles.length === 0)("Rom table locations", () => {
   for (const name of romFiles) {
     test(`${name} knows where the pointers to the graphics and font tables are`, () => {
-      const rom = WPCEdit.load(read(name));
+      const rom = WPCEdit.load(readRom(name));
       const data = rom.toBytes();
       for (const table of [rom.graphicsTable, rom.fontTable]) {
         // The pointer is found through an LDX from memory (opcode 0xBE) ...

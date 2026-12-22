@@ -18,20 +18,13 @@
  * To regenerate the snapshots after an intended change: npm run test:update
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit, type DmdImage } from "../src/WPCEdit.js";
 import type { RomContext } from "../src/rom/RomContext.js";
+import { readRom, romDir, romFiles } from "./helpers/roms.js";
 
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const snapshotDir = join(__dirname, "snapshots");
-
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
 
 const hex = (value: number) => "0x" + value.toString(16);
 // A ROM position that may be missing (-1).
@@ -93,7 +86,7 @@ function describeRom(data: Uint8Array) {
     romSha1: createHash("sha1").update(data).digest("hex"),
     status: { error: false, msg: "" },
     size: hex(rom.size),
-    basePage: hex(ctx.rom.basePageIndex),
+    basePage: hex(ctx.rom.addresses.firstWpcPage),
     fontTableAddress: hex(ctx.vsData.tableAddress),
     graphicsTableAddress: hex(ctx.ffData.tableAddress),
     checksum: {
@@ -182,7 +175,7 @@ describe("snapshot", () => {
 
   for (const name of romFiles) {
     test(name, async () => {
-      const data = new Uint8Array(readFileSync(join(romDir, name)));
+      const data = readRom(name);
       const id = createHash("sha1").update(data).digest("hex").slice(0, 10);
       await expect(describeRom(data)).toMatchFileSnapshot(join(snapshotDir, `${id}.txt`));
     });

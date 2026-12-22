@@ -1,8 +1,11 @@
+import { GlyphHeader } from "./GlyphHeader.js";
+import { PlaneStatus } from "./PlaneStatus.js";
+import { hex } from "../rom/hex.js";
+import { log } from "../rom/log.js";
+import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "./display.js";
 import * as Defines from "./Defines.js";
-import { WriteTypes, ImageCodes, DataTypes, PlaneStatuses, WPC } from "../rom/Constants.js";
 import type { DataParser } from "../tables/DataParser.js";
 import type { RomContext } from "../rom/RomContext.js";
-import { toHex, logStr } from "../rom/Helpers.js";
 import type { VariableSizedImageData } from "./VariableSizedImageData.js";
 import type { FullFrameImageData } from "./FullFrameImageData.js";
 import type { RomData } from "../rom/RomData.js";
@@ -39,7 +42,7 @@ export class DmdDecoder {
    */
   public countFullFrameImages(): number {
     let index = 0;
-    while (this.decodeImageToPlane(index).status == PlaneStatuses.Valid) {
+    while (this.decodeImageToPlane(index).status == PlaneStatus.valid) {
       index++;
     }
     return index;
@@ -58,7 +61,7 @@ export class DmdDecoder {
 
     // If error then force any stale offset values to 0
 
-    if (this.vsData.planes.plane0.status != PlaneStatuses.Valid) {
+    if (this.vsData.planes.plane0.status != PlaneStatus.valid) {
       this.vsData.currentImageXSize = 0;
       this.vsData.currentImageYSize = 0;
       this.vsData.currentImageXShift = 0;
@@ -83,8 +86,8 @@ export class DmdDecoder {
     this.vsData.address = addr ?? -1;
 
     if (addr === null) {
-      planes.plane0.status = PlaneStatuses.BadDimension;
-      planes.plane1.status = PlaneStatuses.BadDimension;
+      planes.plane0.status = PlaneStatus.badDimension;
+      planes.plane1.status = PlaneStatus.badDimension;
       return planes;
     }
 
@@ -103,20 +106,20 @@ export class DmdDecoder {
 
     const metadata = this.parser.getVariableSizedImageTableMetadata(tableIndex);
     if (metadata === null) {
-      logStr(`Unexpected problem looking up TableIndex ${tableIndex} height & spacing`);
+      log(`Unexpected problem looking up TableIndex ${tableIndex} height & spacing`);
       return planes;
     }
-    if (ch > 0 && ch <= WPC.DmdCols) {
+    if (ch > 0 && ch <= DMD_WIDTH) {
       planes = this.decodeVariableSizedImageNoHeader(src, planes, metadata.height);
     } else {
       switch (ch) {
-        case ImageCodes.Monochrome: // 0x00, Typical header
-        case ImageCodes.BicolorIndirect: // Special header, bi-color image with pointer to other plane (IJ)
-        case ImageCodes.BicolorDirect: // Special header, bi-color image with other plane included
-        case ImageCodes.FD: // Unusre, but draws fine with 0x00 header processing (possibly inversed paint?)
+        case GlyphHeader.monochrome: // 0x00, Typical header
+        case GlyphHeader.bicolorIndirect: // Special header, bi-color image with pointer to other plane (IJ)
+        case GlyphHeader.bicolorDirect: // Special header, bi-color image with other plane included
+        case GlyphHeader.fd: // Unusre, but draws fine with 0x00 header processing (possibly inversed paint?)
           break;
         default:
-          logStr(`Unrecognized Header Byte ${ch}`);
+          log(`Unrecognized Header Byte ${ch}`);
           break;
       }
       planes = this.decodeVariableSizedImageHeader(src, planes, tableIndex);
@@ -133,35 +136,35 @@ export class DmdDecoder {
   ): [number, Uint8Array] {
     const out = new PlaneWriter(
       new Uint8Array(Math.ceil(Math.ceil(imageWidth / 8) * 8 * imageHeight) / 8),
-      WriteTypes.Rows,
+      "rows",
       imageWidth,
       imageHeight,
     );
 
     if (src.atEnd) {
-      return [PlaneStatuses.ImageOutOfRange, out.data];
+      return [PlaneStatus.imageOutOfRange, out.data];
     }
 
     //
 
     if (this.vsData.currentImageYShift == -1) {
       this.vsData.currentImageYShift = 0;
-      while (WPC.DmdRows + this.vsData.currentImageYShift < imageHeight) {
-        this.vsData.currentImageYShift += WPC.ImageShiftYPixelCount;
+      while (DMD_HEIGHT + this.vsData.currentImageYShift < imageHeight) {
+        this.vsData.currentImageYShift += 8;
       }
     }
     //
     if (this.vsData.currentImageXShift == -1) {
       this.vsData.currentImageXShift = 0;
-      while (WPC.DmdCols + this.vsData.currentImageXShift < imageWidth) {
-        this.vsData.currentImageXShift += WPC.ImageShiftXPixelCount;
+      while (DMD_WIDTH + this.vsData.currentImageXShift < imageWidth) {
+        this.vsData.currentImageXShift += 8;
       }
     }
     // Soak up source bytes to account for Y shift
     for (let i = 0; i < this.vsData.currentImageYShift; i++) {
       for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
         if (src.atEnd) {
-          return [PlaneStatuses.ImageOutOfRange, out.data];
+          return [PlaneStatus.imageOutOfRange, out.data];
         }
         src.skip();
       }
@@ -172,7 +175,7 @@ export class DmdDecoder {
       // Now write actual image pixel bytes
       for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
         if (src.atEnd) {
-          return [PlaneStatuses.ImageOutOfRange, out.data];
+          return [PlaneStatus.imageOutOfRange, out.data];
         }
         const ch = src.u8();
         if (
@@ -185,10 +188,10 @@ export class DmdDecoder {
     }
 
     // Soak up source bytes to finish reading entire bitmap for oversized images that use 0xFF encoding, src will be sitting at next plane
-    for (let i = 0; i < imageHeight - (WPC.DmdRows + this.vsData.currentImageYShift); i++) {
+    for (let i = 0; i < imageHeight - (DMD_HEIGHT + this.vsData.currentImageYShift); i++) {
       for (let j = 0; j < Math.floor((imageWidth + 7) / 8); j++) {
         if (src.atEnd) {
-          return [PlaneStatuses.ImageOutOfRange, out.data];
+          return [PlaneStatus.imageOutOfRange, out.data];
         }
         src.skip();
       }
@@ -198,7 +201,7 @@ export class DmdDecoder {
     this.vsData.currentImageXSize = imageWidth;
     this.vsData.currentImageYSize = imageHeight;
 
-    return [PlaneStatuses.Valid, out.data];
+    return [PlaneStatus.valid, out.data];
   }
 
   private decodeVariableSizedImageNoHeader(
@@ -207,8 +210,8 @@ export class DmdDecoder {
     tableHeight: number,
   ) {
     //
-    planes.plane0.status = PlaneStatuses.Invalid;
-    planes.plane1.status = PlaneStatuses.Invalid;
+    planes.plane0.status = PlaneStatus.invalid;
+    planes.plane1.status = PlaneStatus.invalid;
 
     // Note, ->size not shown for VariableSizedImageData display.
     planes.plane0.size = 0;
@@ -216,7 +219,7 @@ export class DmdDecoder {
 
     //
     if (src.atEnd) {
-      logStr(`Address is out of bounds in decodeVariableSizedImageNoHeader()`);
+      log(`Address is out of bounds in decodeVariableSizedImageNoHeader()`);
       return planes;
     }
     const imageWidth = src.u8();
@@ -234,8 +237,8 @@ export class DmdDecoder {
     tableIndex: number,
   ) {
     //
-    planes.plane0.status = PlaneStatuses.Invalid;
-    planes.plane1.status = PlaneStatuses.Invalid;
+    planes.plane0.status = PlaneStatus.invalid;
+    planes.plane1.status = PlaneStatus.invalid;
 
     // Note, ->size not shown for VariableSizedImageData display.
     planes.plane0.size = 0;
@@ -268,7 +271,7 @@ export class DmdDecoder {
 
     //
     switch (headerByte) {
-      case ImageCodes.BicolorDirect: {
+      case GlyphHeader.bicolorDirect: {
         // Plane 1 comes first, and plane 0 right after it, like in DMD.cpp.
         const result1 = this.decodeVariableSizedImageToBits(src, imageHeight, imageWidth);
         planes.plane1.status = result1[0];
@@ -279,10 +282,10 @@ export class DmdDecoder {
         break;
       }
 
-      case ImageCodes.BicolorIndirect: {
+      case GlyphHeader.bicolorIndirect: {
         const pointer = this.parser.extractWPCAddrAndPageOfImageTable(tableIndex);
         if (pointer === null) {
-          logStr(
+          log(
             `decodeVariableSizedImageHeader(), Unexpected problem looking up TableIndex ${tableIndex} WPC Page`,
           );
           return planes;
@@ -301,7 +304,7 @@ export class DmdDecoder {
 
         const addr = this.parser.getROMAddressFrom3ByteWPCAddrPage(tmpBuf[0], tmpBuf[1], tmpBuf[2]);
         if (addr === null) {
-          logStr(
+          log(
             `decodeVariableSizedImageHeader(), Unexpected problem looking up ROM address of bi-color plane from 3-byte WPC Addr ${
               tmpBuf[0] & 0xff
             } ${tmpBuf[1] & 0xff} ${tmpBuf[2] & 0xff}`,
@@ -324,7 +327,7 @@ export class DmdDecoder {
         break;
       }
 
-      case ImageCodes.FD:
+      case GlyphHeader.fd:
       default: {
         const result = this.decodeVariableSizedImageToBits(src, imageHeight, imageWidth);
         planes.plane0.status = result[0];
@@ -350,18 +353,18 @@ export class DmdDecoder {
     const addr = this.ffData.tableAddress + index * 3;
 
     if (addr >= this.rom.size) {
-      plane.status = PlaneStatuses.TableEntryOutOfRange;
+      plane.status = PlaneStatus.tableEntryOutOfRange;
       return plane;
     }
     const romAddr = this.parser.getROMAddressFromAddrOf3ByteWPCAddrPage(addr);
     if (romAddr === null) {
-      logStr(`decodeImageToPlane() got error from GetROMAddressFromAddrOf3ByteWPCAddrPage()`);
-      plane.status = PlaneStatuses.TableEntryOutOfRange;
+      log(`decodeImageToPlane() got error from GetROMAddressFromAddrOf3ByteWPCAddrPage()`);
+      plane.status = PlaneStatus.tableEntryOutOfRange;
       return plane;
     }
 
     if (romAddr >= this.rom.size) {
-      plane.status = PlaneStatuses.TableEntryOutOfRange;
+      plane.status = PlaneStatus.tableEntryOutOfRange;
       return plane;
     }
 
@@ -379,11 +382,11 @@ export class DmdDecoder {
     //
     const plane: Defines.DmdPlane = {
       size: 0,
-      data: new Uint8Array(WPC.DmdPageBytes),
-      skipped: new Uint8Array(WPC.DmdPageBytes),
-      xorFlags: new Uint8Array(WPC.DmdPageBytes),
-      xorBits: new Uint8Array(WPC.DmdPageBytes),
-      status: PlaneStatuses.Valid, // Assume the image will be valid unless otherwise determined
+      data: new Uint8Array(FULL_FRAME_BYTES),
+      skipped: new Uint8Array(FULL_FRAME_BYTES),
+      xorFlags: new Uint8Array(FULL_FRAME_BYTES),
+      xorBits: new Uint8Array(FULL_FRAME_BYTES),
+      status: PlaneStatus.valid, // Assume the image will be valid unless otherwise determined
       encoding: 255,
       address: 0,
       tableAddress: 0,
@@ -408,12 +411,12 @@ export class DmdDecoder {
 
     src.skip();
     if (src.atEnd) {
-      plane.status = PlaneStatuses.ImageOutOfRange;
+      plane.status = PlaneStatus.imageOutOfRange;
       return;
     }
 
     //
-    logStr(`Type ${toHex(ch)}`);
+    log(`Type ${hex(ch)}`);
 
     switch (ch & 0x0f) {
       case 0x00: //  Raw 32 bytes by 16 byes copy, no encodings.
@@ -427,7 +430,7 @@ export class DmdDecoder {
         return;
       case 0x03: //  <unsure>
         decode03(src);
-        plane.status = PlaneStatuses.Unimplemented;
+        plane.status = PlaneStatus.unimplemented;
         return; // this is a cheat but we know that type 03 is not being decoded
       case 0x04: //  Complex Repeats, 9-byte header, Columns
         plane.data = decode04(src);
@@ -480,8 +483,8 @@ export class DmdDecoder {
         return;
       }
       default:
-        logStr(`Unknown Image Type ${ch}`);
-        plane.status = PlaneStatuses.Unknown;
+        log(`Unknown Image Type ${ch}`);
+        plane.status = PlaneStatus.unknown;
         return;
     }
   }

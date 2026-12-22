@@ -3,17 +3,9 @@
  * every full frame image and glyph is written with toBmp() and read back
  * with fromBmp(), and must be the same.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
+import { loadRom, romFiles } from "./helpers/roms.js";
 
 /** A BMP file with a palette (1, 4 or 8 bits) or true colour (24 or 32 bits). */
 function bmp(
@@ -43,9 +35,9 @@ function bmp(
     const row = headerSize + (topDown ? y : height - 1 - y) * rowBytes;
     for (let x = 0; x < width; x++) {
       const v = colourAt(x, y);
-      if (bits == 1) file[row + (x >> 3)] |= v << (7 - (x & 7));
-      if (bits == 4) file[row + (x >> 1)] |= v << (x & 1 ? 0 : 4);
-      if (bits == 8) file[row + x] = v;
+      if (bits === 1) file[row + (x >> 3)] |= v << (7 - (x & 7));
+      if (bits === 4) file[row + (x >> 1)] |= v << (x & 1 ? 0 : 4);
+      if (bits === 8) file[row + x] = v;
       if (bits >= 24) {
         const at = row + (bits / 8) * x;
         file[at] = v & 0xff;
@@ -57,7 +49,7 @@ function bmp(
   return file;
 }
 
-const pattern = (x: number, y: number) => ((x * 3 + y) % 5 == 0 ? 1 : 0);
+const pattern = (x: number, y: number) => ((x * 3 + y) % 5 === 0 ? 1 : 0);
 const pixels = (w: number, h: number) =>
   Array.from({ length: w * h }, (_, i) => pattern(i % w, Math.floor(i / w)));
 
@@ -149,12 +141,12 @@ describe("fromBmp", () => {
     expect(
       DmdImage.fromBmp(bmp(8, 1, 24, () => 0))
         .toPixels()
-        .every((p) => p == 0),
+        .every((p) => p === 0),
     ).toBe(true);
     expect(
       DmdImage.fromBmp(bmp(8, 1, 24, () => 0xff8000))
         .toPixels()
-        .every((p) => p == 1),
+        .every((p) => p === 1),
     ).toBe(true);
   });
 
@@ -171,17 +163,15 @@ describe("fromBmp", () => {
   });
 });
 
-describe.skipIf(romFiles.length == 0)("toBmp() and fromBmp() with every image in the ROMs", () => {
+describe.skipIf(romFiles.length === 0)("toBmp() and fromBmp() with every image in the ROMs", () => {
   test.each(romFiles)("%s", (name) => {
-    let rom;
-    try {
-      rom = WPCEdit.load(new Uint8Array(readFileSync(join(romDir, name))));
-    } catch {
-      return; // Funhouse and other ROMs without DMD graphics can't be loaded.
+    const rom = loadRom(name);
+    if (rom === null) {
+      return;
     }
     let different = 0;
     const equal = (a: Uint8Array, b: Uint8Array) =>
-      a.length == b.length && a.every((v, i) => v == b[i]);
+      a.length === b.length && a.every((v, i) => v === b[i]);
     const same = (image: DmdImage, plane: number) => {
       const pixels = image.toPixels(plane);
       if (!equal(DmdImage.fromBmp(image.toBmp({ plane })).toPixels(), pixels)) {

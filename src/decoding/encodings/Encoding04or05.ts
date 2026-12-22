@@ -1,4 +1,4 @@
-import { WriteTypes } from "../../rom/Constants.js";
+import type { Direction } from "../PlaneWriter.js";
 import { RomReader } from "../../rom/RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 import { BitReader } from "../BitReader.js";
@@ -86,7 +86,7 @@ export function decode04(src: RomReader): Uint8Array {
   //	unsigned char RepeatBytes[8];
   //	unsigned char ReadMask;
   //};
-  return decode04or05(src, WriteTypes.Columns);
+  return decode04or05(src, "columns");
 }
 
 export function decode05(src: RomReader): Uint8Array {
@@ -110,10 +110,10 @@ export function decode05(src: RomReader): Uint8Array {
   // space because there is no special code to decrement DMD ram to get the pointer
   // to the top of the next column.  See image type 0x07 or 0x04 below for details.
   //
-  return decode04or05(src, WriteTypes.Rows);
+  return decode04or05(src, "rows");
 }
 
-function decode04or05(src: RomReader, direction: number) {
+function decode04or05(src: RomReader, direction: Direction) {
   const out = PlaneWriter.fullFrame(direction);
 
   const specialFlagByte = src.u8();

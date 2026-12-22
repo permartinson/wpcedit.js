@@ -5,33 +5,16 @@
  * missing.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
 import type { Rom, RomString, StringTable } from "../src/WPCEdit.js";
-
-const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
-const romFiles = existsSync(romDir)
-  ? readdirSync(romDir)
-      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
-      .sort()
-  : [];
-const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
-
-function load(name: string): Rom | null {
-  try {
-    return WPCEdit.load(read(name));
-  } catch {
-    return null; // Funhouse and other ROMs without DMD graphics can't be loaded.
-  }
-}
+import { loadRom, readRom, romFiles } from "./helpers/roms.js";
 
 /** The positions where two byte arrays differ. */
 function differences(a: Uint8Array, b: Uint8Array): number[] {
   const found: number[] = [];
   for (let i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) {
+    if (a[i] !== b[i]) {
       found.push(i);
     }
   }
@@ -44,7 +27,7 @@ const name = (table: StringTable, entry: RomString) =>
 describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
   for (const file of romFiles) {
     test(`${file}: every string is among its own usages, which all point to the same place`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -55,7 +38,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
           const usages = rom.strings.usages(entry);
           if (
             !usages.some((u) => u.entry === entry) ||
-            usages.some((u) => u.entry.address != entry.address)
+            usages.some((u) => u.entry.address !== entry.address)
           ) {
             wrong.push(name(table, entry));
           }
@@ -71,7 +54,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
     });
 
     test(`${file}: every string's pointer holds its address`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -85,7 +68,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
             entry.address >= fixedStart
               ? 0x8000 + entry.address - fixedStart
               : 0x4000 + (entry.address % 0x4000);
-          if (wpc != expected) {
+          if (wpc !== expected) {
             wrong.push(name(table, entry));
           }
         }
@@ -98,7 +81,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
 describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
   for (const file of romFiles) {
     test(`${file}: a shorter text changes only the string's room, for every string that shares it`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -111,7 +94,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
       const shared = rom.strings.usages(entry).map((u) => name(u.table, u.entry));
       const changed = rom.strings.edit(entry, "A\\x2C");
       expect(changed.map((u) => name(u.table, u.entry))).toEqual(shared);
-      expect(changed.every((u) => u.entry.text == "A\\x2C" || u.entry.text == "A,")).toBe(true);
+      expect(changed.every((u) => u.entry.text === "A\\x2C" || u.entry.text === "A,")).toBe(true);
       expect(rom.strings.table("game", 0)!.entries[entry.index].text).toBe("A,");
       expect(rom.strings.table("game", 0)!.entries[entry.index].maxLength).toBe(entry.maxLength);
       expect(rom.isModified).toBe(true);
@@ -130,12 +113,12 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
       const tables = (r: Rom) =>
         r.strings
           .tables()
-          .flatMap((t) => t.entries.filter((e) => e.address != entry.address).map((e) => e.text));
+          .flatMap((t) => t.entries.filter((e) => e.address !== entry.address).map((e) => e.text));
       expect(tables(rom)).toEqual(tables(WPCEdit.load(original)));
     });
 
     test(`${file}: a text that doesn't fit, or has a 0x00, changes nothing`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -149,7 +132,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
     });
 
     test(`${file}: the same text again changes nothing but 0xFF padding`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -165,9 +148,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
     });
 
     test(`${file}: a code string that would no longer be found changes nothing`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       const code = rom?.strings.table("code", 0, null);
-      if (rom == null || code == null) {
+      if (!rom || !code) {
         return;
       }
       const original = rom.toBytes();
@@ -179,7 +162,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
     });
 
     test(`${file}: the checksum can be made valid again after an edit`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -191,13 +174,13 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
       expect(rom.checksum.isValid).toBe(false);
       rom.checksum.update(version);
       expect(rom.checksum.isValid).toBe(true);
-      expect(rom.checksum.stored & 0xff).toBe(WPCEdit.load(read(file)).checksum.stored & 0xff);
+      expect(rom.checksum.stored & 0xff).toBe(WPCEdit.load(readRom(file)).checksum.stored & 0xff);
       expect(rom.strings.get(1)!.text).toBe("A");
     });
   }
 
   test("throws for a string that isn't in the ROM", () => {
-    const rom = load(romFiles[0])!;
+    const rom = loadRom(romFiles[0])!;
     const entry = { ...rom.strings.get(1)!, address: 3 };
     expect(() => rom.strings.edit(entry, "A")).toThrow(/No known string/);
   });
@@ -206,7 +189,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
 describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
   for (const file of romFiles) {
     test(`${file}: points a translated string to the English one and back, changing only the pointer`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -216,8 +199,8 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
       const page = (a: number) => Math.floor(a / 0x4000);
       const entry = german.entries.find(
         (e) =>
-          e.address != english.entries[e.index].address &&
-          page(e.address) == page(english.entries[e.index].address),
+          e.address !== english.entries[e.index].address &&
+          page(e.address) === page(english.entries[e.index].address),
       );
       if (entry === undefined) {
         return;
@@ -230,7 +213,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
       expect(rom.strings.usages(target).map((u) => u.entry)).toContain(moved.entry);
       expect(
         differences(original, rom.toBytes()).every(
-          (i) => i == entry.pointerAddress || i == entry.pointerAddress + 1,
+          (i) => i === entry.pointerAddress || i === entry.pointerAddress + 1,
         ),
       ).toBe(true);
       // Back again: the old string is still known, though nothing pointed to it.
@@ -239,7 +222,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
     });
 
     test(`${file}: refuses places that aren't the start of a string in the same page`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       if (rom === null) {
         return;
       }
@@ -254,9 +237,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
     });
 
     test(`${file}: a code string can be moved to itself, but not onto a table string`, () => {
-      const rom = load(file);
+      const rom = loadRom(file);
       const code = rom?.strings.table("code", 0, null);
-      if (rom == null || code == null) {
+      if (!rom || !code) {
         return;
       }
       const original = rom.toBytes();
@@ -265,8 +248,8 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
       const page = (a: number) => (a >= original.length - 0x8000 ? -1 : Math.floor(a / 0x4000));
       const table = rom.strings
         .tables()
-        .flatMap((t) => (t.source == "code" ? [] : t.entries))
-        .find((e) => page(e.address) == page(entry.address));
+        .flatMap((t) => (t.source === "code" ? [] : t.entries))
+        .find((e) => page(e.address) === page(entry.address));
       if (table !== undefined) {
         // The library leaves out code strings that are also in a table.
         expect(() => rom.strings.move(entry, table.address)).toThrow(/stop finding/);
@@ -279,18 +262,18 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
 // Indiana Jones L-7, with the string Garrett Lee's notes use as an example.
 const indianaJones = romFiles.find(
   (file) =>
-    createHash("sha1").update(read(file)).digest("hex") ==
+    createHash("sha1").update(readRom(file)).digest("hex") ==
     "b47ab064ff954bd182919f714ed8930cf0bed896",
 );
 
 describe.skipIf(indianaJones === undefined)("Indiana Jones L-7", () => {
   test('"GAME OVER" becomes "GAME DONE" in English only', () => {
-    const rom = WPCEdit.load(read(indianaJones!));
+    const rom = WPCEdit.load(readRom(indianaJones!));
     const changed = rom.strings.edit(rom.strings.get(0x0f)!, "GAME DONE");
     expect(changed.map((u) => `${u.table.source}/${u.table.language}`)).toEqual(["game/0"]);
     expect(rom.strings.get(0x0f)!.text).toBe("GAME DONE");
     expect(rom.strings.get(0x0f, 1)!.text).toBe("SPIELENDE");
-    expect(differences(read(indianaJones!), rom.toBytes())).toEqual([
+    expect(differences(readRom(indianaJones!), rom.toBytes())).toEqual([
       0x10fe6, 0x10fe7, 0x10fe8, 0x10fe9,
     ]);
   });

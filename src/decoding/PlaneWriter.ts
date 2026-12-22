@@ -1,4 +1,7 @@
-import { WPC, WriteTypes } from "../rom/Constants.js";
+import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "./display.js";
+
+/** The order in which an encoding writes the bytes of a plane. */
+export type Direction = "columns" | "rows";
 
 /**
  * Writes bytes to a DMD plane and remembers the write position and how many
@@ -7,8 +10,8 @@ import { WPC, WriteTypes } from "../rom/Constants.js";
  * This replaces the `unsigned char **DestPtr` and `unsigned int *WriteCounter`
  * arguments of `WriteNext8BitValue()` in DMD.cpp.
  *
- * In `WriteTypes.Rows` the bytes are written left to right, row by row. In
- * `WriteTypes.Columns` they are written top to bottom, one 8-pixel column at a
+ * In `"rows"` the bytes are written left to right, row by row. In
+ * `"columns"` they are written top to bottom, one 8-pixel column at a
  * time, starting at the top left.
  */
 export class PlaneWriter {
@@ -21,16 +24,16 @@ export class PlaneWriter {
 
   constructor(
     public readonly data: Uint8Array,
-    private readonly direction: number,
-    private readonly cols: number = WPC.DmdCols,
-    private readonly rows: number = WPC.DmdRows,
+    private readonly direction: Direction,
+    private readonly cols: number = DMD_WIDTH,
+    private readonly rows: number = DMD_HEIGHT,
   ) {
     this.capacity = Math.ceil(Math.ceil(cols / 8) * 8 * rows) / 8;
   }
 
   /** A writer for a new, empty full frame plane (128 x 32 pixels). */
-  public static fullFrame(direction: number) {
-    return new PlaneWriter(new Uint8Array(WPC.DmdPageBytes), direction);
+  public static fullFrame(direction: Direction) {
+    return new PlaneWriter(new Uint8Array(FULL_FRAME_BYTES), direction);
   }
 
   /** True when the plane is full. */
@@ -46,7 +49,7 @@ export class PlaneWriter {
       return;
     }
 
-    if (this.direction == WriteTypes.Rows) {
+    if (this.direction == "rows") {
       this.pos++;
       return;
     }

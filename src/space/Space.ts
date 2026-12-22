@@ -1,4 +1,4 @@
-import { WPC } from "../rom/Constants.js";
+import { BANKED_ADDRESS, FIXED_LENGTH, FIXED_PAGE, PAGE_LENGTH } from "../rom/layout.js";
 
 /**
  * What an area of the ROM is: `used` by something the library knows
@@ -97,7 +97,7 @@ export const MARKER_LENGTH = 8;
  * `wpcPage` is the page number the game uses.
  */
 export function markerBytes(position: number, wpcPage: number): Uint8Array {
-  const wpc = WPC.BaseCodeAddrPagedRom + (position % WPC.PageLength);
+  const wpc = BANKED_ADDRESS + (position % PAGE_LENGTH);
   return new Uint8Array([...MARKER_TAG, MARKER_VERSION, wpcPage, wpc >> 8, wpc & 0xff]);
 }
 
@@ -127,7 +127,7 @@ export function isMarker(
  * the area from the marker to the end of the last string, or null.
  */
 export function findMarker(data: Uint8Array, pageStart: number, wpcPage: number): Range | null {
-  const pageEnd = pageStart + WPC.PageLength;
+  const pageEnd = pageStart + PAGE_LENGTH;
   let tail = pageEnd;
   while (tail > pageStart && data[tail - 1] == 0xff) {
     tail--;
@@ -240,21 +240,17 @@ export class RomSpace {
   public free(page?: number): SpaceArea[] {
     return this.areas().filter(
       (area) =>
-        area.kind == "free" &&
-        (page === undefined || Math.floor(area.start / WPC.PageLength) == page),
+        area.kind == "free" && (page === undefined || Math.floor(area.start / PAGE_LENGTH) == page),
     );
   }
 
   /** How many bytes are used, free and unknown, in all and per page. */
   public summary(): SpaceSummary {
     const size = this.source.current().length;
-    const fixedStart = size - WPC.NonpagedLength;
-    const pages = Array.from({ length: size / WPC.PageLength }, (_, page) => ({
+    const fixedStart = size - FIXED_LENGTH;
+    const pages = Array.from({ length: size / PAGE_LENGTH }, (_, page) => ({
       page,
-      wpcPage:
-        page * WPC.PageLength >= fixedStart
-          ? WPC.NonpagedBankIndicator
-          : this.source.basePageIndex() + page,
+      wpcPage: page * PAGE_LENGTH >= fixedStart ? FIXED_PAGE : this.source.basePageIndex() + page,
       used: 0,
       free: 0,
       unknown: 0,
@@ -262,8 +258,8 @@ export class RomSpace {
     for (const area of this.areas()) {
       // Areas can cross page borders: count each byte in its own page.
       for (let pos = area.start; pos < area.end;) {
-        const page = Math.floor(pos / WPC.PageLength);
-        const end = Math.min(area.end, (page + 1) * WPC.PageLength);
+        const page = Math.floor(pos / PAGE_LENGTH);
+        const end = Math.min(area.end, (page + 1) * PAGE_LENGTH);
         pages[page][area.kind] += end - pos;
         pos = end;
       }
@@ -278,11 +274,11 @@ export class RomSpace {
    */
   public marker(page: number): number {
     const data = this.source.current();
-    const fixedStart = data.length - WPC.NonpagedLength;
-    if (!Number.isInteger(page) || page < 0 || page * WPC.PageLength >= fixedStart) {
+    const fixedStart = data.length - FIXED_LENGTH;
+    if (!Number.isInteger(page) || page < 0 || page * PAGE_LENGTH >= fixedStart) {
       return -1;
     }
-    return findMarker(data, page * WPC.PageLength, this.wpcPage(page))?.[0] ?? -1;
+    return findMarker(data, page * PAGE_LENGTH, this.wpcPage(page))?.[0] ?? -1;
   }
 
   /** The page number the game uses for a page (ROM position / 0x4000). @internal */
@@ -292,10 +288,10 @@ export class RomSpace {
 
   /** The marked areas in ROM data: marker and added strings, per page. */
   private added(data: Uint8Array): Range[] {
-    const fixedStart = data.length - WPC.NonpagedLength;
+    const fixedStart = data.length - FIXED_LENGTH;
     const added: Range[] = [];
-    for (let start = 0; start < fixedStart; start += WPC.PageLength) {
-      const area = findMarker(data, start, this.wpcPage(start / WPC.PageLength));
+    for (let start = 0; start < fixedStart; start += PAGE_LENGTH) {
+      const area = findMarker(data, start, this.wpcPage(start / PAGE_LENGTH));
       if (area !== null) {
         added.push(area);
       }
@@ -315,10 +311,10 @@ export class RomSpace {
 
   private freeInOriginal(known: readonly KnownArea[]): Range[] {
     const data = this.source.original();
-    const fixedStart = data.length - WPC.NonpagedLength;
+    const fixedStart = data.length - FIXED_LENGTH;
     const free: Range[] = [];
-    for (let start = 0; start < fixedStart; start += WPC.PageLength) {
-      const end = start + WPC.PageLength;
+    for (let start = 0; start < fixedStart; start += PAGE_LENGTH) {
+      const end = start + PAGE_LENGTH;
       let from = end;
       while (from > start && data[from - 1] == 0xff) {
         from--;
@@ -330,7 +326,7 @@ export class RomSpace {
       }
       // After strings that WPCEdit added (a page with a marker), the margin
       // was already left before the marker.
-      const marked = findMarker(data, start, this.wpcPage(start / WPC.PageLength));
+      const marked = findMarker(data, start, this.wpcPage(start / PAGE_LENGTH));
       from = marked === null ? from + FREE_MARGIN : Math.max(from, marked[1]);
       if (end - from >= MIN_FREE) {
         free.push([from, end]);

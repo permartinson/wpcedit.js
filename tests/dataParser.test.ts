@@ -1,3 +1,4 @@
+import { HitTypes } from "../src/tables/DataParser.js";
 /**
  * Unit tests for DataParser, with a made-up 256 KB ROM. In a 256 KB ROM the
  * non-banked WPC addresses 0x8000-0xFFFF are at ROM positions 0x38000-0x3FFFF.
@@ -6,7 +7,6 @@ import { describe, expect, test } from "vitest";
 import { RomContext } from "../src/rom/RomContext.js";
 
 const ctx = new RomContext();
-import { HitTypes } from "../src/rom/Constants.js";
 
 function loadRom(pointers: [number, number[]][]) {
   const data = new Uint8Array(0x40000);
@@ -34,22 +34,22 @@ describe("processHitType", () => {
 
   test("Addr: follows one pointer", () => {
     loadRom(chain);
-    expect(processHitType(HitTypes.Addr, 0x38200)).toBe(0x38300);
+    expect(processHitType(HitTypes.addr, 0x38200)).toBe(0x38300);
   });
 
   test("AddrAddr: follows two pointers", () => {
     loadRom(chain);
-    expect(processHitType(HitTypes.AddrAddr, 0x38100)).toBe(0x38300);
+    expect(processHitType(HitTypes.addrAddr, 0x38100)).toBe(0x38300);
   });
 
   test("AddrAddrAddr: follows three pointers", () => {
     loadRom(chain);
-    expect(processHitType(HitTypes.AddrAddrAddr, 0x38000)).toBe(0x38300);
+    expect(processHitType(HitTypes.addrAddrAddr, 0x38000)).toBe(0x38300);
   });
 
   test("returns null when a pointer is not a valid WPC address", () => {
     loadRom([[0x38000, [0x12, 0x34, 0x00]]]);
-    expect(processHitType(HitTypes.Addr, 0x38000)).toBeNull();
+    expect(processHitType(HitTypes.addr, 0x38000)).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { WriteTypes } from "../../rom/Constants.js";
+import type { Direction } from "../PlaneWriter.js";
 import { RomReader } from "../../rom/RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 
@@ -48,7 +48,7 @@ export function decode08(src: RomReader): Uint8Array[] {
   // *** repeat the pattern, rather it is the count of the number of data bytes
   // *** to read from the source and then write to DMD ram, not repeat.
   //
-  return decode08or09(src, WriteTypes.Columns);
+  return decode08or09(src, "columns");
 }
 
 export function decode09(src: RomReader): Uint8Array[] {
@@ -95,10 +95,10 @@ export function decode09(src: RomReader): Uint8Array[] {
   // *** repeat the pattern, rather it is the count of the number of data bytes
   // *** to read from the source and then write to DMD ram, not repeat.
   //
-  return decode08or09(src, WriteTypes.Rows);
+  return decode08or09(src, "rows");
 }
 
-function decode08or09(src: RomReader, direction: number) {
+function decode08or09(src: RomReader, direction: Direction) {
   const out = PlaneWriter.fullFrame(direction);
   const skipped = PlaneWriter.fullFrame(direction);
   const result = () => [out.data, skipped.data];
