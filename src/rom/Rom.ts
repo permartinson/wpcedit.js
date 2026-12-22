@@ -189,7 +189,6 @@ export class Rom {
           this.glyphEditor,
         ),
     );
-    this.fullFrames.reset();
     this.strings.reset(findStrings(ctx.rom));
     this.space.invalidate();
   }

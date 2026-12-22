@@ -5,6 +5,9 @@ import { findPattern } from "../rom/pattern.js";
 import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
 import { FontTable } from "./FontTable.js";
+import { readFrameTable } from "./FrameTable.js";
+import type { FrameEntry } from "./FrameTable.js";
+import { followPointer, POINTER_LENGTH } from "./pointers.js";
 import { WpcEditError } from "../WpcEditError.js";
 
 /** Where a table is, and how it was found. All values are positions in the ROM. */
@@ -23,6 +26,7 @@ export interface RomTables {
   readonly fontTables: readonly FontTable[];
   /** The list of 3-byte pointers to the full frame images. */
   readonly graphics: FoundTable | undefined;
+  readonly frames: readonly FrameEntry[];
 }
 
 /**
@@ -41,20 +45,19 @@ const FONT_LOOKUP: BytePattern = [
   0xbe, null, null, 0x3a, 0x58, 0x3a, 0xd6, null, 0x34, 0x04,
   LDB_OR_JSR, null, null, LDB_OR_JSR, null, null,
 ];
-/** A 2-byte address and a page number. */
-export const POINTER_LENGTH = 3;
 
 /** Finds the font and graphics tables. Throws if the ROM has no font tables that can be read. */
 export function readTables(rom: RomData): RomTables {
   const fontList = findFontList(rom);
+  const graphics = findGraphicsTable(rom, fontList);
   const fontTables = readFontTables(rom, fontList.address);
   if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
     throw new WpcEditError("not-a-wpc-rom", "Could not read the font tables in the ROM image.");
   }
   log(`${fontTables.length} font tables, listed at ${hex(fontList.address)}`);
-  const graphics = findGraphicsTable(rom, fontList);
   log(graphics ? `Graphics table at ${hex(graphics.address)}` : "The graphics table was not found");
-  return { fontList, fontTables, graphics };
+  const frames = graphics ? readFrameTable(rom, graphics.address) : [];
+  return { fontList, fontTables, graphics, frames };
 }
 
 function findFontList(rom: RomData): FoundTable {
@@ -88,11 +91,6 @@ function skipPointer(rom: RomData, position: number): number {
   const isFixed = rom.wordAt(position) >= FIXED_ADDRESS;
   const hasPage = rom.byteAt(position + 2) === FIXED_PAGE;
   return isFixed && !hasPage ? position + 2 : position + POINTER_LENGTH;
-}
-
-/** The position that a 3-byte pointer (an address and a page number) refers to. */
-export function followPointer(rom: RomData, position: number): number | undefined {
-  return rom.addresses.toPosition(rom.wordAt(position), rom.byteAt(position + 2));
 }
 
 /**

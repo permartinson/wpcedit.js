@@ -5,26 +5,14 @@ import type { FullFrameEditOptions, FullFrameEditor, FullFrameInfo } from "./Ful
 
 /** The full frame images of a ROM. */
 export class FullFrames {
-  private cachedCount: number | undefined;
-
   constructor(
     private readonly ctx: RomContext,
     private readonly editor: FullFrameEditor,
   ) {}
 
-  /**
-   * The number of full frame images. The graphics table has no length in the
-   * ROM, so it ends at the first entry that isn't a valid image.
-   */
+  /** The number of full frame images in the graphics table. */
   public get count(): number {
-    if (this.cachedCount === undefined) {
-      let count = 0;
-      while (this.ctx.decodeFullFrame(count)) {
-        count++;
-      }
-      this.cachedCount = count;
-    }
-    return this.cachedCount;
+    return this.ctx.frames.length;
   }
 
   /** The full frame image at the index, or null if it can't be decoded. */
@@ -109,11 +97,6 @@ export class FullFrames {
    */
   public move(index: number, address: number) {
     this.editor.move(index, address);
-  }
-
-  /** Forgets the cached count, after the ROM has changed. */
-  public reset() {
-    this.cachedCount = undefined;
   }
 
   public *[Symbol.iterator](): IterableIterator<DmdImage | null> {

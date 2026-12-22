@@ -1,4 +1,3 @@
-import type { DecodedFullFrame } from "../decoding/decodeFullFrame.js";
 import { hex } from "../rom/hex.js";
 import type { RomContext } from "../rom/RomContext.js";
 import type { RomSpace } from "../space/RomSpace.js";
@@ -31,10 +30,8 @@ interface KnownImages {
   readonly encodings: readonly number[];
 }
 
-function findImages({ ctx, fullFrameCount, fonts }: ImageHost): KnownImages {
-  const frames = Array.from({ length: fullFrameCount() }, (_, index) =>
-    ctx.decodeFullFrame(index),
-  ).filter((frame): frame is DecodedFullFrame => frame !== undefined);
+function findImages({ ctx, fonts }: ImageHost): KnownImages {
+  const frames = ctx.frames.flatMap((_, index) => ctx.decodeFullFrame(index) ?? []);
   const glyphs = fonts().flatMap((font) =>
     font.indices.flatMap((index) => {
       const info = font.info(index);
@@ -47,7 +44,7 @@ function findImages({ ctx, fullFrameCount, fonts }: ImageHost): KnownImages {
   }
   return {
     rooms,
-    frameStarts: new Set(frames.map(({ address }) => address)),
+    frameStarts: new Set(ctx.frames.map(({ address }) => address)),
     glyphStarts: new Set(glyphs.map(({ address }) => address)),
     encodings: [...new Set(frames.map(({ encoding }) => encoding))].sort((a, b) => a - b),
   };
