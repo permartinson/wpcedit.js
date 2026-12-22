@@ -10,7 +10,7 @@ import { WPCEdit, DmdImage } from "../src/WPCEdit.js";
 import { decodeFullFrameBytes } from "../src/decoding/decodeFullFrame.js";
 import { ENCODABLE } from "../src/encoding/encodeFullFrame.js";
 import { drawOnTop } from "../src/images/drawing.js";
-import { loadRom, romFiles } from "./helpers/roms.js";
+import { loadRom, graphicRoms } from "./helpers/roms.js";
 
 /** A pseudo-random generator, so that every run tests the same bytes. */
 function random(seed: number) {
@@ -142,14 +142,11 @@ describe("encodeFullFrame", () => {
   });
 });
 
-describe.skipIf(romFiles.length === 0)("encodeFullFrame on every image in the ROMs", () => {
-  test.each(romFiles)(
+describe.skipIf(graphicRoms.length === 0)("encodeFullFrame on every image in the ROMs", () => {
+  test.each(graphicRoms)(
     "%s",
     (name) => {
       const rom = loadRom(name);
-      if (rom === null) {
-        return;
-      }
       const backgrounds = [new Uint8Array(512), noise];
       let images = 0;
       let flipping = 0;

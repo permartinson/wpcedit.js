@@ -20,8 +20,8 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { WPCEdit, type DmdImage } from "../src/WPCEdit.js";
-import { readRom, romDir, romFiles } from "./helpers/roms.js";
+import type { DmdImage, Rom } from "../src/WPCEdit.js";
+import { loadRom, readRom, romDir, graphicRoms, romId } from "./helpers/roms.js";
 
 const snapshotDir = join(__dirname, "snapshots");
 
@@ -62,12 +62,11 @@ function imageFingerprint(image: DmdImage): string {
 // an empty image without a size or an address.
 const missingGlyph = fingerprint(zeros, zeros, zeros, zeros, 0, 0, 0, 0, 255, -1);
 
-function describeRom(data: Uint8Array) {
-  const rom = WPCEdit.load(data);
+function describeRom(rom: Rom) {
   const ctx = rom.context;
 
   const summary = {
-    romSha1: createHash("sha1").update(data).digest("hex"),
+    romSha1: createHash("sha1").update(rom.toBytes()).digest("hex"),
     status: { error: false, msg: "" },
     size: hex(rom.size),
     basePage: hex(ctx.rom.addresses.firstWpcPage),
@@ -150,16 +149,16 @@ function describeRom(data: Uint8Array) {
 }
 
 describe("snapshot", () => {
-  if (romFiles.length === 0) {
+  if (graphicRoms.length === 0) {
     test.skip(`no ROM files found in ${romDir}`, () => {});
     return;
   }
 
-  for (const name of romFiles) {
+  for (const name of graphicRoms) {
     test(name, async () => {
-      const data = readRom(name);
-      const id = createHash("sha1").update(data).digest("hex").slice(0, 10);
-      await expect(describeRom(data)).toMatchFileSnapshot(join(snapshotDir, `${id}.txt`));
+      await expect(describeRom(loadRom(name))).toMatchFileSnapshot(
+        join(snapshotDir, `${romId(readRom(name))}.txt`),
+      );
     });
   }
 });

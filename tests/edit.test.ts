@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
 import type { Rom, RomString, StringTable } from "../src/WPCEdit.js";
-import { loadRom, readRom, romFiles } from "./helpers/roms.js";
+import { loadRom, readRom, graphicRoms } from "./helpers/roms.js";
 
 /** The positions where two byte arrays differ. */
 function differences(a: Uint8Array, b: Uint8Array): number[] {
@@ -24,13 +24,10 @@ function differences(a: Uint8Array, b: Uint8Array): number[] {
 const name = (table: StringTable, entry: RomString) =>
   `${table.source}/${table.group}/${table.language}#${entry.index}`;
 
-describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
-  for (const file of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("rom.strings.usages", () => {
+  for (const file of graphicRoms) {
     test(`${file}: every string is among its own usages, which all point to the same place`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const wrong: string[] = [];
       let shared = 0;
       for (const table of rom.strings.tables()) {
@@ -55,9 +52,6 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
 
     test(`${file}: every string's pointer holds its address`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const data = rom.toBytes();
       const fixedStart = data.length - 0x8000;
       const wrong: string[] = [];
@@ -78,13 +72,10 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
   }
 });
 
-describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
-  for (const file of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("rom.strings.edit", () => {
+  for (const file of graphicRoms) {
     test(`${file}: a shorter text changes only the string's room, for every string that shares it`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       // The most shared string in the game list, so that the test also
       // covers strings in other tables and languages.
@@ -119,9 +110,6 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
 
     test(`${file}: a text that doesn't fit, or has a 0x00, changes nothing`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       const entry = rom.strings.get(1)!;
       expect(() => rom.strings.edit(entry, "X".repeat(entry.maxLength + 1))).toThrow(/fit/);
@@ -133,9 +121,6 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
 
     test(`${file}: the same text again changes nothing but 0xFF padding`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       for (const table of rom.strings.tables().slice(0, 2)) {
         for (const entry of table.entries.slice(0, 10)) {
@@ -163,9 +148,6 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
 
     test(`${file}: the checksum can be made valid again after an edit`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const version = Number((rom.checksum.stored & 0xff).toString(16));
       if (Number.isNaN(version) || !rom.checksum.isValid) {
         return; // update() takes the version as decimal digits of the hex value.
@@ -180,19 +162,16 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
   }
 
   test("throws for a string that isn't in the ROM", () => {
-    const rom = loadRom(romFiles[0])!;
+    const rom = loadRom(graphicRoms[0]);
     const entry = { ...rom.strings.get(1)!, address: 3 };
     expect(() => rom.strings.edit(entry, "A")).toThrow(/No known string/);
   });
 });
 
-describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
-  for (const file of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("rom.strings.move", () => {
+  for (const file of graphicRoms) {
     test(`${file}: points a translated string to the English one and back, changing only the pointer`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       const english = rom.strings.table("game", 0, 0)!;
       const german = rom.strings.table("game", 0, 1)!;
@@ -223,9 +202,6 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
 
     test(`${file}: refuses places that aren't the start of a string in the same page`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       const entry = rom.strings.get(1)!;
       const otherPage = (entry.address + 0x4000) % (original.length - 0x8000);
@@ -260,7 +236,7 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
 });
 
 // Indiana Jones L-7, with the string Garrett Lee's notes use as an example.
-const indianaJones = romFiles.find(
+const indianaJones = graphicRoms.find(
   (file) =>
     createHash("sha1").update(readRom(file)).digest("hex") ===
     "b47ab064ff954bd182919f714ed8930cf0bed896",

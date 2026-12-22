@@ -43,7 +43,7 @@ const file = "mm_g11.1_0.rom";
 
 describe.skipIf(!hasRom(file))("the codes of refused changes", () => {
   test("strings", () => {
-    const rom = loadRom(file)!;
+    const rom = loadRom(file);
     const [entry] = rom.strings.table("game", 0)!.entries;
     const tooLong = "A".repeat(entry.maxLength + 1);
     expect(codeOf(() => rom.strings.edit(entry, tooLong))).toBe("does-not-fit");
@@ -54,7 +54,7 @@ describe.skipIf(!hasRom(file))("the codes of refused changes", () => {
   });
 
   test("images", () => {
-    const rom = loadRom(file)!;
+    const rom = loadRom(file);
     const image = DmdImage.fromPixels(128, 32, pixels(128, 32));
     expect(codeOf(() => rom.fullFrames.edit(99999, image))).toBe("not-found");
     expect(codeOf(() => rom.fullFrames.move(0, 1))).toBe("invalid-address");

@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-import { readRom, romFiles } from "./helpers/roms.js";
+import { readRom, graphicRoms } from "./helpers/roms.js";
 
 describe("WPCEdit.load", () => {
   test("throws for data that isn't a WPC ROM", () => {
@@ -37,8 +37,8 @@ describe("WPCEdit.load", () => {
   });
 });
 
-describe.skipIf(romFiles.length === 0)("Rom", () => {
-  for (const name of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("Rom", () => {
+  for (const name of graphicRoms) {
     test(`${name} has valid full frames up to count, and glyphs for every index`, () => {
       const rom = WPCEdit.load(readRom(name));
       for (let i = 0; i < rom.fullFrames.count; i++) {
@@ -57,9 +57,9 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
   }
 
   test("checksum changes the ROM, and revert() undoes it", () => {
-    const data = readRom(romFiles[0]);
+    const data = readRom(graphicRoms[0]);
     const rom = WPCEdit.load(data);
-    const other = WPCEdit.load(readRom(romFiles[romFiles.length - 1]));
+    const other = WPCEdit.load(readRom(graphicRoms[graphicRoms.length - 1]));
     const otherBytes = other.toBytes();
     expect(rom.isModified).toBe(false);
 
@@ -68,7 +68,7 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
     expect(rom.checksum.isValid).toBe(true);
     expect(rom.checksum.stored & 0xff).toBe(0x99);
     expect(rom.toBytes()).not.toEqual(data);
-    expect(data).toEqual(readRom(romFiles[0])); // load() copied the data
+    expect(data).toEqual(readRom(graphicRoms[0])); // load() copied the data
     expect(other.toBytes()).toEqual(otherBytes); // the other ROM is untouched
 
     rom.revert();
@@ -82,8 +82,8 @@ describe.skipIf(romFiles.length === 0)("Rom", () => {
   });
 });
 
-describe.skipIf(romFiles.length === 0)("Rom table locations", () => {
-  for (const name of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("Rom table locations", () => {
+  for (const name of graphicRoms) {
     test(`${name} knows where the pointers to the graphics and font tables are`, () => {
       const rom = WPCEdit.load(readRom(name));
       const data = rom.toBytes();

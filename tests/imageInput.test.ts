@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-import { loadRom, romFiles } from "./helpers/roms.js";
+import { loadRom, graphicRoms } from "./helpers/roms.js";
 
 /** A BMP file with a palette (1, 4 or 8 bits) or true colour (24 or 32 bits). */
 function bmp(
@@ -163,41 +163,41 @@ describe("fromBmp", () => {
   });
 });
 
-describe.skipIf(romFiles.length === 0)("toBmp() and fromBmp() with every image in the ROMs", () => {
-  test.each(romFiles)("%s", (name) => {
-    const rom = loadRom(name);
-    if (rom === null) {
-      return;
-    }
-    let different = 0;
-    const equal = (a: Uint8Array, b: Uint8Array) =>
-      a.length === b.length && a.every((v, i) => v === b[i]);
-    const same = (image: DmdImage, plane: number) => {
-      const pixels = image.toPixels(plane);
-      if (!equal(DmdImage.fromBmp(image.toBmp({ plane })).toPixels(), pixels)) {
-        different++;
-      }
-      if (
-        !equal(
-          DmdImage.fromBmp(image.toBmp({ plane, inverted: true }), { inverted: true }).toPixels(),
-          pixels,
-        )
-      ) {
-        different++;
-      }
-    };
-    for (const image of rom.fullFrames) {
-      if (image !== null) {
-        same(image, 0);
-      }
-    }
-    for (const font of rom.fonts) {
-      for (const [, glyph] of font) {
-        if (glyph !== null && glyph.width > 0 && glyph.height > 0) {
-          glyph.planes.forEach((_, plane) => same(glyph, plane));
+describe.skipIf(graphicRoms.length === 0)(
+  "toBmp() and fromBmp() with every image in the ROMs",
+  () => {
+    test.each(graphicRoms)("%s", (name) => {
+      const rom = loadRom(name);
+      let different = 0;
+      const equal = (a: Uint8Array, b: Uint8Array) =>
+        a.length === b.length && a.every((v, i) => v === b[i]);
+      const same = (image: DmdImage, plane: number) => {
+        const pixels = image.toPixels(plane);
+        if (!equal(DmdImage.fromBmp(image.toBmp({ plane })).toPixels(), pixels)) {
+          different++;
+        }
+        if (
+          !equal(
+            DmdImage.fromBmp(image.toBmp({ plane, inverted: true }), { inverted: true }).toPixels(),
+            pixels,
+          )
+        ) {
+          different++;
+        }
+      };
+      for (const image of rom.fullFrames) {
+        if (image !== null) {
+          same(image, 0);
         }
       }
-    }
-    expect(different).toBe(0);
-  });
-});
+      for (const font of rom.fonts) {
+        for (const [, glyph] of font) {
+          if (glyph !== null && glyph.width > 0 && glyph.height > 0) {
+            glyph.planes.forEach((_, plane) => same(glyph, plane));
+          }
+        }
+      }
+      expect(different).toBe(0);
+    });
+  },
+);

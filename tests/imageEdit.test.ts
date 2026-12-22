@@ -10,10 +10,7 @@ import { describe, expect, test } from "vitest";
 import { readTypeByte } from "../src/decoding/FrameStorage.js";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 import type { Rom } from "../src/WPCEdit.js";
-import { loadRom, romFiles } from "./helpers/roms.js";
-
-const roms = romFiles.filter((name) => loadRom(name) !== null);
-const load = (name: string) => loadRom(name)!;
+import { loadRom, graphicRoms } from "./helpers/roms.js";
 
 const hash = (image: DmdImage | null) =>
   image === null
@@ -91,8 +88,8 @@ function editable(rom: Rom) {
 
 describe("full frame images", () => {
   test("a ROM without changes has no WPCEdit marker, and info() fits the images", () => {
-    for (const name of roms.slice(0, 2)) {
-      const rom = load(name);
+    for (const name of graphicRoms.slice(0, 2)) {
+      const rom = loadRom(name);
       const info = rom.fullFrames.info(0)!;
       expect(info.pointerAddress).toBe(rom.graphicsTable.address);
       expect(info.address).toBe(rom.fullFrames.get(0)!.address);
@@ -102,9 +99,9 @@ describe("full frame images", () => {
     }
   });
 
-  describe.skipIf(roms.length === 0).each(roms)("%s", (name) => {
+  describe.skipIf(graphicRoms.length === 0).each(graphicRoms)("%s", (name) => {
     test("edit() writes a changed image in place and changes nothing else", () => {
-      const rom = load(name);
+      const rom = loadRom(name);
       const original = rom.toBytes();
       const before = fingerprints(rom);
       const found = editable(rom);
@@ -150,7 +147,7 @@ describe("full frame images", () => {
     }, 30_000); // a whole ROM: slow on some computers
 
     test("edit() and add() only use the encodings of the ROM's own images, unless told otherwise", () => {
-      const rom = load(name);
+      const rom = loadRom(name);
       const own = new Set<number>();
       rom.context.frames.forEach(({ storage }, i) => {
         const encoding = rom.fullFrames.info(i)!.typeByte & 0x0f;
@@ -197,7 +194,7 @@ describe("full frame images", () => {
     }, 30_000);
 
     test("add() and move() put a new image in free space with a marker", () => {
-      const rom = load(name);
+      const rom = loadRom(name);
       const original = rom.toBytes();
       const before = fingerprints(rom);
       const found = editable(rom);
@@ -271,7 +268,7 @@ describe("full frame images", () => {
     }, 30_000);
 
     test("edit(), add() and move() refuse what can't be done, and change nothing", () => {
-      const rom = load(name);
+      const rom = loadRom(name);
       const original = rom.toBytes();
       const found = editable(rom);
       if (found === null) {
@@ -342,9 +339,9 @@ function flipped(glyph: DmdImage): DmdImage {
   });
 }
 
-describe.skipIf(roms.length === 0).each(roms)("glyphs in %s", (name) => {
+describe.skipIf(graphicRoms.length === 0).each(graphicRoms)("glyphs in %s", (name) => {
   test("edit() changes a glyph in place and every glyph that shares it, and nothing else", () => {
-    const rom = load(name);
+    const rom = loadRom(name);
     const original = rom.toBytes();
     const before = fingerprints(rom);
     const found = findGlyph(
@@ -384,7 +381,7 @@ describe.skipIf(roms.length === 0).each(roms)("glyphs in %s", (name) => {
   });
 
   test("a wider glyph goes to free space with add() and move(), and a saved ROM knows it", () => {
-    const rom = load(name);
+    const rom = loadRom(name);
     const before = fingerprints(rom);
     const found = findGlyph(
       rom,
@@ -423,7 +420,7 @@ describe.skipIf(roms.length === 0).each(roms)("glyphs in %s", (name) => {
   });
 
   test("a bi-color sprite can be written, and glyphs refuse masks and sizes the ROM can't hold", () => {
-    const rom = load(name);
+    const rom = loadRom(name);
     const original = rom.toBytes();
     const found = findGlyph(rom, () => true)!;
     const masked = DmdImage.fromPixels(8, 1, new Array(8).fill(1), { mask: new Array(8).fill(1) });

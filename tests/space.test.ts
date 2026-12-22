@@ -5,17 +5,14 @@
 import { describe, expect, test } from "vitest";
 import { WPCEdit } from "../src/WPCEdit.js";
 
-import { loadRom, romFiles } from "./helpers/roms.js";
+import { loadRom, graphicRoms } from "./helpers/roms.js";
 
 const PAGE = 0x4000;
 
-describe.skipIf(romFiles.length === 0)("rom.space", () => {
-  for (const file of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("rom.space", () => {
+  for (const file of graphicRoms) {
     test(`${file}: the areas cover the ROM, and free space follows the rule`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const data = rom.toBytes();
       const fixedStart = data.length - 0x8000;
       const areas = rom.space.areas();
@@ -62,13 +59,10 @@ describe.skipIf(romFiles.length === 0)("rom.space", () => {
   }
 });
 
-describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
-  for (const file of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("rom.strings.add", () => {
+  for (const file of graphicRoms) {
     test(`${file}: a longer text is added in free space and a string is moved to it`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       // A string in the game list whose page has free space.
       const entry = rom.strings
@@ -117,9 +111,6 @@ describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
 
     test(`${file}: no room, a 0x00 or the fixed area changes nothing`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const original = rom.toBytes();
       const summary = rom.space.summary();
       const fixedPage = summary.pages.length - 1;
@@ -148,13 +139,10 @@ function marker(position: number, wpcPage: number): number[] {
 const escaped = (bytes: number[]) =>
   bytes.map((b) => `\\x${b.toString(16).padStart(2, "0")}`).join("");
 
-describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
-  for (const file of romFiles) {
+describe.skipIf(graphicRoms.length === 0)("the marker of added strings", () => {
+  for (const file of graphicRoms) {
     test(`${file}: no page has a marker, and none of the ROM has WPCE`, () => {
       const rom = loadRom(file);
-      if (rom === null) {
-        return;
-      }
       const text = Buffer.from(rom.toBytes()).toString("latin1");
       expect(text.includes("WPCE")).toBe(false);
       const pages = rom.space.summary().pages;
@@ -164,12 +152,12 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   }
 
   // One ROM is enough for the rest: the rules don't depend on the game.
-  const file = romFiles.find((name) => loadRom(name) !== null);
+  const file = graphicRoms[0];
 
   test.skipIf(file === undefined)(
     "add() writes the marker once, and it is known again after loading",
     () => {
-      const rom = loadRom(file!)!;
+      const rom = loadRom(file!);
       const entry = rom.strings
         .table("game", 0)!
         .entries.find(
@@ -206,7 +194,7 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   test.skipIf(file === undefined)(
     "a marker in the wrong place, or with other bytes after it, isn't one",
     () => {
-      const rom = loadRom(file!)!;
+      const rom = loadRom(file!);
       const page = rom.space.summary().pages.find((p) => p.free > 64)!;
       const start = rom.space.free(page.page)[0].start;
       const freeBefore = page.free;
@@ -232,7 +220,7 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   );
 
   test.skipIf(file === undefined)("edit() and add() refuse text that would be a marker", () => {
-    const rom = loadRom(file!)!;
+    const rom = loadRom(file!);
     const entry = rom.strings
       .table("game", 0)!
       // No 0x00 in the marker's page and address, so that the text has none

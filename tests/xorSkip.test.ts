@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
-import { loadRom, romDir, romFiles } from "./helpers/roms.js";
+import { loadRom, romDir, graphicRoms } from "./helpers/roms.js";
 
 /** A display with random pixels, the same every run. */
 function randomDisplay(seed: number): DmdImage {
@@ -25,16 +25,13 @@ const flips = (image: DmdImage) =>
 
 // Without ROM files (as on GitHub) the file has one skipped test, since
 // Vitest fails a file that has none.
-if (romFiles.length === 0) {
+if (graphicRoms.length === 0) {
   test.skip(`no ROM files found in ${romDir}`, () => {});
 }
 
-describe.each(romFiles)("XOR images in %s", (name) => {
+describe.each(graphicRoms)("XOR images in %s", (name) => {
   test("XOR that only skips shows the same as a mask, and edit() keeps how the image looks", () => {
     const rom = loadRom(name);
-    if (rom === null) {
-      return;
-    }
     const skipping: number[] = [];
     for (let i = 0; i < rom.fullFrames.count; i++) {
       const image = rom.fullFrames.get(i);

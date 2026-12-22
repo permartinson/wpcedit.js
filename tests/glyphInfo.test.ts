@@ -6,14 +6,11 @@
  * also have entries that aren't real glyphs. So overlaps are allowed.)
  */
 import { describe, expect, test } from "vitest";
-import { loadRom, romFiles } from "./helpers/roms.js";
+import { loadRom, graphicRoms } from "./helpers/roms.js";
 
-describe.skipIf(romFiles.length === 0)("font.info() for every glyph in the ROMs", () => {
-  test.each(romFiles)("%s", (name) => {
+describe.skipIf(graphicRoms.length === 0)("font.info() for every glyph in the ROMs", () => {
+  test.each(graphicRoms)("%s", (name) => {
     const rom = loadRom(name);
-    if (rom === null) {
-      return;
-    }
     const data = rom.toBytes();
     for (const font of rom.fonts) {
       expect(font.info(-1)).toBeNull();

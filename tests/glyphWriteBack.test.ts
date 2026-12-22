@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { DmdImage } from "../src/WPCEdit.js";
-import { loadRom, romDir, romFiles } from "./helpers/roms.js";
+import { loadRom, romDir, graphicRoms } from "./helpers/roms.js";
 
 /** A glyph with the first pixel of each plane flipped. */
 function flipped(glyph: DmdImage): DmdImage {
@@ -29,16 +29,13 @@ function flipped(glyph: DmdImage): DmdImage {
 
 // Without ROM files (as on GitHub) the file has one skipped test, since
 // Vitest fails a file that has none.
-if (romFiles.length === 0) {
+if (graphicRoms.length === 0) {
   test.skip(`no ROM files found in ${romDir}`, () => {});
 }
 
-describe.each(romFiles)("glyphs in %s", (name) => {
+describe.each(graphicRoms)("glyphs in %s", (name) => {
   test("the first glyph of each of the first tables can be changed where it is", () => {
     const rom = loadRom(name);
-    if (rom === null) {
-      return;
-    }
     const original = rom.toBytes();
     for (const font of rom.fonts.slice(0, 3)) {
       const index = font.indices.find((i) => {

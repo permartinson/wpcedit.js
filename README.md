@@ -381,7 +381,9 @@ node scripts/emulate.cjs --keys "8,escape,2,enter,2" --out frames roms/original.
 
 The tests decode every font glyph and full frame image, read every string table and map the free space, in a set of ROM files and compare fingerprints of the results with the saved files in `tests/snapshots/`. This makes it safe to refactor: any change in the decoded output shows up as a failing test.
 
-ROM files are copyrighted and are not part of the repository. Put your ROM files in a `roms/` folder in the project root (it is ignored by git), or set `WPCEDIT_ROMS` to another folder. ROMs that are not present are simply skipped. See `tests/snapshots/README.md` for the ROMs the snapshots were made from.
+ROM files are copyrighted and are not part of the repository. Put your ROM files in a `roms/` folder in the project root (it is ignored by git), or set `WPCEDIT_ROMS` to another folder. ROMs that are not present are simply skipped, but one that is there and can't be loaded is an error. `tests/helpers/knownRoms.ts` lists the ROMs the snapshots were made from, and what the library should find in each.
+
+The snapshots show that nothing has changed. That it is right is checked by `tests/gameCode.test.ts`, which runs the games' own drawing code on the processor of WPC-EMU and compares the images.
 
 ## License
 
