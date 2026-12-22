@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
 ### Added
 - `WpcEditError`, the class of every error the library throws on purpose, with a `code` such as `does-not-fit` or `no-free-space`, so that a program doesn't have to look at the message. It extends `Error`, and the messages are the same as before except one (see Changed), so existing code works as it did. The codes are listed in the README.
 - The types `GlyphInfo`, `GlyphUsage`, `FullFrameInfo`, `FullFrameEditOptions` and `WpcEditErrorCode` are exported.
@@ -180,7 +182,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/permartinson/wpcedit.js/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/permartinson/wpcedit.js/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/permartinson/wpcedit.js/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/permartinson/wpcedit.js/compare/v1.2.0...v1.3.0
