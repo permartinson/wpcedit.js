@@ -13,6 +13,8 @@ export interface DrawingCode {
    * a type byte and code for images without, and use both with one table.
    */
   readonly storages: readonly FrameStorage[];
+  /** The encodings that the code reports an error for instead of drawing the image. */
+  readonly undrawable: readonly number[];
   /** The number of images, if the code checks the number of the image before drawing it. */
   readonly imageCount: number | undefined;
   /** The graphics table, if the code has its address. */
@@ -70,6 +72,18 @@ const LOAD_GRAPHICS_TABLE: BytePattern = [
   0x34, 0x76, 0x8e, null, null, 0x20, 0xe3, 0x34, 0x76, 0x8e, null, null, 0x20, 0xdc,
 ];
 
+/**
+ * Looks up the code for the encoding in B, or uses the code that reports an
+ * error if B isn't one of them. The table has that code too, for the
+ * encodings that were left out of the game:
+ *
+ *   CMPB #number of encodings; BCS; BSR error; BRA; LDU #table; ASLB; JSR [B,U]
+ */
+// prettier-ignore
+const LOOK_UP_ENCODING: BytePattern = [
+  0xc1, null, 0x25, 4, 0x8d, null, 0x20, 6, 0xce, null, null, 0x58, 0xad, 0xd5,
+];
+
 export function readDrawingCode(rom: RomData): DrawingCode {
   const typed = findTypedStorage(rom);
   const hasImagesWithoutType = findFirst(rom, DRAW_WITHOUT_TYPE) !== undefined;
@@ -81,6 +95,7 @@ export function readDrawingCode(rom: RomData): DrawingCode {
   return {
     imageCount: check === undefined ? undefined : rom.wordAt(check + 4),
     storages: storages.length > 0 ? storages : [PLAIN],
+    undrawable: findUndrawable(rom),
     graphics: findGraphicsTable(rom),
   };
 }
@@ -95,6 +110,21 @@ function findTypedStorage(rom: RomData): FrameStorage | undefined {
     return { hasTypeByte: true, isType4Mirrored: true };
   }
   return READ_TYPE.some((pattern) => findFirst(rom, pattern) !== undefined) ? PLAIN : undefined;
+}
+
+function findUndrawable(rom: RomData): number[] {
+  const lookup = findFirst(rom, LOOK_UP_ENCODING);
+  if (lookup === undefined) {
+    return [];
+  }
+  const { fixedStart } = rom.addresses;
+  const afterBranch = lookup + 6;
+  const errorCode = afterBranch + rom.byteAt(afterBranch - 1);
+  const table = rom.wordAt(lookup + 9) - FIXED_ADDRESS + fixedStart;
+  const encodings = Array.from({ length: rom.byteAt(lookup + 1) }, (_, encoding) => encoding);
+  return encodings.filter(
+    (encoding) => rom.wordAt(table + 2 * encoding) - FIXED_ADDRESS + fixedStart === errorCode,
+  );
 }
 
 function findGraphicsTable(rom: RomData): FoundTable | undefined {

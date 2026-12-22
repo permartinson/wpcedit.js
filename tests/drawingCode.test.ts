@@ -21,6 +21,7 @@ describe("readDrawingCode", () => {
   test("takes for granted that images have a type byte if the code isn't found", () => {
     expect(read([])).toEqual({
       storages: [PLAIN],
+      undrawable: [],
       imageCount: undefined,
       graphics: undefined,
     });
@@ -48,6 +49,17 @@ describe("readDrawingCode", () => {
     const code = [0x34, 0x76, 0x10, 0x8c, 0x02, 0x34, 0x25, 0x06, 0xbd];
     expect(read([[CODE, code]]).imageCount).toBe(0x234);
   });
+
+  test("knows the encodings that the game reports an error for", () => {
+    const code = [0xc1, 4, 0x25, 4, 0x8d, 0x12, 0x20, 6, 0xce, 0xb0, 0, 0x58, 0xad, 0xd5];
+    const errorCode = [0xa0, 6 + 0x12];
+    const table = [0xa1, 0, ...errorCode, 0xa2, 0, ...errorCode];
+    const contents: RomContents = [
+      [CODE, code],
+      [0x3b000, table],
+    ];
+    expect(read(contents).undrawable).toEqual([1, 3]);
+  });
 });
 
 describe("readFrameTable", () => {
@@ -55,7 +67,7 @@ describe("readFrameTable", () => {
   /** Flag 0xAA, then 256 x 0x55 and 256 x 0x66. */
   const withoutType = [0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66];
   const pointer = (position: number) => [0x41, position, FIRST_PAGE];
-  const code = { storages: [PLAIN], imageCount: undefined, graphics: undefined };
+  const code = { storages: [PLAIN], undrawable: [], imageCount: undefined, graphics: undefined };
 
   test("ends at the first pointer that leads to no image", () => {
     const pointers = [...pointer(0), ...pointer(8), 0x00, 0x00, 0x00];

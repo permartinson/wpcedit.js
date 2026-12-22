@@ -28,7 +28,7 @@ interface KnownImages {
   /** Where the full frame images start, and how each is stored. */
   readonly frameStarts: Map<number, FrameStorage>;
   readonly glyphStarts: Set<number>;
-  /** The encodings of the ROM's own full frame images. */
+  /** The encodings of the ROM's own full frame images, of those the game can draw. */
   readonly encodings: readonly number[];
 }
 
@@ -44,11 +44,13 @@ function findImages({ ctx, fonts }: ImageHost): KnownImages {
   for (const { address, size } of [...frames, ...glyphs]) {
     rooms.set(address, Math.max(rooms.get(address) ?? 0, size));
   }
+  const encodings = new Set(frames.map(({ encoding }) => encoding));
+  ctx.drawingCode?.undrawable.forEach((encoding) => encodings.delete(encoding));
   return {
     rooms,
     frameStarts: new Map(ctx.frames.map(({ address, storage }) => [address, storage])),
     glyphStarts: new Set(glyphs.map(({ address }) => address)),
-    encodings: [...new Set(frames.map(({ encoding }) => encoding))].sort((a, b) => a - b),
+    encodings: [...encodings].sort((a, b) => a - b),
   };
 }
 

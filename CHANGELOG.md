@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full frame images are read the way the game stores them, which the library finds in the game's own drawing code. It took for granted that every image starts with a plain type byte. Tales of the Arabian Nights scrambles that byte (12 images were found, now 1,408). Slugfest (20, now 211), Terminator 2 (9, now 182) and Gilligan's Island (0, now 294) have no type byte. The Party Zone (62, now 241) and Junk Yard `jy_cpu.03` (images 12-18 were noise) have images of both kinds. `edit()` and `add()` write the images the same way. In games with both kinds, `move()` refuses to point an image to one of the other kind, since the game would draw noise. In the snapshot files only Junk Yard `jy_cpu.03` changes.
 - 22 full frame images in Doctor Who, where the game mirrors the upper half to the lower half (type 0x04), were wrong.
 - Up to 5 images at the end of the list that were other data are gone in Indianapolis 500 (1,219, now 1,214), The Getaway (387, now 386) and The Addams Family Gold (438, now 437).
+- `rom.fullFrames.edit()` and `add()` don't write encodings that the game has no code for, even if some of the ROM's own images have them, and `rom.fullFrames.encodings` doesn't list them. In Road Show, two images that the game can't draw are in 0x04, so many changed images came out in 0x04 and didn't show.
 
 ## [1.4.0] - 2026-12-22
 
