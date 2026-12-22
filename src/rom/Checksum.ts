@@ -1,6 +1,6 @@
-import type { RomData } from "../stores/ROM.js";
-import { toHex, logStr } from "../resources/Helpers.js";
-import { WPC } from "../resources/Constants.js";
+import type { RomData } from "./RomData.js";
+import { toHex, logStr } from "./Helpers.js";
+import { WPC } from "./Constants.js";
 
 /** The checksum of one ROM. update() and disable() change the ROM data in place. */
 export class ChecksumCalc {

@@ -1,4 +1,4 @@
-import { ImageCodes, WPC } from "../resources/Constants.js";
+import { ImageCodes, WPC } from "../rom/Constants.js";
 import type { DmdImage } from "./DmdImage.js";
 
 /**

@@ -1,4 +1,4 @@
-import type { RomData } from "../stores/ROM.js";
+import type { RomData } from "./RomData.js";
 
 /**
  * Reads bytes from the ROM and remembers its position.

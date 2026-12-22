@@ -22,7 +22,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit, type DmdImage } from "../src/WPCEdit.js";
-import type { RomContext } from "../src/classes/RomContext.js";
+import type { RomContext } from "../src/rom/RomContext.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const snapshotDir = join(__dirname, "snapshots");

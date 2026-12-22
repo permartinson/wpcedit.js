@@ -1,5 +1,5 @@
-import * as Defines from "../resources/Defines.js";
-import { WPC } from "../resources/Constants.js";
+import * as Defines from "./Defines.js";
+import { WPC } from "../rom/Constants.js";
 
 export class FullFrameImageData {
   public tableAddress = 0;

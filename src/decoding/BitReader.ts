@@ -1,4 +1,4 @@
-import { RomReader } from "./RomReader.js";
+import { RomReader } from "../rom/RomReader.js";
 
 /**
  * Reads the bit stream used by image encodings 0x04/0x05 and 0x0A/0x0B.

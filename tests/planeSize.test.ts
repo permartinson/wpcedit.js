@@ -4,7 +4,7 @@
  * This test uses a made-up ROM with one graphics table entry.
  */
 import { describe, expect, test } from "vitest";
-import { RomContext } from "../src/classes/RomContext.js";
+import { RomContext } from "../src/rom/RomContext.js";
 
 const tableAddress = 0x100;
 const imageAddress = 0x38010; // WPC address 0x8010 in non-banked ROM (256 KB ROM)

@@ -8,9 +8,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { escapeText, unescapeText, WPCEdit } from "../src/WPCEdit.js";
-import { StringFinder } from "../src/classes/Strings.js";
-import { RomData } from "../src/stores/ROM.js";
-import { sha1 } from "../src/resources/Sha1.js";
+import { StringFinder } from "../src/strings/Strings.js";
+import { RomData } from "../src/rom/RomData.js";
+import { sha1 } from "../src/rom/Sha1.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)

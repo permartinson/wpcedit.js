@@ -1,4 +1,4 @@
-import { WPC, WriteTypes } from "../resources/Constants.js";
+import { WPC, WriteTypes } from "../rom/Constants.js";
 
 /**
  * Writes bytes to a DMD plane and remembers the write position and how many

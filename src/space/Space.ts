@@ -1,4 +1,4 @@
-import { WPC } from "../resources/Constants.js";
+import { WPC } from "../rom/Constants.js";
 
 /**
  * What an area of the ROM is: `used` by something the library knows

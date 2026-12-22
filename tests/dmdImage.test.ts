@@ -2,7 +2,7 @@
  * DmdImage: toPixels() and toBmp(), with made-up images.
  */
 import { describe, expect, test } from "vitest";
-import { DmdImage } from "../src/classes/DmdImage.js";
+import { DmdImage } from "../src/images/DmdImage.js";
 
 // A made-up plane with a fixed pseudo-random pattern
 function makeImage(width: number, height: number, seed: number) {

@@ -1,13 +1,13 @@
-import { PlaneStatuses, WPC } from "../resources/Constants.js";
+import { PlaneStatuses, WPC } from "../rom/Constants.js";
 import { DmdImage } from "./DmdImage.js";
-import { decodeFullFrameBytes, encodeFullFrameInput, fullFrameInput } from "./encodings/Encoder.js";
-import type { EncodeOptions } from "./encodings/Encoder.js";
+import { decodeFullFrameBytes, encodeFullFrameInput, fullFrameInput } from "../encoding/Encoder.js";
+import type { EncodeOptions } from "../encoding/Encoder.js";
 import { EDITABLE_HEADERS, encodeGlyph } from "./Glyphs.js";
 import type { GlyphInfo } from "./Glyphs.js";
-import type { RomContext } from "./RomContext.js";
-import { isMarker, markerBytes, MARKER_LENGTH } from "./Space.js";
-import type { KnownArea, RomSpace } from "./Space.js";
-import type { RomWrite } from "./Strings.js";
+import type { RomContext } from "../rom/RomContext.js";
+import { isMarker, markerBytes, MARKER_LENGTH } from "../space/Space.js";
+import type { KnownArea, RomSpace } from "../space/Space.js";
+import type { RomWrite } from "../strings/Strings.js";
 
 /** Where a full frame image is in the ROM. See `rom.fullFrames.info()`. */
 export interface FullFrameInfo {

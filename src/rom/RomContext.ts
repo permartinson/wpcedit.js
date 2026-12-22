@@ -1,8 +1,8 @@
-import { RomData } from "../stores/ROM.js";
-import { FullFrameImageData } from "../stores/FullFrameImageData.js";
-import { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
-import { DataParser } from "./DataParser.js";
-import { DmdDecoder } from "./DmdDecoder.js";
+import { RomData } from "./RomData.js";
+import { FullFrameImageData } from "../decoding/FullFrameImageData.js";
+import { VariableSizedImageData } from "../decoding/VariableSizedImageData.js";
+import { DataParser } from "../tables/DataParser.js";
+import { DmdDecoder } from "../decoding/DmdDecoder.js";
 
 /**
  * Everything the library knows about one ROM: the ROM data, the state of

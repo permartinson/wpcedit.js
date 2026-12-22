@@ -1,12 +1,12 @@
-import { WPC, WriteTypes } from "../../resources/Constants.js";
-import { RomData } from "../../stores/ROM.js";
-import { RomReader } from "../RomReader.js";
-import type { DmdImage } from "../DmdImage.js";
-import { decode00 } from "./Encoding00.js";
-import { decode01, decode02 } from "./Encoding01or02.js";
-import { decode04, decode05 } from "./Encoding04or05.js";
-import { decode08, decode09 } from "./Encoding08or09.js";
-import { decode0A, decode0B } from "./Encoding0Aor0B.js";
+import { WPC, WriteTypes } from "../rom/Constants.js";
+import { RomData } from "../rom/RomData.js";
+import { RomReader } from "../rom/RomReader.js";
+import type { DmdImage } from "../images/DmdImage.js";
+import { decode00 } from "../decoding/encodings/Encoding00.js";
+import { decode01, decode02 } from "../decoding/encodings/Encoding01or02.js";
+import { decode04, decode05 } from "../decoding/encodings/Encoding04or05.js";
+import { decode08, decode09 } from "../decoding/encodings/Encoding08or09.js";
+import { decode0A, decode0B } from "../decoding/encodings/Encoding0Aor0B.js";
 
 /**
  * Encodes full frame images (128 x 32, one plane) in the ways the game can

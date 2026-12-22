@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
-import { RomContext } from "../src/classes/RomContext.js";
-import { DataTypes } from "../src/resources/Constants.js";
+import { RomContext } from "../src/rom/RomContext.js";
+import { DataTypes } from "../src/rom/Constants.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const files = ["mars1_1.rom", "mm_g11.1_0.rom"].map((name) => join(romDir, name));

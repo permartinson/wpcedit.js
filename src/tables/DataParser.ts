@@ -1,9 +1,9 @@
-import { HitTypes, DataTypes, WPC } from "../resources/Constants.js";
-import { toHex, logStr } from "../resources/Helpers.js";
-import type { VariableSizedImageData } from "../stores/VariableSizedImageData.js";
-import type { FullFrameImageData } from "../stores/FullFrameImageData.js";
-import type { RomData } from "../stores/ROM.js";
-import type { RomContext } from "./RomContext.js";
+import { HitTypes, DataTypes, WPC } from "../rom/Constants.js";
+import { toHex, logStr } from "../rom/Helpers.js";
+import type { VariableSizedImageData } from "../decoding/VariableSizedImageData.js";
+import type { FullFrameImageData } from "../decoding/FullFrameImageData.js";
+import type { RomData } from "../rom/RomData.js";
+import type { RomContext } from "../rom/RomContext.js";
 
 //
 // WPC Games

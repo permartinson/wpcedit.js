@@ -3,10 +3,10 @@
  * non-banked WPC addresses 0x8000-0xFFFF are at ROM positions 0x38000-0x3FFFF.
  */
 import { describe, expect, test } from "vitest";
-import { RomContext } from "../src/classes/RomContext.js";
+import { RomContext } from "../src/rom/RomContext.js";
 
 const ctx = new RomContext();
-import { HitTypes } from "../src/resources/Constants.js";
+import { HitTypes } from "../src/rom/Constants.js";
 
 function loadRom(pointers: [number, number[]][]) {
   const data = new Uint8Array(0x40000);

@@ -1,15 +1,15 @@
 import { RomContext } from "./RomContext.js";
 import { ChecksumCalc } from "./Checksum.js";
-import { DmdImage } from "./DmdImage.js";
-import { DataTypes, PlaneStatuses, WPC } from "../resources/Constants.js";
-import { RomStrings, StringFinder } from "./Strings.js";
-import type { RomWrite } from "./Strings.js";
-import { RomSpace } from "./Space.js";
-import type { KnownArea } from "./Space.js";
-import { readGlyphLayout } from "./Glyphs.js";
-import { ImageEditor } from "./ImageEdits.js";
-import type { FullFrameEditOptions, FullFrameInfo, GlyphUsage } from "./ImageEdits.js";
-import type { GlyphInfo } from "./Glyphs.js";
+import { DmdImage } from "../images/DmdImage.js";
+import { DataTypes, PlaneStatuses, WPC } from "./Constants.js";
+import { RomStrings, StringFinder } from "../strings/Strings.js";
+import type { RomWrite } from "../strings/Strings.js";
+import { RomSpace } from "../space/Space.js";
+import type { KnownArea } from "../space/Space.js";
+import { readGlyphLayout } from "../images/Glyphs.js";
+import { ImageEditor } from "../images/ImageEdits.js";
+import type { FullFrameEditOptions, FullFrameInfo, GlyphUsage } from "../images/ImageEdits.js";
+import type { GlyphInfo } from "../images/Glyphs.js";
 
 /** The full frame images of a ROM. */
 export class FullFrames {

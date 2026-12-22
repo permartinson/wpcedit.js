@@ -1,8 +1,8 @@
-import type { RomData } from "../stores/ROM.js";
-import { WPC } from "../resources/Constants.js";
-import { sha1 } from "../resources/Sha1.js";
-import type { RomSpace } from "./Space.js";
-import { MARKER_LENGTH, isMarker, markerBytes } from "./Space.js";
+import type { RomData } from "../rom/RomData.js";
+import { WPC } from "../rom/Constants.js";
+import { sha1 } from "../rom/Sha1.js";
+import type { RomSpace } from "../space/Space.js";
+import { MARKER_LENGTH, isMarker, markerBytes } from "../space/Space.js";
 
 /**
  * Where the game's code finds a string table:

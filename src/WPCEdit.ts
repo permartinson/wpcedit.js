@@ -1,21 +1,17 @@
-import { Settings } from "./stores/Settings.js";
-import { Rom } from "./classes/Rom.js";
-import { DmdImage } from "./classes/DmdImage.js";
-import { mergePlanes, placeInFullFrame } from "./classes/Compose.js";
-import { WPC } from "./resources/Constants.js";
-import { encodeFullFrameInput, fullFrameInput } from "./classes/encodings/Encoder.js";
-import type { EncodeOptions, EncodeResult } from "./classes/encodings/Encoder.js";
+import { Settings } from "./rom/Settings.js";
+import { Rom } from "./rom/Rom.js";
+import { DmdImage } from "./images/DmdImage.js";
+import { mergePlanes, placeInFullFrame } from "./images/Compose.js";
+import { WPC } from "./rom/Constants.js";
+import { encodeFullFrameInput, fullFrameInput } from "./encoding/Encoder.js";
+import type { EncodeOptions, EncodeResult } from "./encoding/Encoder.js";
 
-export { DmdImage } from "./classes/DmdImage.js";
-export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./classes/DmdImage.js";
-export { Rom } from "./classes/Rom.js";
-export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./classes/Rom.js";
-export type {
-  EncodeOptions,
-  EncodeResult,
-  EncodingCandidate,
-} from "./classes/encodings/Encoder.js";
-export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./classes/Strings.js";
+export { DmdImage } from "./images/DmdImage.js";
+export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./images/DmdImage.js";
+export { Rom } from "./rom/Rom.js";
+export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./rom/Rom.js";
+export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/Encoder.js";
+export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./strings/Strings.js";
 export type {
   PageSpace,
   RomSpace,
@@ -23,7 +19,7 @@ export type {
   SpaceKind,
   SpaceSummary,
   SpaceUse,
-} from "./classes/Space.js";
+} from "./space/Space.js";
 export type {
   RomString,
   RomStrings,
@@ -33,7 +29,7 @@ export type {
   StringSource,
   StringTable,
   StringUsage,
-} from "./classes/Strings.js";
+} from "./strings/Strings.js";
 
 const frameSize = WPC.DmdPageBytes;
 const composed = (planes: Uint8Array[]) =>

@@ -4,13 +4,13 @@
  * without any real ROM files.
  */
 import { describe, expect, test } from "vitest";
-import { RomData } from "../src/stores/ROM.js";
+import { RomData } from "../src/rom/RomData.js";
 
 const rom = new RomData();
-import { RomReader } from "../src/classes/RomReader.js";
-import { BitReader } from "../src/classes/BitReader.js";
-import { PlaneWriter } from "../src/classes/PlaneWriter.js";
-import { WriteTypes } from "../src/resources/Constants.js";
+import { RomReader } from "../src/rom/RomReader.js";
+import { BitReader } from "../src/decoding/BitReader.js";
+import { PlaneWriter } from "../src/decoding/PlaneWriter.js";
+import { WriteTypes } from "../src/rom/Constants.js";
 
 function loadRom(bytes: number[]) {
   const data = new Uint8Array(0x40000);

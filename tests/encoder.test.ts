@@ -9,8 +9,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { WPCEdit, DmdImage } from "../src/WPCEdit.js";
-import { decodeFullFrameBytes, ENCODABLE } from "../src/classes/encodings/Encoder.js";
-import { mergePlanes } from "../src/classes/Compose.js";
+import { decodeFullFrameBytes, ENCODABLE } from "../src/encoding/Encoder.js";
+import { mergePlanes } from "../src/images/Compose.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)

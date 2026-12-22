@@ -1,4 +1,4 @@
-import { WPC } from "../resources/Constants.js";
+import { WPC } from "../rom/Constants.js";
 
 /**
  * Draws a font or sprite image (width x height, rows of Math.ceil(width / 8)

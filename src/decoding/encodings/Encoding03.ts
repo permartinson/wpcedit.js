@@ -1,4 +1,4 @@
-import { RomReader } from "../RomReader.js";
+import { RomReader } from "../../rom/RomReader.js";
 
 //  <unsure>
 export function decode03(src: RomReader): Uint8Array {

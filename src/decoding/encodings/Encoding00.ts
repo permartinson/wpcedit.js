@@ -1,5 +1,5 @@
-import { WPC } from "../../resources/Constants.js";
-import { RomReader } from "../RomReader.js";
+import { WPC } from "../../rom/Constants.js";
+import { RomReader } from "../../rom/RomReader.js";
 
 //  Raw 32 bytes by 16 byes copy, no encodings.
 export function decode00(src: RomReader): Uint8Array {

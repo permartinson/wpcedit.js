@@ -1,5 +1,5 @@
-import { WriteTypes } from "../../resources/Constants.js";
-import { RomReader } from "../RomReader.js";
+import { WriteTypes } from "../../rom/Constants.js";
+import { RomReader } from "../../rom/RomReader.js";
 import { PlaneWriter } from "../PlaneWriter.js";
 import { BitReader } from "../BitReader.js";
 

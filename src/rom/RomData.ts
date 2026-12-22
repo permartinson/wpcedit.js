@@ -1,5 +1,5 @@
-import { WPC } from "../resources/Constants.js";
-import { logStr } from "../resources/Helpers.js";
+import { WPC } from "./Constants.js";
+import { logStr } from "./Helpers.js";
 
 /** The ROM image and its layout, like CommonData in the original WPC Edit. */
 export class RomData {

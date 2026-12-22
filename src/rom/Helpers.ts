@@ -1,4 +1,4 @@
-import { Settings } from "../stores/Settings.js";
+import { Settings } from "./Settings.js";
 
 export function toHex(decimal: number) {
   return "0x" + decimal.toString(16);
