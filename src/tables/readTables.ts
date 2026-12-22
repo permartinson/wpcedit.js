@@ -9,7 +9,7 @@ import type { DrawingCode } from "./drawingCode.js";
 import { FontTable } from "./FontTable.js";
 import { readFrameTable } from "./FrameTable.js";
 import type { FrameEntry } from "./FrameTable.js";
-import { followPointer, POINTER_LENGTH } from "./pointers.js";
+import { followListPointer, followPointer, POINTER_LENGTH } from "./pointers.js";
 import { WpcEditError } from "../WpcEditError.js";
 
 /** Where a table is, and how it was found. All values are positions in the ROM. */
@@ -54,7 +54,7 @@ export function readTables(rom: RomData): RomTables {
   const fontList = findFontList(rom);
   const drawingCode = readDrawingCode(rom);
   const graphics = findGraphicsTable(rom, fontList, drawingCode);
-  const fontTables = readFontTables(rom, fontList.address);
+  const fontTables = readFontTables(rom, fontList.address, graphics?.address);
   if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
     throw new WpcEditError("not-a-wpc-rom", "Could not read the font tables in the ROM image.");
   }
@@ -111,17 +111,28 @@ function skipPointer(rom: RomData, position: number): number {
 
 /**
  * The list has no length in the ROM, so it ends at the first pointer that
- * leads nowhere, or with the first table without glyphs.
+ * leads nowhere, with the first table without glyphs, or where the graphics
+ * table or one of the font tables begins.
  */
-function readFontTables(rom: RomData, listAddress: number): FontTable[] {
+function readFontTables(
+  rom: RomData,
+  listAddress: number,
+  graphicsAddress: number | undefined,
+): FontTable[] {
   const tables: FontTable[] = [];
   let pointerAddress = listAddress;
-  while (followPointer(rom, pointerAddress) !== undefined) {
+  let end = Infinity;
+  const endBefore = (address: number | undefined) => {
+    end = address !== undefined && address > listAddress ? Math.min(end, address) : end;
+  };
+  endBefore(graphicsAddress);
+  while (pointerAddress < end && followListPointer(rom, pointerAddress) !== undefined) {
     const table = readFontTable(rom, pointerAddress);
     tables.push(table);
     if (table.indices.length === 0) {
       break;
     }
+    endBefore(table.address);
     pointerAddress += POINTER_LENGTH;
   }
   return tables;

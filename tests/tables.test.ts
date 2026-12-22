@@ -56,6 +56,35 @@ describe("readTables", () => {
     expect(table.indices).toEqual([5, 6]);
   });
 
+  describe("the list of fonts ends", () => {
+    const table = [0x30, 0x31, 0x00, 7, 1, ...glyphPointers(2)];
+    const toTable = (position: number) => [0x40, position, FIRST_PAGE];
+    const countTables = (contents: RomContents) => readTables(makeRom(contents)).fontTables.length;
+
+    test("where the graphics table begins", () => {
+      const rom: RomContents = [
+        ...oneFont,
+        [0x39000, [0x91, 0x00, 0xff, 0x91, 0x06]],
+        [0x39100, [...toTable(0x20), ...toTable(0x40), ...toTable(0x20)]],
+        [0x40, table],
+      ];
+      expect(countTables(rom)).toBe(2);
+    });
+
+    test("where one of its tables begins", () => {
+      const rom: RomContents = [
+        ...oneFont,
+        [0x39100, [...toTable(0x20), 0x91, 0x06, 0xff, ...table]],
+      ];
+      expect(countTables(rom)).toBe(2);
+    });
+
+    test("at a pointer to the fixed area without the page number of that area", () => {
+      const rom: RomContents = [...oneFont, [0x39100, [...toTable(0x20), 0x91, 0x80, 0x00]]];
+      expect(countTables(rom)).toBe(1);
+    });
+  });
+
   test("throws for a ROM without the code or without fonts", () => {
     expect(() => readTables(makeRom([]))).toThrow(/Could not determine/);
     expect(() => readTables(makeRom(oneFont.slice(0, 3)))).toThrow(/Could not read the font/);

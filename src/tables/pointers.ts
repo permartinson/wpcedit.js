@@ -10,9 +10,9 @@ export function followPointer(rom: RomData, position: number): number | undefine
 }
 
 /**
- * The position that a pointer in the graphics table refers to. In that
- * table, a pointer to the fixed area always has the page number of
- * that area. Anything else is what comes after the table.
+ * The position that a pointer in a list of tables or images refers to. In
+ * these lists, a pointer to the fixed area always has the page number of
+ * that area. Anything else is what comes after the list.
  */
 export function followListPointer(rom: RomData, position: number): number | undefined {
   const isFixed = rom.wordAt(position) >= FIXED_ADDRESS;
