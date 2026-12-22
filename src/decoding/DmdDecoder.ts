@@ -4,7 +4,7 @@ import { hex } from "../rom/hex.js";
 import { log } from "../rom/log.js";
 import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "./display.js";
 import * as Defines from "./Defines.js";
-import type { DataParser } from "../tables/DataParser.js";
+import { followPointer } from "../tables/readTables.js";
 import type { RomContext } from "../rom/RomContext.js";
 import type { VariableSizedImageData } from "./VariableSizedImageData.js";
 import type { FullFrameImageData } from "./FullFrameImageData.js";
@@ -28,10 +28,6 @@ export class DmdDecoder {
     this.rom = ctx.rom;
     this.vsData = ctx.vsData;
     this.ffData = ctx.ffData;
-  }
-
-  private get parser(): DataParser {
-    return this.ctx.parser;
   }
 
   /**
@@ -82,10 +78,10 @@ export class DmdDecoder {
     this.vsData.currentImageXSize = 0;
     this.vsData.currentImageYSize = 0;
 
-    const addr = this.parser.getROMAddressOfVariableSizedImageIndex(tableIndex, imageIndex);
+    const addr = this.ctx.fontTables[tableIndex].glyphAddress(imageIndex);
     this.vsData.address = addr ?? -1;
 
-    if (addr === null) {
+    if (addr === undefined) {
       planes.plane0.status = PlaneStatus.badDimension;
       planes.plane1.status = PlaneStatus.badDimension;
       return planes;
@@ -104,13 +100,9 @@ export class DmdDecoder {
 
     const ch = src.peek();
 
-    const metadata = this.parser.getVariableSizedImageTableMetadata(tableIndex);
-    if (metadata === null) {
-      log(`Unexpected problem looking up TableIndex ${tableIndex} height & spacing`);
-      return planes;
-    }
+    const { glyphHeight } = this.ctx.fontTables[tableIndex];
     if (ch > 0 && ch <= DMD_WIDTH) {
-      planes = this.decodeVariableSizedImageNoHeader(src, planes, metadata.height);
+      planes = this.decodeVariableSizedImageNoHeader(src, planes, glyphHeight);
     } else {
       switch (ch) {
         case GlyphHeader.monochrome: // 0x00, Typical header
@@ -283,32 +275,10 @@ export class DmdDecoder {
       }
 
       case GlyphHeader.bicolorIndirect: {
-        const pointer = this.parser.extractWPCAddrAndPageOfImageTable(tableIndex);
-        if (pointer === null) {
-          log(
-            `decodeVariableSizedImageHeader(), Unexpected problem looking up TableIndex ${tableIndex} WPC Page`,
-          );
-          return planes;
-        }
-
-        const tmpBuf = [0, 0, 0];
-        tmpBuf[0] = src.u8() & 0xff;
-        if (src.atEnd) {
-          return planes;
-        }
-        tmpBuf[1] = src.u8() & 0xff;
-        if (src.atEnd) {
-          return planes;
-        }
-        tmpBuf[2] = pointer.page & 0xff;
-
-        const addr = this.parser.getROMAddressFrom3ByteWPCAddrPage(tmpBuf[0], tmpBuf[1], tmpBuf[2]);
-        if (addr === null) {
-          log(
-            `decodeVariableSizedImageHeader(), Unexpected problem looking up ROM address of bi-color plane from 3-byte WPC Addr ${
-              tmpBuf[0] & 0xff
-            } ${tmpBuf[1] & 0xff} ${tmpBuf[2] & 0xff}`,
-          );
+        const addr = this.ctx.fontTables[tableIndex].followPointer(src.pos);
+        src.skip();
+        src.skip();
+        if (addr === undefined || src.atEnd) {
           return planes;
         }
 
@@ -356,8 +326,8 @@ export class DmdDecoder {
       plane.status = PlaneStatus.tableEntryOutOfRange;
       return plane;
     }
-    const romAddr = this.parser.getROMAddressFromAddrOf3ByteWPCAddrPage(addr);
-    if (romAddr === null) {
+    const romAddr = followPointer(this.rom, addr);
+    if (romAddr === undefined) {
       log(`decodeImageToPlane() got error from GetROMAddressFromAddrOf3ByteWPCAddrPage()`);
       plane.status = PlaneStatus.tableEntryOutOfRange;
       return plane;

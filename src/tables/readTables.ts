@@ -1,0 +1,125 @@
+import { hex } from "../rom/hex.js";
+import { BANKED_ADDRESS, FIXED_ADDRESS, FIXED_PAGE, PAGE_LENGTH } from "../rom/layout.js";
+import { log } from "../rom/log.js";
+import { findPattern } from "../rom/pattern.js";
+import type { BytePattern } from "../rom/pattern.js";
+import type { RomData } from "../rom/RomData.js";
+import { FontTable } from "./FontTable.js";
+
+/** Where a table is, and how it was found. All values are positions in the ROM. */
+export interface FoundTable {
+  readonly address: number;
+  /** The pointer to the table. */
+  readonly pointerAddress: number;
+  /** The instruction through which the pointer was found. */
+  readonly codeAddress: number;
+}
+
+/** The tables that lead to all images in a ROM. */
+export interface RomTables {
+  /** The list of 3-byte pointers to the font tables. */
+  readonly fontList: FoundTable;
+  readonly fontTables: readonly FontTable[];
+  /** The list of 3-byte pointers to the full frame images. */
+  readonly graphics: FoundTable | undefined;
+}
+
+/**
+ * The code in every WPC game that looks up a font: it loads the address of
+ * the font list and multiplies the number of the font by 3.
+ *
+ *   LDX font list pointer; ABX; ASLB; ABX; LDB current page; PSHS B;
+ *   LDB page of the font list (or JSR); JSR select page (or LDB)
+ *
+ * The pointer to the graphics table comes right after the pointer to the
+ * font list.
+ */
+const LDB_OR_JSR = [0xf6, 0xbd];
+// prettier-ignore
+const FONT_LOOKUP: BytePattern = [
+  0xbe, null, null, 0x3a, 0x58, 0x3a, 0xd6, null, 0x34, 0x04,
+  LDB_OR_JSR, null, null, LDB_OR_JSR, null, null,
+];
+const POINTER_LENGTH = 3;
+
+/** Finds the font and graphics tables. Throws if the ROM has no font tables that can be read. */
+export function readTables(rom: RomData): RomTables {
+  const fontList = findFontList(rom);
+  const fontTables = readFontTables(rom, fontList.address);
+  if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
+    throw new Error("Could not read the font tables in the ROM image.");
+  }
+  log(`${fontTables.length} font tables, listed at ${hex(fontList.address)}`);
+  const graphics = findGraphicsTable(rom, fontList);
+  log(graphics ? `Graphics table at ${hex(graphics.address)}` : "The graphics table was not found");
+  return { fontList, fontTables, graphics };
+}
+
+function findFontList(rom: RomData): FoundTable {
+  for (const codeAddress of findPattern(rom, FONT_LOOKUP)) {
+    if ((codeAddress % PAGE_LENGTH) + FONT_LOOKUP.length >= PAGE_LENGTH) {
+      continue; // The code would go on in another page.
+    }
+    const pointerAddress = followPointer(rom, codeAddress + 1);
+    if (pointerAddress === undefined) {
+      break;
+    }
+    const address = followPointer(rom, pointerAddress);
+    if (address !== undefined) {
+      return { address, pointerAddress, codeAddress };
+    }
+    log(`Skipped the font lookup at ${hex(codeAddress)}, which leads nowhere`);
+  }
+  throw new Error("Could not determine data table location in ROM image.");
+}
+
+function findGraphicsTable(rom: RomData, fontList: FoundTable): FoundTable | undefined {
+  const pointerAddress = skipPointer(rom, fontList.pointerAddress);
+  const address = followPointer(rom, pointerAddress);
+  return address === undefined
+    ? undefined
+    : { address, pointerAddress, codeAddress: fontList.codeAddress };
+}
+
+/** The position after a pointer. A pointer to the fixed area may leave out the page number. */
+function skipPointer(rom: RomData, position: number): number {
+  const isFixed = rom.wordAt(position) >= FIXED_ADDRESS;
+  const hasPage = rom.byteAt(position + 2) === FIXED_PAGE;
+  return isFixed && !hasPage ? position + 2 : position + POINTER_LENGTH;
+}
+
+/** The position that a 3-byte pointer (an address and a page number) refers to. */
+export function followPointer(rom: RomData, position: number): number | undefined {
+  return rom.addresses.toPosition(rom.wordAt(position), rom.byteAt(position + 2));
+}
+
+/**
+ * The list has no length in the ROM, so it ends at the first pointer that
+ * leads nowhere, or with the first table without glyphs.
+ */
+function readFontTables(rom: RomData, listAddress: number): FontTable[] {
+  const tables: FontTable[] = [];
+  let pointerAddress = listAddress;
+  while (followPointer(rom, pointerAddress) !== undefined) {
+    const table = readFontTable(rom, pointerAddress);
+    tables.push(table);
+    if (table.indices.length === 0) {
+      break;
+    }
+    pointerAddress += POINTER_LENGTH;
+  }
+  return tables;
+}
+
+/**
+ * In some ROMs the pointer in the list leads to another pointer: the 2-byte
+ * address of the table, in the same page.
+ */
+function readFontTable(rom: RomData, pointerAddress: number): FontTable {
+  const wpcPage = rom.byteAt(pointerAddress + 2);
+  const position = followPointer(rom, pointerAddress);
+  const nextAddress = position === undefined ? 0 : rom.wordAt(position);
+  const isPointer = nextAddress >= BANKED_ADDRESS && nextAddress < FIXED_ADDRESS;
+  const address = isPointer ? rom.addresses.toPosition(nextAddress, wpcPage) : position;
+  return new FontTable(rom, address, wpcPage);
+}

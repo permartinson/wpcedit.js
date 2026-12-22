@@ -5,7 +5,6 @@ import { RomSpace } from "../space/Space.js";
 import type { KnownArea } from "../space/Space.js";
 import { RomStrings, StringFinder } from "../strings/Strings.js";
 import type { RomWrite } from "../strings/Strings.js";
-import { DataTypes } from "../tables/DataParser.js";
 import { RomChecksum } from "./Checksum.js";
 import { fontAreas, fullFrameAreas, stringAreas, systemArea } from "./knownAreas.js";
 import { RomContext } from "./RomContext.js";
@@ -30,6 +29,8 @@ export interface Reference {
    */
   readonly length: 2 | 3;
 }
+
+const NOT_FOUND: TableLocation = { address: -1, pointerAddress: -1, codeAddress: -1 };
 
 /** One loaded WPC ROM. Several can be open at the same time. */
 export class Rom {
@@ -106,8 +107,7 @@ export class Rom {
    * pointer to it is, and the instruction that led to the pointer.
    */
   public get graphicsTable(): TableLocation {
-    const { tableAddress, pointerAddress, codeAddress } = this.ctx.ffData;
-    return { address: tableAddress, pointerAddress, codeAddress };
+    return this.ctx.graphics ?? NOT_FOUND;
   }
 
   /**
@@ -115,8 +115,7 @@ export class Rom {
    * it is, and the instruction that loads the pointer.
    */
   public get fontTable(): TableLocation {
-    const { tableAddress, pointerAddress, codeAddress } = this.ctx.vsData;
-    return { address: tableAddress, pointerAddress, codeAddress };
+    return this.ctx.fontList ?? NOT_FOUND;
   }
 
   /** The font and sprite tables. */
@@ -172,30 +171,22 @@ export class Rom {
   }
 
   private reload(data: Uint8Array) {
-    const { rom, parser, vsData } = this.ctx;
-    rom.setRom(data);
-    vsData.maxTableIndex = 0;
-    vsData.maxImageIndex = 0;
-    if (parser.initTableAddrs(DataTypes.fontData) !== 0) {
-      throw new Error("Could not determine data table location in ROM image.");
-    }
-    if (parser.preAnalyzeVariableSizedImageTable() === -1) {
-      throw new Error("Could not read the font tables in the ROM image.");
-    }
-    this.fontList = vsData.glyphIndices.map(
-      (indices, index) =>
+    const { ctx } = this;
+    ctx.load(data);
+    this.fontList = ctx.fontTables.map(
+      (table, index) =>
         new Font(
-          this.ctx,
+          ctx,
           index,
-          [...indices],
-          parser.getROMAddressOfVariableSizedImageTable(index) ?? -1,
-          vsData.tableAddress + 3 * index,
+          table.indices,
+          table.address ?? -1,
+          this.fontTable.address + 3 * index,
           this.editor,
         ),
     );
     this.fullFrames.reset();
-    const found = new StringFinder(rom).find();
-    this.strings.reset(found.languages, found.lookupAddress, found.tables, rom.data);
+    const found = new StringFinder(ctx.rom).find();
+    this.strings.reset(found.languages, found.lookupAddress, found.tables, ctx.rom.data);
     this.space.invalidate();
   }
 

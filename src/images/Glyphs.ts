@@ -44,14 +44,14 @@ function rowsRead(height: number): number {
 /**
  * How the glyph at `address` is stored. `tableHeight` is the height from
  * the table, for glyphs without a header. `planeAddress` turns the 2-byte
- * pointer of a 0xFE header into a ROM position.
+ * pointer at a position, in a 0xFE header, into a ROM position.
  */
 export function readGlyphLayout(
   data: Uint8Array,
   address: number,
   pointerAddress: number,
   tableHeight: number,
-  planeAddress: (hi: number, lo: number) => number,
+  planeAddress: (pointerAddress: number) => number,
 ): GlyphInfo {
   const first = data[address];
   if (first > 0 && first <= DMD_WIDTH) {
@@ -92,7 +92,7 @@ export function readGlyphLayout(
       width,
       height,
       size: 7 + bytes,
-      plane1Address: planeAddress(data[address + 5], data[address + 6]),
+      plane1Address: planeAddress(address + 5),
       offsets,
     };
   }

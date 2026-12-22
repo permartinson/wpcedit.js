@@ -95,8 +95,8 @@ describe.skipIf(romFiles.length === 0)("Rom table locations", () => {
           table.pointerAddress,
         );
       }
-      expect(rom.graphicsTable.address).toBe(rom.context.ffData.tableAddress);
-      expect(rom.fontTable.address).toBe(rom.context.vsData.tableAddress);
+      expect(rom.graphicsTable.address).toBe(rom.context.graphics?.address);
+      expect(rom.fontTable.address).toBe(rom.context.fontList?.address);
       rom.fonts.forEach((font, i) =>
         expect(font.pointerAddress).toBe(rom.fontTable.address + 3 * i),
       );

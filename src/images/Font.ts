@@ -111,20 +111,18 @@ export class Font {
     if (!this.indices.includes(index)) {
       return null;
     }
-    const { parser, rom } = this.ctx;
-    const pointerAddress = parser.getPointerAddressOfVariableSizedImageIndex(this.index, index);
-    const address = parser.getROMAddressOfVariableSizedImageIndex(this.index, index);
-    const metadata = parser.getVariableSizedImageTableMetadata(this.index);
-    const table = parser.extractWPCAddrAndPageOfImageTable(this.index);
-    if (pointerAddress === null || address === null || metadata === null || table === null) {
+    const table = this.ctx.fontTables[this.index];
+    const pointerAddress = table.glyphPointerAddress(index);
+    const address = table.glyphAddress(index);
+    if (pointerAddress === undefined || address === undefined) {
       return null;
     }
     return readGlyphLayout(
-      rom.data,
+      this.ctx.rom.data,
       address,
       pointerAddress,
-      metadata.height,
-      (hi, lo) => parser.getROMAddressFrom3ByteWPCAddrPage(hi, lo, table.page) ?? -1,
+      table.glyphHeight,
+      (position) => table.followPointer(position) ?? -1,
     );
   }
 

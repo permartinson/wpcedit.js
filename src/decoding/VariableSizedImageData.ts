@@ -2,11 +2,6 @@ import { FULL_FRAME_BYTES } from "./display.js";
 import * as Defines from "./Defines.js";
 
 export class VariableSizedImageData {
-  public tableAddress = 0;
-  /** The ROM position of the 3-byte pointer to the table (-1 if not found). */
-  public pointerAddress = -1;
-  /** The ROM position of the instruction where the pointer was found (-1 if not found). */
-  public codeAddress = -1;
   public address = 0;
 
   public currentTableIndex = 0;
@@ -16,14 +11,6 @@ export class VariableSizedImageData {
 
   public currentImageXShift = 0;
   public currentImageYShift = 0;
-
-  public minTableIndex = 0;
-  public minImageIndex = 0;
-  public maxTableIndex = 0;
-  public maxImageIndex = 0;
-
-  /** The glyph indices of each table. */
-  public glyphIndices: number[][] = [];
 
   public planes!: Defines.DmdPlanes;
 

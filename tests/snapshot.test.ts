@@ -87,8 +87,8 @@ function describeRom(data: Uint8Array) {
     status: { error: false, msg: "" },
     size: hex(rom.size),
     basePage: hex(ctx.rom.addresses.firstWpcPage),
-    fontTableAddress: hex(ctx.vsData.tableAddress),
-    graphicsTableAddress: hex(ctx.ffData.tableAddress),
+    fontTableAddress: hex(rom.fontTable.address),
+    graphicsTableAddress: hex(rom.graphicsTable.address),
     checksum: {
       valid: rom.checksum.isValid,
       stored: hex(rom.checksum.stored),

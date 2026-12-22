@@ -48,32 +48,12 @@ export function fullFrameAreas(ctx: RomContext, count: number): KnownArea[] {
 /** The font tables, the pointers to them and their glyphs. */
 export function fontAreas(ctx: RomContext, fonts: readonly Font[]): KnownArea[] {
   return [
-    ...area(ctx.vsData.tableAddress, 3 * fonts.length, "fontTable"),
+    ...area(ctx.fontList?.address ?? -1, 3 * fonts.length, "fontTable"),
     ...fonts.flatMap((font) => [
-      ...area(font.address, fontTableLength(ctx.rom, font.address), "fontTable"),
+      ...area(font.address, ctx.fontTables[font.index].byteLength, "fontTable"),
       ...font.indices.flatMap((index) => glyphAreas(font, index)),
     ]),
   ];
-}
-
-/**
- * A font table has the ranges of character numbers (first and last, 1 byte
- * each, ending with 0x00), the height and the spacing (1 byte each), then a
- * 2-byte pointer per character number in the ranges.
- */
-function fontTableLength(rom: RomData, address: number): number {
-  let ranges = 0;
-  let pointers = 0;
-  while (address >= 0 && rom.byteAt(address + 2 * ranges) !== 0 && ranges < 128) {
-    const first = rom.byteAt(address + 2 * ranges);
-    const last = rom.byteAt(address + 2 * ranges + 1);
-    if (first > last) {
-      break;
-    }
-    pointers += last - first + 1;
-    ranges++;
-  }
-  return 2 * ranges + 3 + 2 * pointers;
 }
 
 function glyphAreas(font: Font, index: number): KnownArea[] {

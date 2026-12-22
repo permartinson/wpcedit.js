@@ -281,7 +281,7 @@ export class ImageEditor {
   }
 
   private tableHeight(font: number): number {
-    return this.host.ctx.parser.getVariableSizedImageTableMetadata(font)?.height ?? 0;
+    return this.host.ctx.fontTables[font].glyphHeight;
   }
 
   public glyphUsages(font: number, index: number): GlyphUsage[] {
@@ -330,8 +330,8 @@ export class ImageEditor {
     this.font(font);
     const data = this.host.ctx.rom.data;
     const fixedStart = data.length - FIXED_LENGTH;
-    const tableAddress = this.host.ctx.parser.getROMAddressOfVariableSizedImageTable(font);
-    if (tableAddress === null || tableAddress >= fixedStart) {
+    const tableAddress = this.host.ctx.fontTables[font].address;
+    if (tableAddress === undefined || tableAddress >= fixedStart) {
       throw new Error(`Table ${font} is in the fixed area, where there is no free space.`);
     }
     // The glyph pointers are 2 bytes: a glyph is in the same page as its table.

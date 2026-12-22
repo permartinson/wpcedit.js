@@ -1,4 +1,3 @@
-import { DataTypes } from "../src/tables/DataParser.js";
 /**
  * Each RomContext holds its own ROM and decoding state, so two ROMs can be
  * open at the same time. Uses Attack from Mars and Medieval Madness.
@@ -13,9 +12,7 @@ const files = ["mars1_1.rom", "mm_g11.1_0.rom"];
 
 function open(file: string) {
   const ctx = new RomContext();
-  ctx.rom.setRom(readRom(file));
-  expect(ctx.parser.initTableAddrs(DataTypes.fontData)).toBe(0);
-  expect(ctx.parser.preAnalyzeVariableSizedImageTable()).toBe(0);
+  ctx.load(readRom(file));
   return ctx;
 }
 
@@ -37,6 +34,6 @@ describe.skipIf(!files.every(hasRom))("two ROMs at the same time", () => {
     }
     expect(alone[0]).not.toEqual(alone[1]);
     expect(mars.rom.size).not.toBe(0);
-    expect(mars.vsData.tableAddress).not.toBe(mm.vsData.tableAddress);
+    expect(mars.fontList).not.toEqual(mm.fontList);
   });
 });
