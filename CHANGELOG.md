@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Full frame images in encoding 0x03, the lengths of runs of pixels, are decoded. The list of images ended at the first one, so Black Rose had 164 full frame images and now has 336.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

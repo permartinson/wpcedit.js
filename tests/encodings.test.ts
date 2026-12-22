@@ -54,6 +54,27 @@ describe("encoding 0x0A/0x0B (bit stream with repeat bytes)", () => {
   });
 });
 
+describe("encoding 0x03 (lengths of runs of pixels)", () => {
+  const [one, two, eight] = ["01", "1001", "111001"];
+  const long = "00"; // 15 pixels, and the run goes on
+  const end = one;
+
+  test("starts with unlit pixels, the leftmost in the lowest bit", () => {
+    // 4096 pixels: 1 unlit (stored as 2), 8 lit, and the rest unlit.
+    const rest = long.repeat(272) + "1100"; // 272 x 15 + 7
+    const image = decodeImage([0x03, ...packBits(two + eight + rest + end)]);
+    expect([...image.data.subarray(0, 3)]).toEqual([0b11111110, 0b00000001, 0]);
+    expect(image.data.subarray(2).every((byte) => byte === 0)).toBe(true);
+  });
+
+  test("ends with one more code, and at a whole byte", () => {
+    const rest = long.repeat(273) + two; // 273 x 15 + 2 = 4097
+    const bits = rest + end;
+    const image = decodeImage([0x03, ...packBits(bits)]);
+    expect(image.size).toBe(1 + Math.ceil(bits.length / 8));
+  });
+});
+
 describe("repeat count 0", () => {
   test("means 256 repeats (0x02)", () => {
     // special flag byte 0xAA, then 256 x 0x55 and 256 x 0x66

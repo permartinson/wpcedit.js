@@ -2,6 +2,7 @@ import { BitReader, COMMON_VALUE_COUNT } from "./BitReader.js";
 import { FULL_FRAME_BYTES } from "./display.js";
 import type { Direction } from "./display.js";
 import type { FrameWriter } from "./FrameWriter.js";
+import { decodePixelRuns } from "./pixelRuns.js";
 import type { RomReader } from "./RomReader.js";
 
 /** One way a full frame image can be stored in the ROM. */
@@ -11,14 +12,12 @@ export interface FrameEncoding {
   readonly decode: (source: RomReader, frame: FrameWriter) => void;
 }
 
-/**
- * The encodings, by the lower 4 bits of the type byte. No tested ROM has an
- * image in 0x03, and how it works is not known.
- */
+/** The encodings, by the lower 4 bits of the type byte. */
 export const FRAME_ENCODINGS: ReadonlyMap<number, FrameEncoding> = new Map([
   [0x00, { direction: "rows", decode: decodeRaw }],
   [0x01, { direction: "columns", decode: decodeRepeats }],
   [0x02, { direction: "rows", decode: decodeRepeats }],
+  [0x03, { direction: "rows", decode: decodePixelRuns }],
   [0x04, { direction: "columns", decode: decodePackedRepeats }],
   [0x05, { direction: "rows", decode: decodePackedRepeats }],
   [0x06, { direction: "columns", decode: decodeXorRepeats }],
