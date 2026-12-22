@@ -1,0 +1,133 @@
+import type { GlyphInfo } from "../decoding/glyphLayout.js";
+import { EDITABLE_HEADERS, encodeGlyph } from "../encoding/encodeGlyph.js";
+import { hex } from "../rom/hex.js";
+import type { DmdImage } from "./DmdImage.js";
+import type { Font } from "./Font.js";
+import type { ImageHost, ImageWriter } from "./ImageWriter.js";
+
+/** A glyph in a font or sprite table: the table's index and the glyph's. */
+export interface GlyphUsage {
+  readonly font: number;
+  readonly index: number;
+}
+
+/** Changes glyphs in the font and sprite tables. The methods are described in `Font`. */
+export class GlyphEditor {
+  constructor(
+    private readonly host: ImageHost,
+    private readonly writer: ImageWriter,
+  ) {}
+
+  public usages(font: number, index: number): GlyphUsage[] {
+    const address = this.font(font).info(index)?.address;
+    if (address === undefined) {
+      return [];
+    }
+    return this.host
+      .fonts()
+      .flatMap((table) =>
+        table.indices
+          .filter((other) => table.info(other)?.address === address)
+          .map((other) => ({ font: table.index, index: other })),
+      );
+  }
+
+  public edit(font: number, index: number, image: DmdImage): GlyphUsage[] {
+    const { rooms } = this.writer.known;
+    const info = this.require(font, index);
+    if (info.header !== null && !EDITABLE_HEADERS.includes(info.header)) {
+      throw new Error(
+        `Glyph ${index} in table ${font} has an unknown header (${hex(info.header)}), so it can't be changed.`,
+      );
+    }
+    const { address } = info;
+    const bytes = encodeGlyph(image, this.tableHeight(font), info);
+    const room = Math.max(info.size, rooms.get(address) ?? 0);
+    if (bytes.length > room) {
+      throw new Error(
+        `The glyph needs ${bytes.length} bytes, but only ${room} fit where glyph ${index} in table ${font} is (${hex(address)}). Use add() and move().`,
+      );
+    }
+    const usages = this.usages(font, index);
+    this.writer.refuseOverlap(address, bytes, ["font"]);
+    this.host.write([{ address, bytes }], () => {
+      for (const usage of usages) {
+        this.check(usage, image);
+      }
+    });
+    return usages;
+  }
+
+  public add(font: number, image: DmdImage): number {
+    const { addresses } = this.host.ctx.rom;
+    const { glyphStarts } = this.writer.known;
+    this.font(font);
+    const tableAddress = this.host.ctx.fontTables[font].address;
+    if (tableAddress === undefined || addresses.isFixed(tableAddress)) {
+      throw new Error(`Table ${font} is in the fixed area, where there is no free space.`);
+    }
+    const bytes = encodeGlyph(image, this.tableHeight(font), null);
+    // The glyph pointers have no page number, so a glyph is in the same page as its table.
+    const address = this.writer.add(bytes, [addresses.pageOf(tableAddress)]);
+    glyphStarts.add(address);
+    return address;
+  }
+
+  public move(font: number, index: number, address: number) {
+    const { addresses } = this.host.ctx.rom;
+    const { glyphStarts } = this.writer.known;
+    const info = this.require(font, index);
+    const canReach = addresses.isFixed(address) || addresses.inSameArea(address, info.address);
+    if (!canReach || !glyphStarts.has(address)) {
+      throw new Error(
+        `${hex(address)} is not where a glyph starts in the same page as table ${font}: use the address of a glyph or one from add().`,
+      );
+    }
+    const pointer = addresses.toPointer(address).address;
+    const bytes = new Uint8Array([pointer >> 8, pointer & 0xff]);
+    this.host.write([{ address: info.pointerAddress, bytes }], () => {
+      const table = this.font(font);
+      if (table.info(index)?.address !== address || table.glyph(index) === null) {
+        throw new Error(
+          `Glyph ${index} can't point to ${hex(address)}: the library would stop finding it.`,
+        );
+      }
+    });
+  }
+
+  private font(font: number): Font {
+    const table = this.host.fonts()[font];
+    if (table === undefined) {
+      throw new Error(`There is no font or sprite table ${font}.`);
+    }
+    return table;
+  }
+
+  private require(font: number, index: number): GlyphInfo {
+    const table = this.font(font);
+    const info = table.info(index);
+    if (info === null || table.glyph(index) === null) {
+      throw new Error(`Table ${font} has no glyph ${index}.`);
+    }
+    return info;
+  }
+
+  private tableHeight(font: number): number {
+    return this.host.ctx.fontTables[font].glyphHeight;
+  }
+
+  /** Throws if a glyph isn't the image. */
+  private check({ font, index }: GlyphUsage, image: DmdImage) {
+    const glyph = this.font(font).glyph(index);
+    const isSame =
+      glyph?.width === image.width &&
+      glyph.height === image.height &&
+      glyph.planes.length === image.planes.length &&
+      glyph.planes.every((plane, i) => plane.every((byte, j) => byte === image.planes[i][j]));
+    if (!isSame) {
+      throw new Error(
+        `Glyph ${index} in table ${font} didn't come out as written, so nothing was changed.`,
+      );
+    }
+  }
+}

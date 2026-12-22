@@ -1,7 +1,7 @@
 import { DMD_HEIGHT, DMD_WIDTH } from "../decoding/display.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { DmdImage } from "./DmdImage.js";
-import type { FullFrameEditOptions, FullFrameInfo, ImageEditor } from "./ImageEdits.js";
+import type { FullFrameEditOptions, FullFrameEditor, FullFrameInfo } from "./FullFrameEditor.js";
 
 /** The full frame images of a ROM. */
 export class FullFrames {
@@ -9,7 +9,7 @@ export class FullFrames {
 
   constructor(
     private readonly ctx: RomContext,
-    private readonly editor: ImageEditor,
+    private readonly editor: FullFrameEditor,
   ) {}
 
   /**
@@ -51,7 +51,7 @@ export class FullFrames {
    * much room `edit()` has there. Null if there is no such image.
    */
   public info(index: number): FullFrameInfo | null {
-    return index < this.count ? this.editor.fullFrameInfo(index) : null;
+    return index < this.count ? this.editor.info(index) : null;
   }
 
   /**
@@ -59,7 +59,7 @@ export class FullFrames {
    * the index, including the index itself. `edit()` changes all of them.
    */
   public usages(index: number): number[] {
-    return index < this.count ? this.editor.fullFrameUsages(index) : [];
+    return index < this.count ? this.editor.usages(index) : [];
   }
 
   /**
@@ -73,7 +73,7 @@ export class FullFrames {
    * library knows, or can't be encoded.
    */
   public edit(index: number, image: DmdImage, options: FullFrameEditOptions = {}): number[] {
-    return this.editor.editFullFrame(index, image, options);
+    return this.editor.edit(index, image, options);
   }
 
   /**
@@ -88,7 +88,7 @@ export class FullFrames {
    * and changes nothing, if there is no room.
    */
   public add(image: DmdImage, page?: number, options: FullFrameEditOptions = {}): number {
-    return this.editor.addFullFrame(image, page, options);
+    return this.editor.add(image, page, options);
   }
 
   /**
@@ -98,7 +98,7 @@ export class FullFrames {
    * an image in another encoding.
    */
   public get encodings(): number[] {
-    return this.editor.fullFrameEncodings();
+    return this.editor.encodings();
   }
 
   /**
@@ -108,7 +108,7 @@ export class FullFrames {
    * Other images that pointed to the same data still do.
    */
   public move(index: number, address: number) {
-    this.editor.moveFullFrame(index, address);
+    this.editor.move(index, address);
   }
 
   /** Forgets the cached count, after the ROM has changed. */

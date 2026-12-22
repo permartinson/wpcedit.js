@@ -1,6 +1,9 @@
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
-import { ImageEditor } from "../images/ImageEdits.js";
+import { GlyphEditor } from "../images/GlyphEditor.js";
+import { FullFrameEditor } from "../images/FullFrameEditor.js";
+import { ImageWriter } from "../images/ImageWriter.js";
+import type { ImageHost } from "../images/ImageWriter.js";
 import { RomSpace } from "../space/Space.js";
 import type { KnownArea } from "../space/Space.js";
 import { RomStrings, StringFinder } from "../strings/Strings.js";
@@ -40,7 +43,8 @@ export class Rom {
   private fontList: Font[] = [];
   /** The areas of images and fonts, which stay the same when only strings change. */
   private imageAreas: KnownArea[] | null = null;
-  private readonly editor: ImageEditor;
+  private readonly imageWriter: ImageWriter;
+  private readonly glyphEditor: GlyphEditor;
 
   /** The checksum, which `edit()`, `add()` and `move()` don't update. */
   public readonly checksum: RomChecksum;
@@ -67,15 +71,17 @@ export class Rom {
       known: () => this.knownAreas(),
       basePageIndex: () => this.ctx.rom.addresses.firstWpcPage,
     });
-    this.editor = new ImageEditor({
+    const host: ImageHost = {
       ctx: this.ctx,
       space: this.space,
       known: () => this.knownAreas(),
       write: (writes, verify) => this.write(writes, verify),
       fullFrameCount: () => this.fullFrames.count,
       fonts: () => this.fontList,
-    });
-    this.fullFrames = new FullFrames(this.ctx, this.editor);
+    };
+    this.imageWriter = new ImageWriter(host);
+    this.glyphEditor = new GlyphEditor(host, this.imageWriter);
+    this.fullFrames = new FullFrames(this.ctx, new FullFrameEditor(host, this.imageWriter));
     this.strings = new RomStrings(
       0,
       -1,
@@ -164,7 +170,7 @@ export class Rom {
   /** Goes back to the ROM as it was loaded. */
   public revert() {
     this.space.reset();
-    this.editor.reset();
+    this.imageWriter.reset();
     this.imageAreas = null;
     this.reload(this.original.slice());
     this.modified = false;
@@ -181,7 +187,7 @@ export class Rom {
           table.indices,
           table.address ?? -1,
           this.fontTable.address + 3 * index,
-          this.editor,
+          this.glyphEditor,
         ),
     );
     this.fullFrames.reset();

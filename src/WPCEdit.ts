@@ -2,7 +2,7 @@ import { logging } from "./rom/log.js";
 import { DMD_HEIGHT, DMD_WIDTH, FULL_FRAME_BYTES } from "./decoding/display.js";
 import { Rom } from "./rom/Rom.js";
 import { DmdImage } from "./images/DmdImage.js";
-import { mergePlanes, placeInFullFrame } from "./images/Compose.js";
+import { drawGlyph, drawOnTop } from "./images/drawing.js";
 import { encodeFullFrame } from "./encoding/encodeFullFrame.js";
 import type { EncodeOptions, EncodeResult } from "./encoding/encodeFullFrame.js";
 
@@ -34,7 +34,6 @@ export type {
   StringUsage,
 } from "./strings/Strings.js";
 
-const frameSize = FULL_FRAME_BYTES;
 const composed = (planes: Uint8Array[]) =>
   new DmdImage({ width: DMD_WIDTH, height: DMD_HEIGHT, planes, encoding: 255, address: -1 });
 
@@ -57,10 +56,11 @@ export class WPCEdit {
     y: number,
     background?: DmdImage,
   ): DmdImage {
-    const planes = glyph.planes.map((plane, i) => {
-      const frame =
-        (background?.planes[i] ?? background?.planes[0])?.slice() ?? new Uint8Array(frameSize);
-      return placeInFullFrame(plane, glyph.width, glyph.height, x, y, frame);
+    const planes = glyph.planes.map((_, plane) => {
+      const behind = background?.planes[plane] ?? background?.planes[0];
+      const frame = behind?.slice() ?? new Uint8Array(FULL_FRAME_BYTES);
+      drawGlyph(frame, glyph, plane, x, y);
+      return frame;
     });
     return composed(planes);
   }
@@ -71,16 +71,7 @@ export class WPCEdit {
    * pixels of frame. Returns a new image.
    */
   public static mergePlanes(frame: DmdImage, other: DmdImage): DmdImage {
-    const empty = new Uint8Array(frameSize);
-    return composed([
-      mergePlanes(
-        frame.planes[0],
-        other.planes[0],
-        other.mask ?? empty,
-        other.xor ?? empty,
-        other.xorFlags ?? empty,
-      ),
-    ]);
+    return composed([drawOnTop(frame.planes[0], other)]);
   }
 
   /**

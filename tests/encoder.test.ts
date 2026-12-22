@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { WPCEdit, DmdImage } from "../src/WPCEdit.js";
 import { decodeFullFrameBytes } from "../src/decoding/decodeFullFrame.js";
 import { ENCODABLE } from "../src/encoding/encodeFullFrame.js";
-import { mergePlanes } from "../src/images/Compose.js";
+import { drawOnTop } from "../src/images/drawing.js";
 import { loadRom, romFiles } from "./helpers/roms.js";
 
 /** A pseudo-random generator, so that every run tests the same bytes. */
@@ -27,14 +27,7 @@ function frame(data: Uint8Array, mask: Uint8Array | null = null) {
 
 /** What the game shows when the image is drawn on top of `below`. */
 function shown(below: Uint8Array, image: DmdImage) {
-  const empty = new Uint8Array(512);
-  return mergePlanes(
-    below,
-    image.planes[0],
-    image.mask ?? empty,
-    image.xor ?? empty,
-    image.xorFlags ?? empty,
-  );
+  return drawOnTop(below, image);
 }
 
 /** What the game shows for encoded bytes, drawn on top of `below`. */

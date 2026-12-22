@@ -2,7 +2,7 @@ import { decodeGlyphPlanes, readGlyphLayout } from "../decoding/glyphLayout.js";
 import type { GlyphInfo } from "../decoding/glyphLayout.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { DmdImage } from "./DmdImage.js";
-import type { GlyphUsage, ImageEditor } from "./ImageEdits.js";
+import type { GlyphEditor, GlyphUsage } from "./GlyphEditor.js";
 
 /** The `encoding` of a glyph, since glyphs have a header instead. */
 const NO_ENCODING = 255;
@@ -19,22 +19,15 @@ export class Font {
     public readonly address: number,
     /** The ROM position of the 3-byte pointer to the table in the list of tables (`rom.fontTable`). */
     public readonly pointerAddress: number,
-    private readonly editor: ImageEditor | null = null,
+    private readonly editor: GlyphEditor,
   ) {}
-
-  private get edits(): ImageEditor {
-    if (this.editor === null) {
-      throw new Error("This table can't be changed.");
-    }
-    return this.editor;
-  }
 
   /**
    * All glyphs, in all font and sprite tables, that point to the same data
    * as the glyph at the index, including itself. `edit()` changes all of them.
    */
   public usages(index: number): GlyphUsage[] {
-    return this.edits.glyphUsages(this.index, index);
+    return this.editor.usages(this.index, index);
   }
 
   /**
@@ -48,7 +41,7 @@ export class Font {
    * or bytes of anything else the library knows would change.
    */
   public edit(index: number, image: DmdImage): GlyphUsage[] {
-    return this.edits.editGlyph(this.index, index, image);
+    return this.editor.edit(this.index, index, image);
   }
 
   /**
@@ -58,7 +51,7 @@ export class Font {
    * written as for full frame images. Throws if there is no room.
    */
   public add(image: DmdImage): number {
-    return this.edits.addGlyph(this.index, image);
+    return this.editor.add(this.index, image);
   }
 
   /**
@@ -67,7 +60,7 @@ export class Font {
    * one the library has known since the ROM was loaded, or one from `add()`.
    */
   public move(index: number, address: number) {
-    this.edits.moveGlyph(this.index, index, address);
+    this.editor.move(this.index, index, address);
   }
 
   /**
