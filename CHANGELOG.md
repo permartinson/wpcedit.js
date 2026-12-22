@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rom.strings.edit()` and `add()` refuse text that is a WPCEdit marker with the same message as images do.
 
 ### Fixed
+- Bi-color sprites with header 0xFF that are taller than the display (33 to 64 rows) had a wrong plane 0: it was read from (height - 32) rows too far down, so the picture was moved up and ended with bytes of the next sprite. Now plane 0 is read right after plane 1, like in lower sprites. In 41 ROMs 115 sprites in 12 games change (for example 37 in Terminator 2 and 12 in Fish Tales). Some font table entries in Black Rose and Star Trek: The Next Generation that point to other data than images change too.
 - The published type definitions now have the documentation of every class, method and field, so that editors show it. It was removed when the package was built.
 
 ## [1.3.2] - 2026-12-07

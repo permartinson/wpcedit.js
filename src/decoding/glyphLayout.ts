@@ -1,5 +1,5 @@
 import type { FontTable } from "../tables/FontTable.js";
-import { DMD_HEIGHT, DMD_WIDTH } from "./display.js";
+import { DMD_WIDTH } from "./display.js";
 import { GlyphHeader } from "./GlyphHeader.js";
 
 /** The header byte, two offsets, the height and the width. */
@@ -78,10 +78,8 @@ function planeLength(width: number, height: number): number {
 /** The planes of a glyph, or undefined if it goes on past the end of the ROM. */
 export function decodeGlyphPlanes(rom: Uint8Array, glyph: GlyphInfo): Uint8Array[] | undefined {
   const plane = planeLength(glyph.width, glyph.height);
-  // For images taller than the display, the rows that don't fit are skipped once more.
-  const reserve = planeLength(glyph.width, Math.max(glyph.height - DMD_HEIGHT, 0));
   const read = (start: number) =>
-    start >= 0 && start < rom.length - 1 && start + plane + reserve <= rom.length - 1
+    start >= 0 && start < rom.length - 1 && start + plane <= rom.length - 1
       ? rom.slice(start, start + plane)
       : undefined;
   const start = glyph.address + HEADER_LENGTH;
@@ -89,7 +87,7 @@ export function decodeGlyphPlanes(rom: Uint8Array, glyph: GlyphInfo): Uint8Array
     case null:
       return existing([read(glyph.address + 1)]);
     case GlyphHeader.bicolorDirect:
-      return existing([read(start + plane + reserve), read(start)]);
+      return existing([read(start + plane), read(start)]);
     case GlyphHeader.bicolorIndirect:
       return glyph.plane1Address < 0
         ? undefined
