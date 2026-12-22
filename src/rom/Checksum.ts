@@ -6,6 +6,8 @@ import type { RomData } from "./RomData.js";
 /** The WPC address of the delta, the 2 bytes that make the checksum come out right. */
 const DELTA_ADDRESS = 0xffec;
 const CHECKSUM_ADDRESS = 0xffee;
+/** The checksum is 2 bytes. */
+const CHECKSUM_MODULO = 0x10000;
 /** A delta with this value makes the game skip the checksum check. */
 const DELTA_DISABLED = 0x00ff;
 /** Where to look for a new delta in a ROM with the check turned off. */
@@ -29,7 +31,7 @@ export class RomChecksum {
 
   /** The sum of all bytes in the ROM, modulo 0x10000. */
   public get calculated(): number {
-    return this.rom.data.reduce((sum, byte) => sum + byte, 0) % 0x10000;
+    return this.rom.data.reduce((sum, byte) => sum + byte, 0) % CHECKSUM_MODULO;
   }
 
   /** The 2 bytes in the ROM that are adjusted to make the checksum come out right. */
@@ -77,13 +79,13 @@ export class RomChecksum {
   /** Finds a checksum that ends with the version byte and a delta that makes it right. */
   private findChecksum(versionByte: number): { checksum: number; delta: number } | undefined {
     const sumOfOtherBytes = this.calculated - byteSum(this.delta) - byteSum(this.stored);
-    for (let delta = this.delta; delta < 0xffff; delta++) {
-      if (delta === DELTA_DISABLED) {
-        delta = FIRST_DELTA;
-      }
-      for (let highByte = 0; highByte < 0xff; highByte++) {
+    const firstDelta = this.delta === DELTA_DISABLED ? FIRST_DELTA : this.delta;
+    for (let i = 0; i < CHECKSUM_MODULO; i++) {
+      const delta = (firstDelta + i) % CHECKSUM_MODULO;
+      for (let highByte = 0; highByte <= 0xff && delta !== DELTA_DISABLED; highByte++) {
         const checksum = (highByte << 8) + versionByte;
-        if (sumOfOtherBytes + byteSum(delta) + highByte + versionByte === checksum) {
+        const sum = sumOfOtherBytes + byteSum(delta) + byteSum(checksum);
+        if ((sum - checksum) % CHECKSUM_MODULO === 0) {
           return { checksum, delta };
         }
       }
