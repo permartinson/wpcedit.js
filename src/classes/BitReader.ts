@@ -14,7 +14,7 @@ export class BitReader {
 
   constructor(
     private readonly src: RomReader,
-    private readonly repeatBytes: number[]
+    private readonly repeatBytes: number[],
   ) {}
 
   /** True when the next bit is the first bit of a byte. */

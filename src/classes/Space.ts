@@ -107,7 +107,12 @@ export function markerBytes(position: number, wpcPage: number): Uint8Array {
  * version, page and address. Whether only strings and 0xFF follow is
  * checked by `findMarker()`.
  */
-export function isMarker(bytes: Uint8Array, offset: number, position: number, wpcPage: number): boolean {
+export function isMarker(
+  bytes: Uint8Array,
+  offset: number,
+  position: number,
+  wpcPage: number,
+): boolean {
   if (offset < 0 || offset + MARKER_LENGTH > bytes.length) {
     return false;
   }
@@ -235,7 +240,8 @@ export class RomSpace {
   public free(page?: number): SpaceArea[] {
     return this.areas().filter(
       (area) =>
-        area.kind == "free" && (page === undefined || Math.floor(area.start / WPC.PageLength) == page)
+        area.kind == "free" &&
+        (page === undefined || Math.floor(area.start / WPC.PageLength) == page),
     );
   }
 
@@ -245,14 +251,17 @@ export class RomSpace {
     const fixedStart = size - WPC.NonpagedLength;
     const pages = Array.from({ length: size / WPC.PageLength }, (_, page) => ({
       page,
-      wpcPage: page * WPC.PageLength >= fixedStart ? WPC.NonpagedBankIndicator : this.source.basePageIndex() + page,
+      wpcPage:
+        page * WPC.PageLength >= fixedStart
+          ? WPC.NonpagedBankIndicator
+          : this.source.basePageIndex() + page,
       used: 0,
       free: 0,
       unknown: 0,
     }));
     for (const area of this.areas()) {
       // Areas can cross page borders: count each byte in its own page.
-      for (let pos = area.start; pos < area.end; ) {
+      for (let pos = area.start; pos < area.end;) {
         const page = Math.floor(pos / WPC.PageLength);
         const end = Math.min(area.end, (page + 1) * WPC.PageLength);
         pages[page][area.kind] += end - pos;
@@ -367,9 +376,19 @@ export class RomSpace {
     // The added areas come first, so that they win over the strings in them
     // and the changed bytes that wrote them.
     const marks: { start: number; end: number; kind: SpaceKind; use?: SpaceUse }[] = [
-      ...added.map(([start, end]) => ({ start, end, kind: "used" as const, use: "added" as const })),
+      ...added.map(([start, end]) => ({
+        start,
+        end,
+        kind: "used" as const,
+        use: "added" as const,
+      })),
       ...known.map((a) => ({ start: a.start, end: a.end, kind: "used" as const, use: a.use })),
-      ...[...changed, ...this.reserved].map(([start, end]) => ({ start, end, kind: "used" as const, use: "changed" as const })),
+      ...[...changed, ...this.reserved].map(([start, end]) => ({
+        start,
+        end,
+        kind: "used" as const,
+        use: "changed" as const,
+      })),
       ...free.map(([start, end]) => ({ start, end, kind: "free" as const })),
     ].sort((a, b) => a.start - b.start);
     const areas: SpaceArea[] = [];
@@ -390,7 +409,11 @@ export class RomSpace {
       if (start > pos) {
         push({ start: pos, end: start, kind: "unknown" });
       }
-      push(mark.use ? { start, end: mark.end, kind: mark.kind, use: mark.use } : { start, end: mark.end, kind: mark.kind });
+      push(
+        mark.use
+          ? { start, end: mark.end, kind: mark.kind, use: mark.use }
+          : { start, end: mark.end, kind: mark.kind },
+      );
       pos = mark.end;
     }
     if (pos < current.length) {

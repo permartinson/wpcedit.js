@@ -15,7 +15,9 @@ import type { Rom } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 
 function load(name: string): Rom | null {
@@ -33,7 +35,13 @@ function flipped(glyph: DmdImage): DmdImage {
     copy[0] ^= 0x01;
     return copy;
   });
-  return new DmdImage({ width: glyph.width, height: glyph.height, planes, encoding: 255, address: -1 });
+  return new DmdImage({
+    width: glyph.width,
+    height: glyph.height,
+    planes,
+    encoding: 255,
+    address: -1,
+  });
 }
 
 // Without ROM files (as on GitHub) the file has one skipped test, since
@@ -53,7 +61,12 @@ describe.each(romFiles)("glyphs in %s", (name) => {
       const index = font.indices.find((i) => {
         const glyph = font.glyph(i);
         const info = font.info(i);
-        return glyph !== null && info !== null && (info.header === null || info.header == 0) && glyph.planes.length == 1;
+        return (
+          glyph !== null &&
+          info !== null &&
+          (info.header === null || info.header == 0) &&
+          glyph.planes.length == 1
+        );
       });
       if (index === undefined) {
         continue;

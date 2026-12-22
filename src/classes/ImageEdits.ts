@@ -47,7 +47,12 @@ export interface ImageHost {
   /** The number of full frame images. */
   fullFrameCount(): number;
   /** The font and sprite tables as they are now. */
-  fonts(): readonly { readonly index: number; readonly indices: readonly number[]; info(index: number): GlyphInfo | null; glyph(index: number): DmdImage | null }[];
+  fonts(): readonly {
+    readonly index: number;
+    readonly indices: readonly number[];
+    info(index: number): GlyphInfo | null;
+    glyph(index: number): DmdImage | null;
+  }[];
 }
 
 const hex = (n: number) => "0x" + n.toString(16);
@@ -83,7 +88,8 @@ export class ImageEditor {
     const frames = new Set<number>();
     const glyphs = new Set<number>();
     const encodings = new Set<number>();
-    const keep = (address: number, size: number) => rooms.set(address, Math.max(rooms.get(address) ?? 0, size));
+    const keep = (address: number, size: number) =>
+      rooms.set(address, Math.max(rooms.get(address) ?? 0, size));
     for (let i = 0; i < this.host.fullFrameCount(); i++) {
       const info = this.fullFrameInfo(i);
       if (info !== null) {
@@ -154,21 +160,32 @@ export class ImageEditor {
     return found;
   }
 
-  public editFullFrame(index: number, image: DmdImage, options: FullFrameEditOptions = {}): number[] {
+  public editFullFrame(
+    index: number,
+    image: DmdImage,
+    options: FullFrameEditOptions = {},
+  ): number[] {
     this.remember();
     const info = this.requireFullFrame(index);
     const input = fullFrameInput(image);
-    const result = encodeFullFrameInput(input, { encodings: options.encodings ?? this.encodings!, prefer: info.typeByte & 0x0f });
+    const result = encodeFullFrameInput(input, {
+      encodings: options.encodings ?? this.encodings!,
+      prefer: info.typeByte & 0x0f,
+    });
     const bytes = result.bytes.slice();
     // Keep the upper 4 bits of the type byte (0 in nearly all images).
     bytes[0] |= info.typeByte & 0xf0;
     if (bytes.length > info.room) {
       throw new Error(
-        `The image needs ${bytes.length} bytes, but only ${info.room} fit where image ${index} is (${hex(info.address)}). Use add() and move().`
+        `The image needs ${bytes.length} bytes, but only ${info.room} fit where image ${index} is (${hex(info.address)}). Use add() and move().`,
       );
     }
     const usages = this.fullFrameUsages(index);
-    this.refuseOverlap(info.address, bytes, (a) => (a.use == "image" || a.use == "font") && a.start == info.address);
+    this.refuseOverlap(
+      info.address,
+      bytes,
+      (a) => (a.use == "image" || a.use == "font") && a.start == info.address,
+    );
     this.host.write([{ address: info.address, bytes }], () => {
       for (const i of usages) {
         this.checkFullFrame(i, bytes);
@@ -179,7 +196,9 @@ export class ImageEditor {
 
   public addFullFrame(image: DmdImage, page?: number, options: FullFrameEditOptions = {}): number {
     this.remember();
-    const result = encodeFullFrameInput(fullFrameInput(image), { encodings: options.encodings ?? this.encodings! });
+    const result = encodeFullFrameInput(fullFrameInput(image), {
+      encodings: options.encodings ?? this.encodings!,
+    });
     const address = this.writeAdded(result.bytes, page === undefined ? this.bankedPages() : [page]);
     this.frameStarts!.add(address);
     return address;
@@ -190,17 +209,27 @@ export class ImageEditor {
     const info = this.requireFullFrame(index);
     if (!this.frameStarts!.has(address)) {
       throw new Error(
-        `${hex(address)} is not where a full frame image starts: use the address of an image or one from add().`
+        `${hex(address)} is not where a full frame image starts: use the address of an image or one from add().`,
       );
     }
     const pointer = this.wpcPointer(address);
     const count = this.host.fullFrameCount();
-    this.host.write([{ address: info.pointerAddress, bytes: new Uint8Array([pointer.wpc >> 8, pointer.wpc & 0xff, pointer.page]) }], () => {
-      const moved = this.fullFrameInfo(index);
-      if (moved === null || moved.address != address || this.host.fullFrameCount() != count) {
-        throw new Error(`Image ${index} can't point to ${hex(address)}: the library would stop finding images.`);
-      }
-    });
+    this.host.write(
+      [
+        {
+          address: info.pointerAddress,
+          bytes: new Uint8Array([pointer.wpc >> 8, pointer.wpc & 0xff, pointer.page]),
+        },
+      ],
+      () => {
+        const moved = this.fullFrameInfo(index);
+        if (moved === null || moved.address != address || this.host.fullFrameCount() != count) {
+          throw new Error(
+            `Image ${index} can't point to ${hex(address)}: the library would stop finding images.`,
+          );
+        }
+      },
+    );
   }
 
   private requireFullFrame(index: number): FullFrameInfo {
@@ -269,13 +298,15 @@ export class ImageEditor {
     this.remember();
     const info = this.requireGlyph(font, index);
     if (!EDITABLE_HEADERS.includes(info.header)) {
-      throw new Error(`Glyph ${index} in table ${font} has an unknown header (${hex(info.header!)}), so it can't be changed.`);
+      throw new Error(
+        `Glyph ${index} in table ${font} has an unknown header (${hex(info.header!)}), so it can't be changed.`,
+      );
     }
     const bytes = encodeGlyph(image, this.tableHeight(font), info);
     const room = Math.max(info.size, this.rooms!.get(info.address) ?? 0);
     if (bytes.length > room) {
       throw new Error(
-        `The glyph needs ${bytes.length} bytes, but only ${room} fit where glyph ${index} in table ${font} is (${hex(info.address)}). Use add() and move().`
+        `The glyph needs ${bytes.length} bytes, but only ${room} fit where glyph ${index} in table ${font} is (${hex(info.address)}). Use add() and move().`,
       );
     }
     const usages = this.glyphUsages(font, index);
@@ -311,19 +342,25 @@ export class ImageEditor {
     const fixedStart = data.length - WPC.NonpagedLength;
     const samePage =
       address >= fixedStart ||
-      (info.address < fixedStart && Math.floor(address / WPC.PageLength) == Math.floor(info.address / WPC.PageLength));
+      (info.address < fixedStart &&
+        Math.floor(address / WPC.PageLength) == Math.floor(info.address / WPC.PageLength));
     if (!samePage || !this.glyphStarts!.has(address)) {
       throw new Error(
-        `${hex(address)} is not where a glyph starts in the same page as table ${font}: use the address of a glyph or one from add().`
+        `${hex(address)} is not where a glyph starts in the same page as table ${font}: use the address of a glyph or one from add().`,
       );
     }
     const wpc = this.wpcPointer(address).wpc;
-    this.host.write([{ address: info.pointerAddress, bytes: new Uint8Array([wpc >> 8, wpc & 0xff]) }], () => {
-      const moved = this.font(font).info(index);
-      if (moved === null || moved.address != address || this.font(font).glyph(index) === null) {
-        throw new Error(`Glyph ${index} can't point to ${hex(address)}: the library would stop finding it.`);
-      }
-    });
+    this.host.write(
+      [{ address: info.pointerAddress, bytes: new Uint8Array([wpc >> 8, wpc & 0xff]) }],
+      () => {
+        const moved = this.font(font).info(index);
+        if (moved === null || moved.address != address || this.font(font).glyph(index) === null) {
+          throw new Error(
+            `Glyph ${index} can't point to ${hex(address)}: the library would stop finding it.`,
+          );
+        }
+      },
+    );
   }
 
   /** Throws if glyph `index` in table `font` isn't the image. */
@@ -336,7 +373,9 @@ export class ImageEditor {
       glyph.planes.length == image.planes.length &&
       glyph.planes.every((p, i) => p.every((b, j) => b == image.planes[i][j]));
     if (!same) {
-      throw new Error(`Glyph ${index} in table ${font} didn't come out as written, so nothing was changed.`);
+      throw new Error(
+        `Glyph ${index} in table ${font} didn't come out as written, so nothing was changed.`,
+      );
     }
   }
 
@@ -345,7 +384,10 @@ export class ImageEditor {
   /** The banked pages, with the ones that have a marker first. */
   private bankedPages(): number[] {
     const data = this.host.ctx.rom.data;
-    const pages = Array.from({ length: (data.length - WPC.NonpagedLength) / WPC.PageLength }, (_, p) => p);
+    const pages = Array.from(
+      { length: (data.length - WPC.NonpagedLength) / WPC.PageLength },
+      (_, p) => p,
+    );
     const marked = pages.filter((p) => this.host.space.marker(p) >= 0);
     return [...marked, ...pages.filter((p) => !marked.includes(p))];
   }
@@ -381,7 +423,7 @@ export class ImageEditor {
     throw new Error(
       pages.length == 1
         ? `There is no free space for ${padded.length} bytes in page ${pages[0]}.`
-        : `There is no free space for ${padded.length} bytes in any page.`
+        : `There is no free space for ${padded.length} bytes in any page.`,
     );
   }
 
@@ -394,7 +436,9 @@ export class ImageEditor {
     const wpcPage = this.host.space.wpcPage(Math.floor(address / WPC.PageLength));
     for (let i = 0; i + MARKER_LENGTH <= bytes.length; i++) {
       if (isMarker(bytes, i, address + i, wpcPage)) {
-        throw new Error("The data would hold a WPCEdit marker (WPCE and its own address), so it can't be written there.");
+        throw new Error(
+          "The data would hold a WPCEdit marker (WPCE and its own address), so it can't be written there.",
+        );
       }
     }
   }
@@ -415,7 +459,7 @@ export class ImageEditor {
       for (let i = Math.max(area.start, address); i < Math.min(area.end, end); i++) {
         if (data[i] != bytes[i - address]) {
           throw new Error(
-            `The new bytes would change ${hex(i)}, which belongs to a ${area.use} at ${hex(area.start)}. Use add() and move().`
+            `The new bytes would change ${hex(i)}, which belongs to a ${area.use} at ${hex(area.start)}. Use add() and move().`,
           );
         }
       }
@@ -427,7 +471,10 @@ export class ImageEditor {
     const data = this.host.ctx.rom.data;
     const fixedStart = data.length - WPC.NonpagedLength;
     if (address >= fixedStart) {
-      return { wpc: WPC.BaseCodeAddrNonpagedRom + address - fixedStart, page: WPC.NonpagedBankIndicator };
+      return {
+        wpc: WPC.BaseCodeAddrNonpagedRom + address - fixedStart,
+        page: WPC.NonpagedBankIndicator,
+      };
     }
     return {
       wpc: WPC.BaseCodeAddrPagedRom + (address % WPC.PageLength),

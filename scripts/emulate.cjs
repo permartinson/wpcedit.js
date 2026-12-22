@@ -50,10 +50,16 @@ const gameDb = require("wpc-emu/lib/db/index.js");
  * games stop at an error message.
  */
 function findGame(romPath) {
-  const name = path.basename(romPath).toLowerCase().replace(/\.(rom|bin)$/, "");
+  const name = path
+    .basename(romPath)
+    .toLowerCase()
+    .replace(/\.(rom|bin)$/, "");
   const prefix = name.split(/[_-]/)[0];
   const games = gameDb.getAllNames().map((n) => gameDb.getByName(n));
-  const plain = (file) => String(file).toLowerCase().replace(/\.(rom|bin)$/, "");
+  const plain = (file) =>
+    String(file)
+      .toLowerCase()
+      .replace(/\.(rom|bin)$/, "");
   const known = (g) => (g.pinmame?.knownNames ?? []).map((n) => n.toLowerCase());
   return (
     games.find((g) => plain(g.rom.u06) == name) ??
@@ -71,7 +77,10 @@ const getAddress = memoryMapper.getAddress;
 memoryMapper.getAddress = (offset) => {
   if (readLog !== null && offset >= 0x4000) {
     const { bytes, board } = readLog;
-    const pos = offset < 0x8000 ? board.asic.romBank * 0x4000 + offset - 0x4000 : bytes.length - 0x10000 + offset;
+    const pos =
+      offset < 0x8000
+        ? board.asic.romBank * 0x4000 + offset - 0x4000
+        : bytes.length - 0x10000 + offset;
     if (pos >= 0 && pos < bytes.length) {
       bytes[pos] = 1;
     }
@@ -96,8 +105,14 @@ function parseArgs(argv) {
       options.roms.push(argv[i]);
     }
   }
-  if (options.roms.length < 1 || options.roms.length > 2 || (options.reads && options.roms.length != 1)) {
-    console.error("Usage: node scripts/emulate.cjs [--keys steps] [--out folder] [--reads file] rom [changed-rom]");
+  if (
+    options.roms.length < 1 ||
+    options.roms.length > 2 ||
+    (options.reads && options.roms.length != 1)
+  ) {
+    console.error(
+      "Usage: node scripts/emulate.cjs [--keys steps] [--out folder] [--reads file] rom [changed-rom]",
+    );
     process.exit(2);
   }
   return options;
@@ -134,11 +149,19 @@ function asBmp(frame) {
   bmp.writeUInt16LE(1, 26);
   bmp.writeUInt16LE(8, 28);
   bmp.writeUInt32LE(256, 46);
-  const shades = [[0, 0, 0], [80, 30, 0], [170, 70, 0], [255, 120, 20]];
+  const shades = [
+    [0, 0, 0],
+    [80, 30, 0],
+    [170, 70, 0],
+    [255, 120, 20],
+  ];
   shades.forEach(([r, g, b], i) => bmp.writeUInt32LE((r << 16) | (g << 8) | b, 54 + 4 * i));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      bmp[header + y * width + x] = Math.min(3, frame[Math.floor(y / scale) * 128 + Math.floor(x / scale)]);
+      bmp[header + y * width + x] = Math.min(
+        3,
+        frame[Math.floor(y / scale) * 128 + Math.floor(x / scale)],
+      );
     }
   }
   return bmp;
@@ -153,7 +176,11 @@ async function run(romPath, steps, logReads = false) {
   const game = findGame(romPath);
   const emu = await Emulator.initVMwithRom(
     { u06: rom },
-    { fileName: path.basename(romPath), skipWpcRomCheck: true, features: game?.features ?? ["wpcDmd"] }
+    {
+      fileName: path.basename(romPath),
+      skipWpcRomCheck: true,
+      features: game?.features ?? ["wpcDmd"],
+    },
   );
   if (logReads) {
     readLog = { bytes: new Uint8Array(rom.length), board: emu.cpuBoard };
@@ -199,7 +226,7 @@ async function run(romPath, steps, logReads = false) {
     } else if (/^play\d+$/.test(step)) {
       // A simple random generator with a fixed seed, so runs repeat.
       let seed = 12345;
-      const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+      const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
       const closed = new Set(game?.initialise?.closedSwitches ?? []);
       const end = clock + Number(step.slice(4)) * 1000;
       while (clock < end) {
@@ -223,7 +250,10 @@ async function run(romPath, steps, logReads = false) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-  const steps = options.keys.split(",").map((s) => s.trim()).filter(Boolean);
+  const steps = options.keys
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const runs = [];
   for (const rom of options.roms) {
     runs.push(await run(rom, steps, options.reads !== null));
@@ -255,7 +285,9 @@ async function main() {
     }
   };
   if (runs.length == 1) {
-    runs[0].forEach((f, i) => show(path.basename(options.roms[0]), f, `frame-${String(i).padStart(3, "0")}.bmp`));
+    runs[0].forEach((f, i) =>
+      show(path.basename(options.roms[0]), f, `frame-${String(i).padStart(3, "0")}.bmp`),
+    );
     console.log(`${runs[0].length} frames.`);
     return;
   }
@@ -270,8 +302,16 @@ async function main() {
     if (fa && fb && Buffer.compare(Buffer.from(fa.frame), Buffer.from(fb.frame)) != 0) {
       differ++;
       const n = String(differ).padStart(3, "0");
-      show(`original ${path.basename(options.roms[0])}`, { ms, frame: fa.frame }, `${n}-original.bmp`);
-      show(`changed ${path.basename(options.roms[1])}`, { ms, frame: fb.frame }, `${n}-changed.bmp`);
+      show(
+        `original ${path.basename(options.roms[0])}`,
+        { ms, frame: fa.frame },
+        `${n}-original.bmp`,
+      );
+      show(
+        `changed ${path.basename(options.roms[1])}`,
+        { ms, frame: fb.frame },
+        `${n}-changed.bmp`,
+      );
     }
   }
   console.log(`${times.length} moments compared, ${differ} with different displays.`);

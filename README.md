@@ -322,7 +322,8 @@ rom.checksum.update(version);
 npm install
 npm run build       # build dist/ from scratch (also run by npm pack / npm publish)
 npm run typecheck
-npm run lint
+npm run lint        # ESLint and the formatting (Prettier)
+npm run format      # format all files with Prettier
 npm test            # snapshot tests, see below
 npm run test:update # regenerate the snapshots after an intended change
 npm run test:coverage  # which parts of src/ the tests run (report in coverage/)

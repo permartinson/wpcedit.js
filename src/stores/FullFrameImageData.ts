@@ -28,5 +28,4 @@ export class FullFrameImageData {
       plane1: dmdPlane,
     };
   }
-
 }

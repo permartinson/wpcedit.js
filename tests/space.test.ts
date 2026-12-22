@@ -10,7 +10,9 @@ import type { Rom } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
 const PAGE = 0x4000;
@@ -87,7 +89,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
       // A string in the game list whose page has free space.
       const entry = rom.strings
         .table("game", 0)!
-        .entries.find((e) => e.length >= 2 && rom.space.free(Math.floor(e.address / PAGE)).length > 0);
+        .entries.find(
+          (e) => e.length >= 2 && rom.space.free(Math.floor(e.address / PAGE)).length > 0,
+        );
       if (entry === undefined) {
         return;
       }
@@ -100,7 +104,12 @@ describe.skipIf(romFiles.length === 0)("rom.strings.add", () => {
       expect(rom.space.marker(page)).toBe(address - 8);
       expect(rom.space.summary().pages[page].free).toBe(freeBefore - 8 - text.length - 1);
       const area = rom.space.areas().find((a) => a.start <= address && a.end > address)!;
-      expect(area).toEqual({ start: address - 8, end: address + text.length + 1, kind: "used", use: "added" });
+      expect(area).toEqual({
+        start: address - 8,
+        end: address + text.length + 1,
+        kind: "used",
+        use: "added",
+      });
       // Nothing points to it yet, so rom.strings doesn't have it.
       expect(rom.strings.usages(address)).toEqual([]);
       const moved = rom.strings.move(entry, address);
@@ -152,7 +161,8 @@ function marker(position: number, wpcPage: number): number[] {
   return [0x57, 0x50, 0x43, 0x45, 1, wpcPage, wpc >> 8, wpc & 0xff];
 }
 
-const escaped = (bytes: number[]) => bytes.map((b) => `\\x${b.toString(16).padStart(2, "0")}`).join("");
+const escaped = (bytes: number[]) =>
+  bytes.map((b) => `\\x${b.toString(16).padStart(2, "0")}`).join("");
 
 describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   for (const file of romFiles) {
@@ -172,60 +182,70 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
   // One ROM is enough for the rest: the rules don't depend on the game.
   const file = romFiles.find((name) => load(name) !== null);
 
-  test.skipIf(file === undefined)("add() writes the marker once, and it is known again after loading", () => {
-    const rom = load(file!)!;
-    const entry = rom.strings
-      .table("game", 0)!
-      .entries.find((e) => e.length >= 2 && rom.space.free(Math.floor(e.address / PAGE)).length > 0)!;
-    const page = Math.floor(entry.address / PAGE);
-    const wpcPage = rom.space.summary().pages[page].wpcPage;
-    const freeStart = rom.space.free(page)[0].start;
-    const first = rom.strings.add("FIRST", page);
-    expect(first).toBe(freeStart + 8);
-    expect([...rom.toBytes().subarray(freeStart, freeStart + 8)]).toEqual(marker(freeStart, wpcPage));
-    const second = rom.strings.add("SECOND", page);
-    expect(second).toBe(first + 6);
-    rom.strings.move(entry, second);
-    const freeAfter = rom.space.summary().pages[page].free;
+  test.skipIf(file === undefined)(
+    "add() writes the marker once, and it is known again after loading",
+    () => {
+      const rom = load(file!)!;
+      const entry = rom.strings
+        .table("game", 0)!
+        .entries.find(
+          (e) => e.length >= 2 && rom.space.free(Math.floor(e.address / PAGE)).length > 0,
+        )!;
+      const page = Math.floor(entry.address / PAGE);
+      const wpcPage = rom.space.summary().pages[page].wpcPage;
+      const freeStart = rom.space.free(page)[0].start;
+      const first = rom.strings.add("FIRST", page);
+      expect(first).toBe(freeStart + 8);
+      expect([...rom.toBytes().subarray(freeStart, freeStart + 8)]).toEqual(
+        marker(freeStart, wpcPage),
+      );
+      const second = rom.strings.add("SECOND", page);
+      expect(second).toBe(first + 6);
+      rom.strings.move(entry, second);
+      const freeAfter = rom.space.summary().pages[page].free;
 
-    // Saved and loaded again: the marker is found, the area is added, and
-    // free space starts right after the last string, without a new margin.
-    const again = WPCEdit.load(rom.toBytes());
-    expect(again.space.marker(page)).toBe(freeStart);
-    const area = again.space.areas().find((a) => a.start <= first && a.end > first)!;
-    expect(area).toEqual({ start: freeStart, end: second + 7, kind: "used", use: "added" });
-    expect(again.space.free(page)[0].start).toBe(second + 7);
-    expect(again.space.summary().pages[page].free).toBe(freeAfter);
-    expect(again.strings.table("game", 0)!.entries[entry.index].text).toBe("SECOND");
-    // The next string goes right after, with no new marker.
-    expect(again.strings.add("THIRD", page)).toBe(second + 7);
-    expect(again.space.marker(page)).toBe(freeStart);
-  });
+      // Saved and loaded again: the marker is found, the area is added, and
+      // free space starts right after the last string, without a new margin.
+      const again = WPCEdit.load(rom.toBytes());
+      expect(again.space.marker(page)).toBe(freeStart);
+      const area = again.space.areas().find((a) => a.start <= first && a.end > first)!;
+      expect(area).toEqual({ start: freeStart, end: second + 7, kind: "used", use: "added" });
+      expect(again.space.free(page)[0].start).toBe(second + 7);
+      expect(again.space.summary().pages[page].free).toBe(freeAfter);
+      expect(again.strings.table("game", 0)!.entries[entry.index].text).toBe("SECOND");
+      // The next string goes right after, with no new marker.
+      expect(again.strings.add("THIRD", page)).toBe(second + 7);
+      expect(again.space.marker(page)).toBe(freeStart);
+    },
+  );
 
-  test.skipIf(file === undefined)("a marker in the wrong place, or with other bytes after it, isn't one", () => {
-    const rom = load(file!)!;
-    const page = rom.space.summary().pages.find((p) => p.free > 64)!;
-    const start = rom.space.free(page.page)[0].start;
-    const freeBefore = page.free;
-    const check = (bytes: number[], at = start) => {
+  test.skipIf(file === undefined)(
+    "a marker in the wrong place, or with other bytes after it, isn't one",
+    () => {
+      const rom = load(file!)!;
+      const page = rom.space.summary().pages.find((p) => p.free > 64)!;
+      const start = rom.space.free(page.page)[0].start;
+      const freeBefore = page.free;
+      const check = (bytes: number[], at = start) => {
+        const data = rom.toBytes();
+        data.set(bytes, at);
+        const other = WPCEdit.load(data);
+        return other.space.marker(page.page);
+      };
+      // The right marker, alone and followed by a string.
+      expect(check(marker(start, page.wpcPage))).toBe(start);
+      expect(check([...marker(start, page.wpcPage), 0x41, 0x00])).toBe(start);
+      // Its own address or page wrong, another version, or not ending with 0x00.
+      expect(check(marker(start + 1, page.wpcPage))).toBe(-1);
+      expect(check(marker(start, page.wpcPage + 1))).toBe(-1);
+      expect(check([0x57, 0x50, 0x43, 0x45, 2, ...marker(start, page.wpcPage).slice(5)])).toBe(-1);
+      expect(check([...marker(start, page.wpcPage), 0x41])).toBe(-1);
+      // A ROM with a wrong marker gets the free space of the normal rule.
       const data = rom.toBytes();
-      data.set(bytes, at);
-      const other = WPCEdit.load(data);
-      return other.space.marker(page.page);
-    };
-    // The right marker, alone and followed by a string.
-    expect(check(marker(start, page.wpcPage))).toBe(start);
-    expect(check([...marker(start, page.wpcPage), 0x41, 0x00])).toBe(start);
-    // Its own address or page wrong, another version, or not ending with 0x00.
-    expect(check(marker(start + 1, page.wpcPage))).toBe(-1);
-    expect(check(marker(start, page.wpcPage + 1))).toBe(-1);
-    expect(check([0x57, 0x50, 0x43, 0x45, 2, ...marker(start, page.wpcPage).slice(5)])).toBe(-1);
-    expect(check([...marker(start, page.wpcPage), 0x41])).toBe(-1);
-    // A ROM with a wrong marker gets the free space of the normal rule.
-    const data = rom.toBytes();
-    data.set(marker(start + 1, page.wpcPage), start);
-    expect(WPCEdit.load(data).space.summary().pages[page.page].free).toBe(freeBefore - 8 - 16);
-  });
+      data.set(marker(start + 1, page.wpcPage), start);
+      expect(WPCEdit.load(data).space.summary().pages[page.page].free).toBe(freeBefore - 8 - 16);
+    },
+  );
 
   test.skipIf(file === undefined)("edit() and add() refuse text that would be a marker", () => {
     const rom = load(file!)!;
@@ -238,12 +258,14 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
           e.maxLength >= 8 &&
           e.address < rom.size - 0x8000 &&
           (e.address & 0xff) != 0 &&
-          rom.space.summary().pages[Math.floor(e.address / PAGE)].wpcPage != 0
+          rom.space.summary().pages[Math.floor(e.address / PAGE)].wpcPage != 0,
       )!;
     const page = Math.floor(entry.address / PAGE);
     const wpcPage = rom.space.summary().pages[page].wpcPage;
     const original = rom.toBytes();
-    expect(() => rom.strings.edit(entry, escaped(marker(entry.address, wpcPage)))).toThrow(/marker/);
+    expect(() => rom.strings.edit(entry, escaped(marker(entry.address, wpcPage)))).toThrow(
+      /marker/,
+    );
     // Text with WPCE in it is fine.
     rom.strings.edit(entry, "WPCE");
     expect(rom.strings.table("game", 0)!.entries[entry.index].text).toBe("WPCE");
@@ -251,10 +273,14 @@ describe.skipIf(romFiles.length === 0)("the marker of added strings", () => {
     const nonZero = (at: number) => (at & 0xff) != 0 && ((at + 2) & 0xff) != 0;
     const free = rom.space
       .summary()
-      .pages.find((p) => p.free > 64 && p.wpcPage != 0 && nonZero(rom.space.free(p.page)[0].start + 8))!;
+      .pages.find(
+        (p) => p.free > 64 && p.wpcPage != 0 && nonZero(rom.space.free(p.page)[0].start + 8),
+      )!;
     const at = rom.space.free(free.page)[0].start + 8;
     expect(() => rom.strings.add(escaped(marker(at, free.wpcPage)), free.page)).toThrow(/marker/);
-    expect(() => rom.strings.add("AB" + escaped(marker(at + 2, free.wpcPage)), free.page)).toThrow(/marker/);
+    expect(() => rom.strings.add("AB" + escaped(marker(at + 2, free.wpcPage)), free.page)).toThrow(
+      /marker/,
+    );
     expect(rom.toBytes()).toEqual(original);
     expect(rom.isModified).toBe(false);
   });

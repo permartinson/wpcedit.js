@@ -12,7 +12,9 @@ import { WPCEdit } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 
 describe.skipIf(romFiles.length == 0)("font.info() for every glyph in the ROMs", () => {

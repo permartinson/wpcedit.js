@@ -76,14 +76,21 @@ export class DmdImage {
    * Throws if the number of pixels doesn't match the size, or the mask
    * covers part of a byte.
    */
-  public static fromPixels(width: number, height: number, pixels: ArrayLike<number>, options: PixelOptions = {}): DmdImage {
+  public static fromPixels(
+    width: number,
+    height: number,
+    pixels: ArrayLike<number>,
+    options: PixelOptions = {},
+  ): DmdImage {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
       throw new Error(`${width} x ${height} is not an image size.`);
     }
     const count = width * height;
     const check = (values: ArrayLike<number>, what: string) => {
       if (values.length != count) {
-        throw new Error(`${what} has ${values.length} values, but a ${width} x ${height} image has ${count} pixels.`);
+        throw new Error(
+          `${what} has ${values.length} values, but a ${width} x ${height} image has ${count} pixels.`,
+        );
       }
     };
     check(pixels, "The image");
@@ -119,7 +126,7 @@ export class DmdImage {
           }
           if (transparent != 0 && transparent != last - first + 1) {
             throw new Error(
-              `The mask covers 8 pixels at a time, but pixels ${first}-${last} in row ${y} are partly transparent.`
+              `The mask covers 8 pixels at a time, but pixels ${first}-${last} in row ${y} are partly transparent.`,
             );
           }
           if (transparent) {
@@ -206,7 +213,9 @@ export class DmdImage {
         let index = colours.indexOf(colour);
         if (index < 0) {
           if (colours.length == 2) {
-            throw new Error("The BMP has more than two colours: a DMD image only has lit and unlit pixels.");
+            throw new Error(
+              "The BMP has more than two colours: a DMD image only has lit and unlit pixels.",
+            );
           }
           colours.push(colour);
           index = colours.length - 1;
@@ -215,7 +224,8 @@ export class DmdImage {
       }
     }
     // Which colour is lit: the lighter one, or with one colour anything but black.
-    const brightness = (c: number) => 0.114 * (c & 0xff) + 0.587 * ((c >> 8) & 0xff) + 0.299 * ((c >> 16) & 0xff);
+    const brightness = (c: number) =>
+      0.114 * (c & 0xff) + 0.587 * ((c >> 8) & 0xff) + 0.299 * ((c >> 16) & 0xff);
     let lit: number;
     if (colours.length == 1) {
       lit = (colours[0] != 0) != !!options.inverted ? 0 : -1;
@@ -226,7 +236,7 @@ export class DmdImage {
     return DmdImage.fromPixels(
       width,
       height,
-      pixels.map((p) => (p == lit ? 1 : 0))
+      pixels.map((p) => (p == lit ? 1 : 0)),
     );
   }
 

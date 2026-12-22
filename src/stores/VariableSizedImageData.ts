@@ -24,7 +24,6 @@ export class VariableSizedImageData {
 
   public planes!: Defines.DmdPlanes;
 
-
   constructor() {
     const plane = new Uint8Array(WPC.DmdPageBytes);
     const dmdPlane: Defines.DmdPlane = {
@@ -43,5 +42,4 @@ export class VariableSizedImageData {
       plane1: dmdPlane,
     };
   }
-
 }

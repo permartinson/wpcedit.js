@@ -28,7 +28,9 @@ const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms")
 const snapshotDir = join(__dirname, "snapshots");
 
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 
 const hex = (value: number) => "0x" + value.toString(16);
@@ -60,7 +62,7 @@ function imageFingerprint(image: DmdImage): string {
     0,
     0,
     image.encoding,
-    image.address
+    image.address,
   );
 }
 
@@ -69,8 +71,18 @@ function imageFingerprint(image: DmdImage): string {
 function invalidFingerprint(ctx: RomContext): string {
   const vs = ctx.vsData;
   const plane = vs.planes.plane0;
-  return fingerprint(plane.data, plane.skipped, plane.xorBits, zeros,
-    vs.currentImageXSize, vs.currentImageYSize, 0, 0, plane.encoding, vs.address);
+  return fingerprint(
+    plane.data,
+    plane.skipped,
+    plane.xorBits,
+    zeros,
+    vs.currentImageXSize,
+    vs.currentImageYSize,
+    0,
+    0,
+    plane.encoding,
+    vs.address,
+  );
 }
 
 function describeRom(data: Uint8Array) {
@@ -99,7 +111,9 @@ function describeRom(data: Uint8Array) {
   // Variable sized images (fonts and sprites): one line per font.
   const fonts: string[] = [];
   for (const font of rom.fonts) {
-    const glyphs = [...font].map(([, glyph]) => glyph ? imageFingerprint(glyph) : invalidFingerprint(ctx));
+    const glyphs = [...font].map(([, glyph]) =>
+      glyph ? imageFingerprint(glyph) : invalidFingerprint(ctx),
+    );
     const indices = font.indices;
     const ranges = indices.length
       ? `${hex(indices[0])}-${hex(indices[indices.length - 1])}`
@@ -118,11 +132,18 @@ function describeRom(data: Uint8Array) {
   for (const table of rom.strings.tables()) {
     const parts: (Uint8Array | number)[] = [];
     for (const entry of table.entries) {
-      parts.push(entry.index, entry.address, entry.bytes, entry.maxLength, entry.sameAs ?? -1, entry.codeAddress ?? -1);
+      parts.push(
+        entry.index,
+        entry.address,
+        entry.bytes,
+        entry.maxLength,
+        entry.sameAs ?? -1,
+        entry.codeAddress ?? -1,
+      );
     }
     strings.push(
       `${table.source} ${table.group} ${table.language ?? "-"}: table ${position(table.address)}, pointer ${position(table.pointerAddress)}, ` +
-        `code ${position(table.codeAddress)} (${table.entries.length} strings): ${fingerprint(...parts)}`
+        `code ${position(table.codeAddress)} (${table.entries.length} strings): ${fingerprint(...parts)}`,
     );
   }
 
@@ -130,7 +151,9 @@ function describeRom(data: Uint8Array) {
   const space = rom.space.summary();
   const spaceLines = [
     `used ${space.used}, free ${space.free}, unknown ${space.unknown}`,
-    ...space.pages.filter((p) => p.free > 0).map((p) => `page ${p.page} (${hex(p.wpcPage)}): free ${p.free}`),
+    ...space.pages
+      .filter((p) => p.free > 0)
+      .map((p) => `page ${p.page} (${hex(p.wpcPage)}): free ${p.free}`),
   ];
 
   return [
@@ -161,9 +184,7 @@ describe("snapshot", () => {
     test(name, async () => {
       const data = new Uint8Array(readFileSync(join(romDir, name)));
       const id = createHash("sha1").update(data).digest("hex").slice(0, 10);
-      await expect(describeRom(data)).toMatchFileSnapshot(
-        join(snapshotDir, `${id}.txt`)
-      );
+      await expect(describeRom(data)).toMatchFileSnapshot(join(snapshotDir, `${id}.txt`));
     });
   }
 });

@@ -47,9 +47,12 @@ describe("encoding 0x0A/0x0B (bit stream with repeat bytes)", () => {
     const stream =
       zero + // first count 0: start with skips
       ff + // skip 255 bytes
-      ff + aa.repeat(255) + // 255 data bytes 0xAA
+      ff +
+      aa.repeat(255) + // 255 data bytes 0xAA
       zero + // no skips
-      two + aa + aa + // 2 data bytes 0xAA: the plane is now full (512 bytes)
+      two +
+      aa +
+      aa + // 2 data bytes 0xAA: the plane is now full (512 bytes)
       five; // DMD.cpp stops before this skip count; it must not be used
     const plane = decodeImage([0x0b, ...repeatBytes, ...packBits(stream)]);
     expect(plane.data[254]).toBe(0x00);

@@ -10,9 +10,20 @@ export { DmdImage } from "./classes/DmdImage.js";
 export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./classes/DmdImage.js";
 export { Rom } from "./classes/Rom.js";
 export type { Font, FullFrames, Reference, RomChecksum, TableLocation } from "./classes/Rom.js";
-export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./classes/encodings/Encoder.js";
+export type {
+  EncodeOptions,
+  EncodeResult,
+  EncodingCandidate,
+} from "./classes/encodings/Encoder.js";
 export { escapeText, STRINGS_FORMAT_VERSION, unescapeText } from "./classes/Strings.js";
-export type { PageSpace, RomSpace, SpaceArea, SpaceKind, SpaceSummary, SpaceUse } from "./classes/Space.js";
+export type {
+  PageSpace,
+  RomSpace,
+  SpaceArea,
+  SpaceKind,
+  SpaceSummary,
+  SpaceUse,
+} from "./classes/Space.js";
 export type {
   RomString,
   RomStrings,
@@ -41,9 +52,15 @@ export class WPCEdit {
    * top of the background frame if one is given. Parts outside the frame
    * are cut off. Returns a new image.
    */
-  public static placeInFrame(glyph: DmdImage, x: number, y: number, background?: DmdImage): DmdImage {
+  public static placeInFrame(
+    glyph: DmdImage,
+    x: number,
+    y: number,
+    background?: DmdImage,
+  ): DmdImage {
     const planes = glyph.planes.map((plane, i) => {
-      const frame = (background?.planes[i] ?? background?.planes[0])?.slice() ?? new Uint8Array(frameSize);
+      const frame =
+        (background?.planes[i] ?? background?.planes[0])?.slice() ?? new Uint8Array(frameSize);
       return placeInFullFrame(plane, glyph.width, glyph.height, x, y, frame);
     });
     return composed(planes);
@@ -57,7 +74,13 @@ export class WPCEdit {
   public static mergePlanes(frame: DmdImage, other: DmdImage): DmdImage {
     const empty = new Uint8Array(frameSize);
     return composed([
-      mergePlanes(frame.planes[0], other.planes[0], other.mask ?? empty, other.xor ?? empty, other.xorFlags ?? empty),
+      mergePlanes(
+        frame.planes[0],
+        other.planes[0],
+        other.mask ?? empty,
+        other.xor ?? empty,
+        other.xorFlags ?? empty,
+      ),
     ]);
   }
 

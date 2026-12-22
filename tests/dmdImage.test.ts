@@ -25,7 +25,8 @@ function makeImage(width: number, height: number, seed: number) {
 // The BMP export of the app (wpcedit 0.2.0, mainStore.exportAs1bitBmp and
 // helpers/export.js writeBmp), which works for 128 x 32 images
 function appBmp(source: Uint8Array, inverted: boolean, width: number, height: number) {
-  const mirror = (n: number) => parseInt(n.toString(2).padStart(8, "0").split("").reverse().join(""), 2);
+  const mirror = (n: number) =>
+    parseInt(n.toString(2).padStart(8, "0").split("").reverse().join(""), 2);
   const image = Uint8Array.from(source, mirror);
   if (inverted) {
     for (let i = 0; i < image.length; i++) image[i] = ~image[i];
@@ -34,15 +35,34 @@ function appBmp(source: Uint8Array, inverted: boolean, width: number, height: nu
   const widthInBytes = Math.ceil(width / 8);
   for (let i = 0; i < height; i++) {
     const offset = i * widthInBytes;
-    mirrored.set(image.slice(offset, offset + widthInBytes), mirrored.length - widthInBytes - offset);
+    mirrored.set(
+      image.slice(offset, offset + widthInBytes),
+      mirrored.length - widthInBytes - offset,
+    );
   }
   const u32 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff];
   const offset = 54 + 8;
   return new Uint8Array([
-    0x42, 0x4d, ...u32(offset + mirrored.length), ...u32(0), ...u32(offset),
-    ...u32(40), ...u32(width), ...u32(height), 1, 0, 1, 0, ...u32(0), ...u32(mirrored.length),
-    ...u32(2835), ...u32(2835), ...u32(0), ...u32(0),
-    ...u32(0), ...u32(0xffffff),
+    0x42,
+    0x4d,
+    ...u32(offset + mirrored.length),
+    ...u32(0),
+    ...u32(offset),
+    ...u32(40),
+    ...u32(width),
+    ...u32(height),
+    1,
+    0,
+    1,
+    0,
+    ...u32(0),
+    ...u32(mirrored.length),
+    ...u32(2835),
+    ...u32(2835),
+    ...u32(0),
+    ...u32(0),
+    ...u32(0),
+    ...u32(0xffffff),
     ...mirrored,
   ]);
 }
@@ -72,10 +92,15 @@ describe("toPixels", () => {
 });
 
 describe("toBmp", () => {
-  test.each([false, true])("is the same file as the app's export for 128 x 32 (inverted: %s)", (inverted) => {
-    const image = makeImage(128, 32, 7);
-    expect(Array.from(image.toBmp({ inverted }))).toEqual(Array.from(appBmp(image.planes[0], inverted, 128, 32)));
-  });
+  test.each([false, true])(
+    "is the same file as the app's export for 128 x 32 (inverted: %s)",
+    (inverted) => {
+      const image = makeImage(128, 32, 7);
+      expect(Array.from(image.toBmp({ inverted }))).toEqual(
+        Array.from(appBmp(image.planes[0], inverted, 128, 32)),
+      );
+    },
+  );
 
   test.each([
     [42, 31],

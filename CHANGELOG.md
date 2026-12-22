@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The published type definitions now have the documentation of every class, method and field, so that editors show it. It was removed when the package was built.
+
 ## [1.3.2] - 2026-12-07
 
 ### Security

@@ -14,7 +14,9 @@ import { sha1 } from "../src/resources/Sha1.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
 
@@ -69,7 +71,11 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
         // directly by the code) has a pointer; every table but code strings
         // has the instruction that loads it.
         const hasPointer = !isCode && !(table.source == "list" && table.pointerAddress == -1);
-        if (table.entries.length == 0 || (!isCode && table.codeAddress < 0) || (hasPointer && table.pointerAddress < 0)) {
+        if (
+          table.entries.length == 0 ||
+          (!isCode && table.codeAddress < 0) ||
+          (hasPointer && table.pointerAddress < 0)
+        ) {
           wrong.push(where);
         }
         // Text the code loads directly: the instruction is LDX #address.
@@ -103,7 +109,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
 // pointer lists and the first table. Runs when ijone_l7 is in the ROM folder
 // (for example WPCEDIT_ROMS=../../roms-extra).
 const indianaJones = romFiles.find(
-  (name) => createHash("sha1").update(read(name)).digest("hex") == "b47ab064ff954bd182919f714ed8930cf0bed896"
+  (name) =>
+    createHash("sha1").update(read(name)).digest("hex") ==
+    "b47ab064ff954bd182919f714ed8930cf0bed896",
 );
 
 describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's notes", () => {
@@ -117,7 +125,7 @@ describe.skipIf(indianaJones === undefined)("Indiana Jones L-7 against Garrett's
     expect(strings.languages).toBe(3);
     const game = strings.tables().filter((t) => t.source == "game" && t.language == 0);
     expect(game.map((t) => t.pointerAddress)).toEqual(
-      Array.from({ length: 12 }, (_, g) => fixed(0x823d + 9 * g))
+      Array.from({ length: 12 }, (_, g) => fixed(0x823d + 9 * g)),
     );
     expect(strings.table("menu", 0)!.pointerAddress).toBe(fixed(0xa3de));
     expect(strings.table("diag", 0)!.pointerAddress).toBe(fixed(0xa3e7));
@@ -152,7 +160,9 @@ describe.skipIf(romFiles.length === 0)("rom.findReferences", () => {
       expect(missing).toEqual([]);
       // Every code string is found from its LDX instruction.
       for (const entry of rom.strings.table("code", 0, null)?.entries ?? []) {
-        expect(rom.findReferences(entry.address).map((r) => r.address)).toContain(entry.codeAddress! + 1);
+        expect(rom.findReferences(entry.address).map((r) => r.address)).toContain(
+          entry.codeAddress! + 1,
+        );
       }
     });
   }
@@ -186,7 +196,10 @@ describe.skipIf(romFiles.length === 0)("rom.strings.toJSON", () => {
       const exported = JSON.parse(JSON.stringify(rom.strings));
       expect(exported.format).toBe("wpcedit-strings");
       expect(exported.version).toBe(1);
-      expect(exported.rom).toEqual({ sha1: createHash("sha1").update(data).digest("hex"), size: data.length });
+      expect(exported.rom).toEqual({
+        sha1: createHash("sha1").update(data).digest("hex"),
+        size: data.length,
+      });
       const keys = new Set<string>();
       const wrong: string[] = [];
       for (const table of exported.tables) {
@@ -199,7 +212,10 @@ describe.skipIf(romFiles.length === 0)("rom.strings.toJSON", () => {
         }
       }
       expect(wrong).toEqual([]);
-      const count = exported.tables.reduce((n: number, t: { entries: unknown[] }) => n + t.entries.length, 0);
+      const count = exported.tables.reduce(
+        (n: number, t: { entries: unknown[] }) => n + t.entries.length,
+        0,
+      );
       expect(keys.size).toBe(count);
     });
   }

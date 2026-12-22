@@ -75,9 +75,18 @@ export class ChecksumCalc {
       }
       for (let highByte = 0; highByte < 0xff; highByte++) {
         const checksum = (highByte << 8) + version;
-        if (clearedChecksum + ChecksumCalc.byteSumOf16bitVal(delta) + highByte + version == checksum) {
-          romData.set([(delta >> 8) & 0xff, delta & 0xff], this.rom.nonPagedBankAddr + WPC.DeltaOffset);
-          romData.set([(checksum >> 8) & 0xff, checksum & 0xff], this.rom.nonPagedBankAddr + WPC.ChecksumOffset);
+        if (
+          clearedChecksum + ChecksumCalc.byteSumOf16bitVal(delta) + highByte + version ==
+          checksum
+        ) {
+          romData.set(
+            [(delta >> 8) & 0xff, delta & 0xff],
+            this.rom.nonPagedBankAddr + WPC.DeltaOffset,
+          );
+          romData.set(
+            [(checksum >> 8) & 0xff, checksum & 0xff],
+            this.rom.nonPagedBankAddr + WPC.ChecksumOffset,
+          );
           logStr(`New checksum is ${toHex(checksum)} and delta is ${toHex(delta)}`);
           return 1;
         }

@@ -1,0 +1,6 @@
+dist/
+coverage/
+roms/
+tests/snapshots/
+package-lock.json
+*.md

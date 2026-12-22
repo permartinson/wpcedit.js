@@ -14,7 +14,9 @@ import type { Rom } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 const roms = romFiles.filter((name) => {
   try {
@@ -31,7 +33,11 @@ const hash = (image: DmdImage | null) =>
     ? "-"
     : createHash("sha1")
         .update(`${image.width}x${image.height}`)
-        .update(Buffer.concat([...image.planes, image.mask ?? new Uint8Array(0)].map((p) => Buffer.from(p))))
+        .update(
+          Buffer.concat(
+            [...image.planes, image.mask ?? new Uint8Array(0)].map((p) => Buffer.from(p)),
+          ),
+        )
         .digest("hex")
         .slice(0, 12);
 
@@ -58,7 +64,14 @@ function differences(a: Uint8Array, b: Uint8Array): number[] {
 function changed(image: DmdImage, at: number): DmdImage {
   const data = image.planes[0].slice();
   data[at] ^= 0xff;
-  return new DmdImage({ width: 128, height: 32, planes: [data], mask: image.mask, encoding: 255, address: -1 });
+  return new DmdImage({
+    width: 128,
+    height: 32,
+    planes: [data],
+    mask: image.mask,
+    encoding: 255,
+    address: -1,
+  });
 }
 
 /** The first written (not masked) byte of an image, and an image that can be encoded. */
@@ -117,7 +130,9 @@ describe("full frame images", () => {
       expect(usages).toEqual(rom.fullFrames.usages(index));
       for (const i of usages) {
         expect(rom.fullFrames.get(i)!.mask).toEqual(next.mask ?? new Uint8Array(512));
-        expect(rom.fullFrames.get(i)!.planes[0]).toEqual(next.planes[0].map((b, j) => (next.mask?.[j] ? 0 : b)));
+        expect(rom.fullFrames.get(i)!.planes[0]).toEqual(
+          next.planes[0].map((b, j) => (next.mask?.[j] ? 0 : b)),
+        );
       }
       // Only bytes of the image changed.
       for (const d of differences(original, rom.toBytes())) {
@@ -197,7 +212,9 @@ describe("full frame images", () => {
         return;
       }
       expect(rom.fullFrames.info(found.index)!.address).toBe(address);
-      expect(rom.fullFrames.get(found.index)!.planes[0]).toEqual(next.planes[0].map((b, j) => (next.mask?.[j] ? 0 : b)));
+      expect(rom.fullFrames.get(found.index)!.planes[0]).toEqual(
+        next.planes[0].map((b, j) => (next.mask?.[j] ? 0 : b)),
+      );
       const after = fingerprints(rom);
       after.frames.forEach((h, i) => {
         if (i != found.index) {
@@ -207,7 +224,8 @@ describe("full frame images", () => {
       expect(after.glyphs).toEqual(before.glyphs);
       expect(after.strings).toEqual(before.strings);
       // Only the marker, the image (and its 0x00) and the 3-byte pointer changed.
-      const size = WPCEdit.encodeFullFrame(next, { encodings: rom.fullFrames.encodings }).bytes.length;
+      const size = WPCEdit.encodeFullFrame(next, { encodings: rom.fullFrames.encodings }).bytes
+        .length;
       const pointer = rom.fullFrames.info(found.index)!.pointerAddress;
       for (const d of differences(original, rom.toBytes())) {
         const inAdded = d >= address - 8 && d <= address + size;
@@ -222,7 +240,9 @@ describe("full frame images", () => {
       const added = saved.space.areas().find((a) => a.use == "added" && a.start == address - 8)!;
       expect(added.end).toBeGreaterThanOrEqual(address + size);
       expect(saved.space.summary().free).toBe(freeAfter);
-      expect(saved.fullFrames.get(found.index)!.planes[0]).toEqual(rom.fullFrames.get(found.index)!.planes[0]);
+      expect(saved.fullFrames.get(found.index)!.planes[0]).toEqual(
+        rom.fullFrames.get(found.index)!.planes[0],
+      );
       // The next add() comes right after, without a new marker.
       // (Unless the page is full.)
       if (saved.space.free(page).some((a) => a.end - a.start > size + 1)) {
@@ -248,14 +268,21 @@ describe("full frame images", () => {
       const noise = DmdImage.fromPixels(
         128,
         32,
-        Array.from({ length: 4096 }, () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 16) & 1)
+        Array.from(
+          { length: 4096 },
+          () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 16) & 1,
+        ),
       );
       if (rom.fullFrames.info(found.index)!.room < 513) {
         expect(() => rom.fullFrames.edit(found.index, noise)).toThrow(/Use add\(\) and move\(\)/);
       }
       expect(() => rom.fullFrames.edit(rom.fullFrames.count, noise)).toThrow(/no full frame image/);
-      expect(() => rom.fullFrames.move(found.index, found.image.address + 1)).toThrow(/not where a full frame image starts/);
-      expect(() => rom.fullFrames.edit(found.index, DmdImage.fromPixels(8, 8, new Array(64).fill(0)))).toThrow(/128 x 32/);
+      expect(() => rom.fullFrames.move(found.index, found.image.address + 1)).toThrow(
+        /not where a full frame image starts/,
+      );
+      expect(() =>
+        rom.fullFrames.edit(found.index, DmdImage.fromPixels(8, 8, new Array(64).fill(0))),
+      ).toThrow(/128 x 32/);
       expect(() => rom.fullFrames.add(noise, 9999)).toThrow(/no free space/);
       expect(differences(original, rom.toBytes())).toEqual([]);
       expect(rom.isModified).toBe(false);
@@ -269,7 +296,15 @@ function findGlyph(rom: Rom, test: (header: number | null, glyph: DmdImage) => b
     for (const index of font.indices) {
       const glyph = font.glyph(index);
       const info = font.info(index);
-      if (glyph !== null && info !== null && glyph.width >= 1 && glyph.height >= 1 && glyph.width <= 128 && glyph.height <= 32 && test(info.header, glyph)) {
+      if (
+        glyph !== null &&
+        info !== null &&
+        glyph.width >= 1 &&
+        glyph.height >= 1 &&
+        glyph.width <= 128 &&
+        glyph.height <= 32 &&
+        test(info.header, glyph)
+      ) {
         return { font, index, glyph, info };
       }
     }
@@ -284,7 +319,13 @@ function flipped(glyph: DmdImage): DmdImage {
     copy[0] ^= 0x01;
     return copy;
   });
-  return new DmdImage({ width: glyph.width, height: glyph.height, planes, encoding: 255, address: -1 });
+  return new DmdImage({
+    width: glyph.width,
+    height: glyph.height,
+    planes,
+    encoding: 255,
+    address: -1,
+  });
 }
 
 describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
@@ -292,7 +333,10 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
     const rom = load(name);
     const original = rom.toBytes();
     const before = fingerprints(rom);
-    const found = findGlyph(rom, (header, glyph) => (header === null || header == 0) && glyph.planes.length == 1)!;
+    const found = findGlyph(
+      rom,
+      (header, glyph) => (header === null || header == 0) && glyph.planes.length == 1,
+    )!;
     expect(found).not.toBeNull();
     const next = flipped(found.glyph);
     let usages;
@@ -321,14 +365,18 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
         if (!usages.some((u) => u.font == f && u.index == index)) {
           expect(h, `glyph ${index} in table ${f}`).toBe(before.glyphs[f][i]);
         }
-      })
+      }),
     );
   });
 
   test("a wider glyph goes to free space with add() and move(), and a saved ROM knows it", () => {
     const rom = load(name);
     const before = fingerprints(rom);
-    const found = findGlyph(rom, (header, glyph) => (header === null || header == 0) && glyph.planes.length == 1 && glyph.width < 120)!;
+    const found = findGlyph(
+      rom,
+      (header, glyph) =>
+        (header === null || header == 0) && glyph.planes.length == 1 && glyph.width < 120,
+    )!;
     const pixels = Array.from(found.glyph.toPixels());
     const width = found.glyph.width + 8;
     const wider = DmdImage.fromPixels(
@@ -338,7 +386,7 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
         const x = i % width;
         const y = Math.floor(i / width);
         return x < found.glyph.width ? pixels[y * found.glyph.width + x] : (x + y) % 2;
-      })
+      }),
     );
     let address;
     try {
@@ -355,7 +403,9 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
     expect(after.strings).toEqual(before.strings);
     const saved = WPCEdit.load(rom.toBytes());
     expect(hash(saved.fonts[found.font.index].glyph(found.index))).toBe(hash(wider));
-    expect(saved.space.areas().some((a) => a.use == "added" && a.start <= address && a.end > address)).toBe(true);
+    expect(
+      saved.space.areas().some((a) => a.use == "added" && a.start <= address && a.end > address),
+    ).toBe(true);
   });
 
   test("a bi-color sprite can be written, and glyphs refuse masks and sizes the ROM can't hold", () => {
@@ -366,7 +416,9 @@ describe.skipIf(roms.length == 0).each(roms)("glyphs in %s", (name) => {
     expect(() => found.font.edit(found.index, masked)).toThrow(/no mask/);
     const tall = DmdImage.fromPixels(8, 33, new Array(8 * 33).fill(1));
     expect(() => found.font.edit(found.index, tall)).toThrow(/1-128 pixels wide and 1-32 high/);
-    expect(() => found.font.move(found.index, found.info.address + 1)).toThrow(/not where a glyph starts/);
+    expect(() => found.font.move(found.index, found.info.address + 1)).toThrow(
+      /not where a glyph starts/,
+    );
     expect(differences(original, rom.toBytes())).toEqual([]);
     const sprite = findGlyph(rom, (header, glyph) => glyph.planes.length == 2);
     if (sprite !== null) {

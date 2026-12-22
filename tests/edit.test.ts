@@ -13,7 +13,9 @@ import type { Rom, RomString, StringTable } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
 
@@ -51,7 +53,10 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
       for (const table of rom.strings.tables()) {
         for (const entry of table.entries) {
           const usages = rom.strings.usages(entry);
-          if (!usages.some((u) => u.entry === entry) || usages.some((u) => u.entry.address != entry.address)) {
+          if (
+            !usages.some((u) => u.entry === entry) ||
+            usages.some((u) => u.entry.address != entry.address)
+          ) {
             wrong.push(name(table, entry));
           }
           if (usages.length > 1) {
@@ -77,7 +82,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.usages", () => {
         for (const entry of table.entries) {
           const wpc = (data[entry.pointerAddress] << 8) | data[entry.pointerAddress + 1];
           const expected =
-            entry.address >= fixedStart ? 0x8000 + entry.address - fixedStart : 0x4000 + (entry.address % 0x4000);
+            entry.address >= fixedStart
+              ? 0x8000 + entry.address - fixedStart
+              : 0x4000 + (entry.address % 0x4000);
           if (wpc != expected) {
             wrong.push(name(table, entry));
           }
@@ -121,7 +128,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.edit", () => {
       }
       // All other strings are the same.
       const tables = (r: Rom) =>
-        r.strings.tables().flatMap((t) => t.entries.filter((e) => e.address != entry.address).map((e) => e.text));
+        r.strings
+          .tables()
+          .flatMap((t) => t.entries.filter((e) => e.address != entry.address).map((e) => e.text));
       expect(tables(rom)).toEqual(tables(WPCEdit.load(original)));
     });
 
@@ -207,7 +216,8 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
       const page = (a: number) => Math.floor(a / 0x4000);
       const entry = german.entries.find(
         (e) =>
-          e.address != english.entries[e.index].address && page(e.address) == page(english.entries[e.index].address)
+          e.address != english.entries[e.index].address &&
+          page(e.address) == page(english.entries[e.index].address),
       );
       if (entry === undefined) {
         return;
@@ -218,9 +228,11 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
       expect(moved.entry.pointerAddress).toBe(entry.pointerAddress);
       expect(rom.strings.get(entry.index, 1)!.text).toBe(target.text);
       expect(rom.strings.usages(target).map((u) => u.entry)).toContain(moved.entry);
-      expect(differences(original, rom.toBytes()).every((i) => i == entry.pointerAddress || i == entry.pointerAddress + 1)).toBe(
-        true
-      );
+      expect(
+        differences(original, rom.toBytes()).every(
+          (i) => i == entry.pointerAddress || i == entry.pointerAddress + 1,
+        ),
+      ).toBe(true);
       // Back again: the old string is still known, though nothing pointed to it.
       rom.strings.move(moved.entry, entry.address);
       expect(differences(original, rom.toBytes())).toEqual([]);
@@ -266,7 +278,9 @@ describe.skipIf(romFiles.length === 0)("rom.strings.move", () => {
 
 // Indiana Jones L-7, with the string Garrett Lee's notes use as an example.
 const indianaJones = romFiles.find(
-  (file) => createHash("sha1").update(read(file)).digest("hex") == "b47ab064ff954bd182919f714ed8930cf0bed896"
+  (file) =>
+    createHash("sha1").update(read(file)).digest("hex") ==
+    "b47ab064ff954bd182919f714ed8930cf0bed896",
 );
 
 describe.skipIf(indianaJones === undefined)("Indiana Jones L-7", () => {
@@ -276,6 +290,8 @@ describe.skipIf(indianaJones === undefined)("Indiana Jones L-7", () => {
     expect(changed.map((u) => `${u.table.source}/${u.table.language}`)).toEqual(["game/0"]);
     expect(rom.strings.get(0x0f)!.text).toBe("GAME DONE");
     expect(rom.strings.get(0x0f, 1)!.text).toBe("SPIELENDE");
-    expect(differences(read(indianaJones!), rom.toBytes())).toEqual([0x10fe6, 0x10fe7, 0x10fe8, 0x10fe9]);
+    expect(differences(read(indianaJones!), rom.toBytes())).toEqual([
+      0x10fe6, 0x10fe7, 0x10fe8, 0x10fe9,
+    ]);
   });
 });

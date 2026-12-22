@@ -50,7 +50,7 @@ export function readGlyphLayout(
   address: number,
   pointerAddress: number,
   tableHeight: number,
-  planeAddress: (hi: number, lo: number) => number
+  planeAddress: (hi: number, lo: number) => number,
 ): GlyphInfo {
   const first = data[address];
   if (first > 0 && first <= WPC.DmdCols) {
@@ -72,7 +72,16 @@ export function readGlyphLayout(
   const bytes = Math.ceil(width / 8) * rowsRead(height);
   const offsets: [number, number] = [data[address + 1], data[address + 2]];
   if (first == ImageCodes.BicolorDirect) {
-    return { address, pointerAddress, header: first, width, height, size: 5 + 2 * bytes, plane1Address: -1, offsets };
+    return {
+      address,
+      pointerAddress,
+      header: first,
+      width,
+      height,
+      size: 5 + 2 * bytes,
+      plane1Address: -1,
+      offsets,
+    };
   }
   if (first == ImageCodes.BicolorIndirect) {
     return {
@@ -86,11 +95,26 @@ export function readGlyphLayout(
       offsets,
     };
   }
-  return { address, pointerAddress, header: first, width, height, size: 5 + bytes, plane1Address: -1, offsets };
+  return {
+    address,
+    pointerAddress,
+    header: first,
+    width,
+    height,
+    size: 5 + bytes,
+    plane1Address: -1,
+    offsets,
+  };
 }
 
 /** Headers the encoder can write over: the ones the decoder knows. */
-export const EDITABLE_HEADERS = [null, ImageCodes.Monochrome, ImageCodes.FD, ImageCodes.BicolorIndirect, ImageCodes.BicolorDirect];
+export const EDITABLE_HEADERS = [
+  null,
+  ImageCodes.Monochrome,
+  ImageCodes.FD,
+  ImageCodes.BicolorIndirect,
+  ImageCodes.BicolorDirect,
+];
 
 /**
  * Encodes a glyph or sprite in the smallest form that holds it: without a
@@ -100,10 +124,16 @@ export const EDITABLE_HEADERS = [null, ImageCodes.Monochrome, ImageCodes.FD, Ima
  * it if it still fits in the old glyph's place. Throws for an image the
  * ROM can't hold.
  */
-export function encodeGlyph(image: DmdImage, tableHeight: number, old: GlyphInfo | null): Uint8Array {
+export function encodeGlyph(
+  image: DmdImage,
+  tableHeight: number,
+  old: GlyphInfo | null,
+): Uint8Array {
   const { width, height } = image;
   if (width < 1 || width > WPC.DmdCols || height < 1 || height > WPC.DmdRows) {
-    throw new Error(`A glyph or sprite can be 1-128 pixels wide and 1-32 high, not ${width} x ${height}.`);
+    throw new Error(
+      `A glyph or sprite can be 1-128 pixels wide and 1-32 high, not ${width} x ${height}.`,
+    );
   }
   if (image.mask !== null && image.mask.some((b) => b != 0)) {
     throw new Error("Fonts and sprites have no mask in the ROM, so the image can't have one.");
@@ -115,13 +145,23 @@ export function encodeGlyph(image: DmdImage, tableHeight: number, old: GlyphInfo
   const plane = (i: number) => {
     const p = image.planes[i];
     if (p.length != rowBytes) {
-      throw new Error(`Plane ${i} has ${p.length} bytes, but a ${width} x ${height} image has ${rowBytes}.`);
+      throw new Error(
+        `Plane ${i} has ${p.length} bytes, but a ${width} x ${height} image has ${rowBytes}.`,
+      );
     }
     return Array.from(p);
   };
   const [yOffset, xOffset] = old?.offsets ?? [0, 0];
   if (image.planes.length == 2) {
-    return new Uint8Array([ImageCodes.BicolorDirect, yOffset, xOffset, height, width, ...plane(1), ...plane(0)]);
+    return new Uint8Array([
+      ImageCodes.BicolorDirect,
+      yOffset,
+      xOffset,
+      height,
+      width,
+      ...plane(1),
+      ...plane(0),
+    ]);
   }
   const headerByte = old?.header == ImageCodes.FD ? ImageCodes.FD : ImageCodes.Monochrome;
   const withHeader = [headerByte, yOffset, xOffset, height, width, ...plane(0)];

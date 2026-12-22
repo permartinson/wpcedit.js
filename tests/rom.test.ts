@@ -10,7 +10,9 @@ import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 const read = (name: string) => new Uint8Array(readFileSync(join(romDir, name)));
 
@@ -20,13 +22,26 @@ describe("WPCEdit.load", () => {
   });
 
   test("places a glyph in a frame and merges frames", () => {
-    const glyph = new DmdImage({ width: 2, height: 1, planes: [new Uint8Array([0b11])], encoding: 0, address: 0 });
+    const glyph = new DmdImage({
+      width: 2,
+      height: 1,
+      planes: [new Uint8Array([0b11])],
+      encoding: 0,
+      address: 0,
+    });
     const frame = WPCEdit.placeInFrame(glyph, 127, 31);
     expect(frame.width).toBe(128);
     expect(frame.pixel(127, 31)).toBe(1);
     expect(frame.planes[0].reduce((a, b) => a + b)).toBe(0x80);
     const mask = new Uint8Array(512).fill(0xff);
-    const top = new DmdImage({ width: 128, height: 32, planes: [new Uint8Array(512)], mask, encoding: 0, address: 0 });
+    const top = new DmdImage({
+      width: 128,
+      height: 32,
+      planes: [new Uint8Array(512)],
+      mask,
+      encoding: 0,
+      address: 0,
+    });
     expect(WPCEdit.mergePlanes(frame, top).planes[0]).toEqual(frame.planes[0]);
   });
 });
@@ -85,11 +100,15 @@ describe.skipIf(romFiles.length === 0)("Rom table locations", () => {
         // The pointer is found through an LDX from memory (opcode 0xBE) ...
         expect(data[table.codeAddress]).toBe(0xbe);
         // ... and points to the table.
-        expect(rom.findReferences(table.address).map((r) => r.address)).toContain(table.pointerAddress);
+        expect(rom.findReferences(table.address).map((r) => r.address)).toContain(
+          table.pointerAddress,
+        );
       }
       expect(rom.graphicsTable.address).toBe(rom.context.ffData.tableAddress);
       expect(rom.fontTable.address).toBe(rom.context.vsData.tableAddress);
-      rom.fonts.forEach((font, i) => expect(font.pointerAddress).toBe(rom.fontTable.address + 3 * i));
+      rom.fonts.forEach((font, i) =>
+        expect(font.pointerAddress).toBe(rom.fontTable.address + 3 * i),
+      );
     });
   }
 });

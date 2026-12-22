@@ -14,7 +14,7 @@ import type { RomData } from "../stores/ROM.js";
 export class RomReader {
   constructor(
     private readonly rom: RomData,
-    public pos: number
+    public pos: number,
   ) {}
 
   /** Returns the byte at the current position (plus `offset`) without moving. */

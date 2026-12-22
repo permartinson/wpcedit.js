@@ -17,7 +17,7 @@ export class FullFrames {
 
   constructor(
     private readonly ctx: RomContext,
-    private readonly editor: ImageEditor
+    private readonly editor: ImageEditor,
   ) {}
 
   /**
@@ -140,7 +140,7 @@ export class Font {
     public readonly address: number,
     /** The ROM position of the 3-byte pointer to the table in the list of tables (`rom.fontTable`). */
     public readonly pointerAddress: number,
-    private readonly editor: ImageEditor | null = null
+    private readonly editor: ImageEditor | null = null,
   ) {}
 
   private get edits(): ImageEditor {
@@ -247,7 +247,7 @@ export class Font {
       address,
       pointerAddress,
       metadata.height,
-      (hi, lo) => parser.getROMAddressFrom3ByteWPCAddrPage(hi, lo, table.page) ?? -1
+      (hi, lo) => parser.getROMAddressFrom3ByteWPCAddrPage(hi, lo, table.page) ?? -1,
     );
   }
 
@@ -261,7 +261,10 @@ export class Font {
 
 /** The checksum of a ROM. update() and disable() change the ROM. */
 export class RomChecksum {
-  constructor(private readonly owner: Rom, private readonly sum: ChecksumCalc) {}
+  constructor(
+    private readonly owner: Rom,
+    private readonly sum: ChecksumCalc,
+  ) {}
 
   public get stored() {
     return this.sum.stored;
@@ -330,7 +333,14 @@ export class Rom {
   public readonly fullFrames = new FullFrames(this.ctx, this.editor);
   public readonly checksum = new RomChecksum(this, new ChecksumCalc(this.ctx.rom));
   private _fonts: Font[] = [];
-  private readonly _strings = new RomStrings(0, -1, [], new Uint8Array(0), (writes) => this.write(writes), this.spaceMap());
+  private readonly _strings = new RomStrings(
+    0,
+    -1,
+    [],
+    new Uint8Array(0),
+    (writes) => this.write(writes),
+    this.spaceMap(),
+  );
   private imageAreas: KnownArea[] | null = null;
 
   private constructor(data: Uint8Array) {
@@ -425,7 +435,9 @@ export class Rom {
     const wpcAddress = fixed
       ? WPC.BaseCodeAddrNonpagedRom + address - fixedStart
       : WPC.BaseCodeAddrPagedRom + (address % WPC.PageLength);
-    const page = fixed ? WPC.NonpagedBankIndicator : Math.floor(address / WPC.PageLength) + this.ctx.rom.basePageIndex;
+    const page = fixed
+      ? WPC.NonpagedBankIndicator
+      : Math.floor(address / WPC.PageLength) + this.ctx.rom.basePageIndex;
     const samePage = Math.floor(address / WPC.PageLength);
     const hi = wpcAddress >> 8;
     const lo = wpcAddress & 0xff;
@@ -488,8 +500,8 @@ export class Rom {
           [...indices],
           parser.getROMAddressOfVariableSizedImageTable(index) ?? -1,
           vsData.tableAddress + 3 * index,
-          this.editor
-        )
+          this.editor,
+        ),
     );
     this.fullFrames.reset();
     const found = new StringFinder(rom).find();
@@ -535,7 +547,11 @@ export class Rom {
           push(plane.address, plane.address + Math.max(plane.size, 1), "image");
         }
       }
-      push(this.graphicsTable.address, this.graphicsTable.address + 3 * this.fullFrames.count, "graphicsTable");
+      push(
+        this.graphicsTable.address,
+        this.graphicsTable.address + 3 * this.fullFrames.count,
+        "graphicsTable",
+      );
       push(this.fontTable.address, this.fontTable.address + 3 * this._fonts.length, "fontTable");
       for (const font of this._fonts) {
         // The ranges of character numbers (first and last, 1 byte each,
@@ -587,9 +603,13 @@ export class Rom {
         .join(",");
     const before = shape();
     // For changes of images: the number of images and the glyphs of every table.
-    const images = () => `${this.fullFrames.count}|${this._fonts.map((f) => f.indices.join(",")).join(";")}`;
+    const images = () =>
+      `${this.fullFrames.count}|${this._fonts.map((f) => f.indices.join(",")).join(";")}`;
     const imagesBefore = verify !== undefined ? images() : "";
-    const old = writes.map((w) => ({ address: w.address, bytes: data.slice(w.address, w.address + w.bytes.length) }));
+    const old = writes.map((w) => ({
+      address: w.address,
+      bytes: data.slice(w.address, w.address + w.bytes.length),
+    }));
     for (const w of writes) {
       if (w.address < 0 || w.address + w.bytes.length > data.length) {
         throw new Error("The change is outside the ROM.");
@@ -606,10 +626,12 @@ export class Rom {
     try {
       this.reload(data);
       if (shape() != before) {
-        error = new Error("The change would make the library stop finding strings, so nothing was changed.");
+        error = new Error(
+          "The change would make the library stop finding strings, so nothing was changed.",
+        );
       } else if (verify !== undefined && images() != imagesBefore) {
         error = new Error(
-          "The change would make the library find other images or glyphs than before (a table overlaps what changes), so nothing was changed."
+          "The change would make the library find other images or glyphs than before (a table overlaps what changes), so nothing was changed.",
         );
       } else {
         verify?.();

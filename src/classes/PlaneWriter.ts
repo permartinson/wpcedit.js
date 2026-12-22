@@ -23,7 +23,7 @@ export class PlaneWriter {
     public readonly data: Uint8Array,
     private readonly direction: number,
     private readonly cols: number = WPC.DmdCols,
-    private readonly rows: number = WPC.DmdRows
+    private readonly rows: number = WPC.DmdRows,
   ) {
     this.capacity = Math.ceil(Math.ceil(cols / 8) * 8 * rows) / 8;
   }

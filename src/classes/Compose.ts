@@ -11,7 +11,7 @@ export function placeInFullFrame(
   height: number,
   xOffset: number,
   yOffset: number,
-  fullFrameImage: Uint8Array
+  fullFrameImage: Uint8Array,
 ): Uint8Array {
   const vsByteWidth = Math.ceil(width / 8); // The size of the VS image, rounded up to full bytes
   // The bits will be moved this amount within the destination bytes (0-7, also when xOffset is negative):
@@ -86,7 +86,7 @@ export function mergePlanes(
   img2: Uint8Array,
   mask: Uint8Array,
   xor: Uint8Array,
-  flags: Uint8Array
+  flags: Uint8Array,
 ): Uint8Array {
   // make sure the data stays within bounds if the planes would have different sizes (though they SHOULD always be the same):
   const imageSize = Math.min(img1.length, img2.length);

@@ -119,7 +119,7 @@ function encode00(input: FullFrameInput): Uint8Array {
  */
 function encode01or02Size(values: number[], flag: number): number {
   let size = 2;
-  for (let i = 0; i < values.length; ) {
+  for (let i = 0; i < values.length;) {
     const v = values[i];
     let run = 1;
     while (i + run < values.length && values[i + run] == v && run < 256) {
@@ -148,7 +148,7 @@ function encode01or02(values: number[], type: number): Uint8Array {
     }
   }
   const out = [type, flag];
-  for (let i = 0; i < values.length; ) {
+  for (let i = 0; i < values.length;) {
     const v = values[i];
     let run = 1;
     while (i + run < values.length && values[i + run] == v && run < 256) {
@@ -224,7 +224,9 @@ class Dictionary {
 
   /** The 8 most frequent values, most frequent first, filled up to 8. */
   public static mostFrequent(counts: Uint32Array): Dictionary {
-    const order = Array.from({ length: 256 }, (_, v) => v).sort((a, b) => counts[b] - counts[a] || a - b);
+    const order = Array.from({ length: 256 }, (_, v) => v).sort(
+      (a, b) => counts[b] - counts[a] || a - b,
+    );
     return new Dictionary(order.slice(0, 8));
   }
 }
@@ -255,7 +257,7 @@ function leastUsed(values: number[], n: number): number[] {
 function symbols0405(values: number[], flag: number, dictionary: Dictionary): number[] {
   const cost = dictionary.cost;
   const out: number[] = [];
-  for (let i = 0; i < values.length; ) {
+  for (let i = 0; i < values.length;) {
     const v = values[i];
     let run = 1;
     while (i + run < values.length && values[i + run] == v && run < 256) {
@@ -468,9 +470,14 @@ export const ENCODABLE = [0x00, 0x01, 0x02, 0x04, 0x05, 0x08, 0x09, 0x0a, 0x0b];
  * smallest. An image with a mask can only use 0x08-0x0B. Throws if the
  * image has the wrong size or a mask byte that isn't 0x00 or 0xFF.
  */
-export function encodeFullFrameInput(input: FullFrameInput, options: EncodeOptions = {}): EncodeResult {
+export function encodeFullFrameInput(
+  input: FullFrameInput,
+  options: EncodeOptions = {},
+): EncodeResult {
   if (input.data.length != WPC.DmdPageBytes) {
-    throw new Error(`A full frame image is ${WPC.DmdPageBytes} bytes (128 x 32 pixels), not ${input.data.length}.`);
+    throw new Error(
+      `A full frame image is ${WPC.DmdPageBytes} bytes (128 x 32 pixels), not ${input.data.length}.`,
+    );
   }
   if (input.mask !== null) {
     if (input.mask.length != WPC.DmdPageBytes) {
@@ -479,7 +486,7 @@ export function encodeFullFrameInput(input: FullFrameInput, options: EncodeOptio
     const bad = input.mask.findIndex((b) => b != 0x00 && b != 0xff);
     if (bad >= 0) {
       throw new Error(
-        `The mask covers 8 pixels per byte, so each byte must be 0x00 or 0xFF: byte ${bad} (row ${Math.floor(bad / 16)}, pixels ${(bad % 16) * 8}-${(bad % 16) * 8 + 7}) is not.`
+        `The mask covers 8 pixels per byte, so each byte must be 0x00 or 0xFF: byte ${bad} (row ${Math.floor(bad / 16)}, pixels ${(bad % 16) * 8}-${(bad % 16) * 8 + 7}) is not.`,
       );
     }
   }
@@ -488,7 +495,8 @@ export function encodeFullFrameInput(input: FullFrameInput, options: EncodeOptio
   const image: FullFrameInput = { data: input.data, mask };
   const allowed = options.encodings ?? ENCODABLE;
   const tries: [number, () => Uint8Array][] = [];
-  const skipped = (direction: number) => stream(mask ?? new Uint8Array(WPC.DmdPageBytes), direction).map((b) => b != 0);
+  const skipped = (direction: number) =>
+    stream(mask ?? new Uint8Array(WPC.DmdPageBytes), direction).map((b) => b != 0);
   const values = (direction: number) => {
     const skip = skipped(direction);
     return stream(input.data, direction).map((b, i) => (skip[i] ? 0 : b));
@@ -500,9 +508,15 @@ export function encodeFullFrameInput(input: FullFrameInput, options: EncodeOptio
     tries.push([0x04, () => encode04or05(values(WriteTypes.Columns), 0x04)]);
     tries.push([0x05, () => encode04or05(values(WriteTypes.Rows), 0x05)]);
   }
-  tries.push([0x08, () => encode08or09(values(WriteTypes.Columns), skipped(WriteTypes.Columns), 0x08)]);
+  tries.push([
+    0x08,
+    () => encode08or09(values(WriteTypes.Columns), skipped(WriteTypes.Columns), 0x08),
+  ]);
   tries.push([0x09, () => encode08or09(values(WriteTypes.Rows), skipped(WriteTypes.Rows), 0x09)]);
-  tries.push([0x0a, () => encode0Aor0B(values(WriteTypes.Columns), skipped(WriteTypes.Columns), 0x0a)]);
+  tries.push([
+    0x0a,
+    () => encode0Aor0B(values(WriteTypes.Columns), skipped(WriteTypes.Columns), 0x0a),
+  ]);
   tries.push([0x0b, () => encode0Aor0B(values(WriteTypes.Rows), skipped(WriteTypes.Rows), 0x0b)]);
 
   const results: { encoding: number; bytes: Uint8Array }[] = [];
@@ -519,14 +533,14 @@ export function encodeFullFrameInput(input: FullFrameInput, options: EncodeOptio
     throw new Error(
       masked
         ? "None of the allowed encodings can show an image with a mask (only 0x08-0x0B can)."
-        : "None of the allowed encodings could encode the image."
+        : "None of the allowed encodings could encode the image.",
     );
   }
   results.sort(
     (a, b) =>
       a.bytes.length - b.bytes.length ||
       (b.encoding == options.prefer ? 1 : 0) - (a.encoding == options.prefer ? 1 : 0) ||
-      a.encoding - b.encoding
+      a.encoding - b.encoding,
   );
   return {
     encoding: results[0].encoding,

@@ -13,7 +13,9 @@ import type { Rom } from "../src/WPCEdit.js";
 
 const romDir = resolve(process.env.WPCEDIT_ROMS ?? join(__dirname, "..", "roms"));
 const romFiles = existsSync(romDir)
-  ? readdirSync(romDir).filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile()).sort()
+  ? readdirSync(romDir)
+      .filter((name) => !name.startsWith(".") && statSync(join(romDir, name)).isFile())
+      .sort()
   : [];
 
 function load(name: string): Rom | null {
@@ -56,11 +58,22 @@ describe.each(romFiles)("XOR images in %s", (name) => {
         continue;
       }
       skipping.push(i);
-      const mask = Uint8Array.from(image.xorFlags!, (flag, b) => (flag != 0 || (image.mask?.[b] ?? 0) != 0 ? 0xff : 0x00));
-      const masked = new DmdImage({ width: 128, height: 32, planes: [image.planes[0]], mask, encoding: 255, address: -1 });
+      const mask = Uint8Array.from(image.xorFlags!, (flag, b) =>
+        flag != 0 || (image.mask?.[b] ?? 0) != 0 ? 0xff : 0x00,
+      );
+      const masked = new DmdImage({
+        width: 128,
+        height: 32,
+        planes: [image.planes[0]],
+        mask,
+        encoding: 255,
+        address: -1,
+      });
       for (const seed of [1, 2]) {
         const display = randomDisplay(seed + i);
-        expect(WPCEdit.mergePlanes(display, image).planes[0], `image ${i}`).toEqual(WPCEdit.mergePlanes(display, masked).planes[0]);
+        expect(WPCEdit.mergePlanes(display, image).planes[0], `image ${i}`).toEqual(
+          WPCEdit.mergePlanes(display, masked).planes[0],
+        );
       }
     }
     if (skipping.length == 0) {
@@ -79,7 +92,10 @@ describe.each(romFiles)("XOR images in %s", (name) => {
         expect(String(e), `image ${index}`).toMatch(/fit|encoding/);
         continue;
       }
-      expect(WPCEdit.mergePlanes(display, rom.fullFrames.get(index)!).planes[0], `image ${index}`).toEqual(before);
+      expect(
+        WPCEdit.mergePlanes(display, rom.fullFrames.get(index)!).planes[0],
+        `image ${index}`,
+      ).toEqual(before);
       rom.revert();
     }
   }, 60_000);

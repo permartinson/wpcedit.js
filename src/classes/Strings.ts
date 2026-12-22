@@ -113,8 +113,30 @@ export function unescapeText(text: string): Uint8Array {
 //   TFR X,D; TSTA; BMI +5; LDX #game; BRA; LDX #diag; BITA #$40; BNE;
 //   LDX #menu; ANDA #$3F; BSR language
 const LOOKUP_SIGNATURE = [
-  0x1f, 0x10, 0x4d, 0x2b, null, 0x8e, null, null, 0x20, null, 0x8e, null, null,
-  0x85, 0x40, 0x26, null, 0x8e, null, null, 0x84, 0x3f, 0x8d, null,
+  0x1f,
+  0x10,
+  0x4d,
+  0x2b,
+  null,
+  0x8e,
+  null,
+  null,
+  0x20,
+  null,
+  0x8e,
+  null,
+  null,
+  0x85,
+  0x40,
+  0x26,
+  null,
+  0x8e,
+  null,
+  null,
+  0x84,
+  0x3f,
+  0x8d,
+  null,
 ];
 
 // Opcodes (6809).
@@ -218,7 +240,13 @@ export class StringFinder {
     let languages = 1;
     for (let k = languageFunction; k < languageFunction + 16; k++) {
       const d = this.data;
-      if (d[k] == 0x81 && d[k + 2] == 0x22 && d[k + 4] == 0xc6 && d[k + 5] == 0x03 && d[k + 6] == 0x3d) {
+      if (
+        d[k] == 0x81 &&
+        d[k + 2] == 0x22 &&
+        d[k + 4] == 0xc6 &&
+        d[k + 5] == 0x03 &&
+        d[k + 6] == 0x3d
+      ) {
         languages = d[k + 1] + 1;
         break;
       }
@@ -373,7 +401,10 @@ export class StringFinder {
       }
       const listAddr = this.u16(i + 1);
       // A list in a banked page is in the same page as the code that loads it.
-      const page = i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : WPC.NonpagedBankIndicator;
+      const page =
+        i < this.fixedStart
+          ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex
+          : WPC.NonpagedBankIndicator;
       const listPos = this.position(listAddr, page);
       if (listPos === null || knownPointers.has(listPos)) {
         continue;
@@ -431,7 +462,10 @@ export class StringFinder {
       if (d[i] != LDX_IMMEDIATE || d[i + 3] != JSR_EXTENDED) {
         continue;
       }
-      const page = i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : WPC.NonpagedBankIndicator;
+      const page =
+        i < this.fixedStart
+          ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex
+          : WPC.NonpagedBankIndicator;
       const pos = this.position(this.u16(i + 1), page);
       if (pos === null || seen.has(pos) || d[pos + 2] != width) {
         continue;
@@ -452,7 +486,11 @@ export class StringFinder {
             valid = false;
             break;
           }
-          const entry = { address: start, bytes: d.subarray(start, end), pointer: pos + 3 + q * width + 2 * k };
+          const entry = {
+            address: start,
+            bytes: d.subarray(start, end),
+            pointer: pos + 3 + q * width + 2 * k,
+          };
           if (k < languages) {
             columns[k].push({ index: q, ...entry });
           } else {
@@ -473,7 +511,7 @@ export class StringFinder {
           pointerAddress: -1,
           codeAddress: i,
           raw,
-        })
+        }),
       );
       group++;
     }
@@ -554,7 +592,8 @@ export class StringFinder {
     // same banked page as the code.
     const target = (i: number) => {
       const addr = this.u16(i + 1);
-      const page = i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : -1;
+      const page =
+        i < this.fixedStart ? Math.floor(i / WPC.PageLength) + this.rom.basePageIndex : -1;
       const pos = this.position(addr, page);
       return pos === null ? -1 : pos;
     };
@@ -741,7 +780,7 @@ export class RomStrings {
     tables: readonly StringTable[],
     data: Uint8Array = new Uint8Array(0),
     private readonly writer: RomWriter | null = null,
-    private readonly space: RomSpace | null = null
+    private readonly space: RomSpace | null = null,
   ) {
     this._languages = languages;
     this._lookupAddress = lookupAddress;
@@ -766,7 +805,12 @@ export class RomStrings {
    * it is now.
    * @internal
    */
-  public reset(languages: number, lookupAddress: number, tables: readonly StringTable[], data: Uint8Array) {
+  public reset(
+    languages: number,
+    lookupAddress: number,
+    tables: readonly StringTable[],
+    data: Uint8Array,
+  ) {
     this._languages = languages;
     this._lookupAddress = lookupAddress;
     this.all = tables;
@@ -826,7 +870,7 @@ export class RomStrings {
     }
     if (bytes.length > current.maxLength) {
       throw new Error(
-        `The text is ${bytes.length} bytes, but only ${current.maxLength} fit at ${hex(entry.address)}.`
+        `The text is ${bytes.length} bytes, but only ${current.maxLength} fit at ${hex(entry.address)}.`,
       );
     }
     this.refuseMarker(bytes, entry.address);
@@ -863,7 +907,8 @@ export class RomStrings {
     const sameArea =
       from >= fixedStart
         ? address >= fixedStart
-        : address < fixedStart && Math.floor(address / WPC.PageLength) == Math.floor(from / WPC.PageLength);
+        : address < fixedStart &&
+          Math.floor(address / WPC.PageLength) == Math.floor(from / WPC.PageLength);
     if (!sameArea) {
       throw new Error(`${hex(address)} is not in the same page as the string at ${hex(from)}.`);
     }
@@ -871,7 +916,8 @@ export class RomStrings {
     // A string that add() wrote first in a page comes right after the marker.
     const known =
       this.starts.has(address) ||
-      (address < fixedStart && this.space?.marker(Math.floor(address / WPC.PageLength)) === address - MARKER_LENGTH);
+      (address < fixedStart &&
+        this.space?.marker(Math.floor(address / WPC.PageLength)) === address - MARKER_LENGTH);
     if (end < 0 || (!known && address > 0 && d[address - 1] != 0x00 && d[address - 1] != 0xff)) {
       throw new Error(`${hex(address)} is not the start of a zero-terminated string.`);
     }
@@ -941,7 +987,9 @@ export class RomStrings {
     const wpcPage = this.space?.wpcPage(Math.floor(address / WPC.PageLength));
     for (let i = 0; wpcPage !== undefined && i + MARKER_LENGTH <= bytes.length; i++) {
       if (isMarker(bytes, i, address + i, wpcPage)) {
-        throw new Error("The text can't be a WPCEdit marker (WPCE and its own address): see rom.strings.add().");
+        throw new Error(
+          "The text can't be a WPCEdit marker (WPCE and its own address): see rom.strings.add().",
+        );
       }
     }
   }
@@ -959,7 +1007,11 @@ export class RomStrings {
   }
 
   /** The table for a source, group and language, or null. */
-  public table(source: StringSource, group: number, language: number | null = 0): StringTable | null {
+  public table(
+    source: StringSource,
+    group: number,
+    language: number | null = 0,
+  ): StringTable | null {
     return this.byKey.get(`${source}/${group}/${language}`) ?? null;
   }
 

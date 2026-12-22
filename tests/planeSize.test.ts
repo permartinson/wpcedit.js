@@ -23,9 +23,7 @@ function decodeImage(image: number[]) {
 describe("size", () => {
   test("counts the bytes of a simple repeats image (0x02)", () => {
     // type, special flag byte, then: 0x11, 255 x 0x55, 255 x 0x66, 0x77 = 512 bytes
-    const plane = decodeImage([
-      0x02, 0xaa, 0x11, 0xaa, 0xff, 0x55, 0xaa, 0xff, 0x66, 0x77,
-    ]);
+    const plane = decodeImage([0x02, 0xaa, 0x11, 0xaa, 0xff, 0x55, 0xaa, 0xff, 0x66, 0x77]);
     expect(plane.data[0]).toBe(0x11);
     expect(plane.data[1]).toBe(0x55);
     expect(plane.data[256]).toBe(0x66);
