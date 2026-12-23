@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- All string tables of League Champ are found: 45 instead of 21, with 3,777 strings instead of 2,715. The list of tables ended at a group that no code loads directly. Now such a group is one of the tables when the code loads a later one, and its `codeAddress` is -1. In the snapshot files only League Champ changes, and more of it is `used`.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added

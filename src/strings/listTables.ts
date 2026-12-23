@@ -48,8 +48,9 @@ function firstLoads(rom: RomData): ReadonlyMap<number, number> {
 }
 
 /**
- * A group is only taken if all its tables are valid and the code loads the
- * group's place in the list. The list ends at the first group that isn't.
+ * A group is only taken if all its tables are valid, and the code loads its
+ * place in the list or that of a later group. The list ends at the first
+ * group that isn't valid. League Champ has groups that no code loads.
  */
 function readLookupList(
   rom: RomData,
@@ -63,19 +64,25 @@ function readLookupList(
     return [];
   }
   const found: FoundStringTable[] = [];
+  let notLoaded: FoundStringTable[] = [];
   const maxGroups = source === "game" ? MAX_GAME_GROUPS : 1;
   for (let group = 0; group < maxGroups; group++) {
     const offset = POINTER_LENGTH * languages * group;
     const codeAddress = group === 0 ? listCodeAddress : loads.get(wpcAddress + offset);
-    if (codeAddress === undefined) {
-      break;
-    }
-    const pointerAddress = listAddress + offset;
-    const tables = readGroup(rom, languages, { source, group, pointerAddress, codeAddress });
+    const tables = readGroup(rom, languages, {
+      source,
+      group,
+      pointerAddress: listAddress + offset,
+      codeAddress: codeAddress ?? -1,
+    });
     if (tables === undefined) {
       break;
     }
-    found.push(...tables);
+    notLoaded.push(...tables);
+    if (codeAddress !== undefined) {
+      found.push(...notLoaded);
+      notLoaded = [];
+    }
   }
   return found;
 }

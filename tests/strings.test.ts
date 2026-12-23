@@ -55,11 +55,14 @@ describe.skipIf(romFiles.length === 0)("rom.strings", () => {
         const isCode = table.source === "code";
         // Every table but code strings and the quiz (list tables loaded
         // directly by the code) has a pointer; every table but code strings
-        // has the instruction that loads it.
+        // has the instruction that loads it, or that of a later group.
         const hasPointer = !isCode && !(table.source === "list" && table.pointerAddress === -1);
+        const isLoaded = strings
+          .tables()
+          .some((t) => t.source === table.source && t.group >= table.group && t.codeAddress >= 0);
         if (
           table.entries.length === 0 ||
-          (!isCode && table.codeAddress < 0) ||
+          (!isCode && !isLoaded) ||
           (hasPointer && table.pointerAddress < 0)
         ) {
           wrong.push(where);

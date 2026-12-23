@@ -46,7 +46,7 @@ const rows: Row[] = [
   ["e487e9ff78", "Judge Dredd L-7", [29, 673, 1606, 4, 5412]],
   ["fbd8b37c12", "Junk Yard 1.2", [65, 1726, 910, 4, 6960]],
   ["733740645f", "Junk Yard, prototype 0.3", [71, 1785, 917, 4, 6824]],
-  ["d2369b0a86", "League Champ Shuffle Alley 1.1", [13, 488, 297, 3, 2715]],
+  ["d2369b0a86", "League Champ Shuffle Alley 1.1", [13, 488, 297, 3, 3777]],
   ["3922df00e7", "Medieval Madness 1.0", [42, 1436, 909, 4, 7482]],
   ["92cbe21802", "Medieval Madness 1.09", [42, 1436, 909, 4, 7502]],
   ["539fb0c4ca", "Medieval Madness, prototype 0.50", [40, 1458, 890, 4, 7028]],
