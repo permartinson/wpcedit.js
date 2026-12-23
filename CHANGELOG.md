@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
 ### Added
 - `rom.adjustments`: the adjustments in the service menu, and the values they have after a factory reset. `game` has the game's own and `standard` the ones that all games have. Each has its name, default value, lowest and highest value, step and the names of its choices, and `format()` shows a value as the menu does, for example `MEDIUM`, `15 MINUTES`, `OFF` or `50,000,000`. `defaultDependsOn` and `defaultVariants` tell when the default value is different in some countries. The adjustments can't be changed yet.
 - The snapshot files have a new section, "Adjustments". The rest of them is unchanged.
@@ -222,7 +224,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/permartinson/wpcedit.js/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/permartinson/wpcedit.js/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/permartinson/wpcedit.js/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/permartinson/wpcedit.js/compare/v1.3.2...v1.4.0
