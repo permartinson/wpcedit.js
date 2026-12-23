@@ -813,6 +813,11 @@ diag 0 0: table 0x60d72, pointer 0x7a37a, code 0x7a398 (113 strings): a1426a5b61
 diag 0 1: table 0x61476, pointer 0x7a37d, code 0x7a398 (113 strings): 52d55567d81e
 diag 0 2: table 0x61814, pointer 0x7a380, code 0x7a398 (113 strings): 89776e7b39c4
 
+# Game
+name 19ed8e54dee5, number 20018, version 4 (number)
+high scores (5, unit 1000000): 568bf40eea34
+in some countries (1): a777a971f3a1
+
 # Space
 used 262762, free 16150, unknown 245376
 page 0 (0x20): free 42

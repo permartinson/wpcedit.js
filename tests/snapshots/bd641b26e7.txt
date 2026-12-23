@@ -1786,6 +1786,11 @@ list 0 3: table 0x5218b, pointer -, code 0x5241b (21 strings): 1fe631712532
 list 0 -: table 0x5218b, pointer -, code 0x5241b (84 strings): f262b5ccdd8d
 code 0 -: table -, pointer -, code - (4 strings): 8e8225d920b3
 
+# Game
+name b6502f8e1174, number 50053, version 3.1 (decimal)
+high scores (5, unit 1): e742e71dc9b3
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 309483, free 4837, unknown 209968
 page 14 (0x2e): free 212

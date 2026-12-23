@@ -328,6 +328,11 @@ diag 0 0: table 0x215da, pointer 0x3a623, code 0x3a641 (70 strings): 4a6768a5997
 diag 0 1: table 0x21a11, pointer 0x3a626, code 0x3a641 (70 strings): d3ef5ea36683
 diag 0 2: table 0x21cb9, pointer 0x3a629, code 0x3a641 (70 strings): 1b2d1aa10457
 
+# Game
+name 9d75204b6108, number 20004, version 4 (number)
+high scores (5, unit 1000000): a7d1e380209b
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 95726, free 17070, unknown 149348
 page 0 (0x30): free 595

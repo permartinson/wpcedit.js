@@ -1042,6 +1042,11 @@ list 0 2: table 0x7aff7, pointer 0xc8b8f, code 0xc8c01 (22 strings): 0d41f928697
 list 0 3: table 0x7f17c, pointer 0xc8b92, code 0xc8c01 (22 strings): e0d1c95322f5
 code 0 -: table -, pointer -, code - (10 strings): edebcd7b6201
 
+# Game
+name bb473eca420d, number 50059, version 1.09 (decimal)
+high scores (5, unit 1000000): ae446c3fb9d9
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 309477, free 493166, unknown 245933
 page 0 (0x0): free 13520

@@ -1020,6 +1020,11 @@ list 0 1: table 0x75af, pointer 0x56a84, code 0x56af9 (20 strings): 3946bf8bb8cc
 list 0 2: table 0xa71c, pointer 0x56a87, code 0x56af9 (20 strings): 81c8b4e078bf
 list 0 3: table 0xbca6, pointer 0x56a8a, code 0x56af9 (20 strings): 9a49d28873d4
 
+# Game
+name bb473eca420d, number 50059, version 0.5 (decimal)
+high scores (5, unit 1000000): 1db70ebdf37f
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 297564, free 24634, unknown 202090
 page 0 (0x20): free 1230

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.game`: the name, number and version of the game, as in its service menu. The version is the one that the game shows, which in 27 of the 59 tested ROMs isn't the one in the checksum.
+- `rom.highScores`: the champion and high scores 1-4 that the game starts with after a factory reset, with initials, whole scores and the highest score that each place can have. `variants` has the scores that some games use in some countries.
+- The snapshot files have a new section, "Game". The rest of them is unchanged.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

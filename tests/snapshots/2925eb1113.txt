@@ -1586,6 +1586,11 @@ list 0 1: table 0x44c92, pointer 0x57bcb, code 0x57c40 (18 strings): e81c787294e
 list 0 2: table 0x44b8c, pointer 0x57bce, code 0x57c40 (18 strings): d8b28bbaf80f
 list 0 3: table 0x44aa0, pointer 0x57bd1, code 0x57c40 (18 strings): bb62351a0894
 
+# Game
+name de7ba45564ab, number 90003, version 1.8 (decimal)
+high scores (5, unit 10000): f756cefa0b31
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 306426, free 7266, unknown 210596
 page 0 (0x20): free 484

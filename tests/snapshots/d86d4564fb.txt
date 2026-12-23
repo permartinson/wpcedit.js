@@ -1530,6 +1530,11 @@ diag 0 1: table 0x74c7b, pointer 0x7a2eb, code 0x7a309 (229 strings): 328dde31ce
 diag 0 2: table 0x7510e, pointer 0x7a2ee, code 0x7a309 (229 strings): 14f10ded84ca
 diag 0 3: table 0x759e5, pointer 0x7a2f1, code 0x7a309 (229 strings): 65c5289900e3
 
+# Game
+name f46273f51294, number 50029, version 5 (number)
+high scores (5, unit 1000000): 1c23b27767dc
+in some countries (1): 6c1d55c70359
+
 # Space
 used 309121, free 5404, unknown 209763
 page 0 (0x20): free 296

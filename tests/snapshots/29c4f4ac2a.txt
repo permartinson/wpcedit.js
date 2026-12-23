@@ -380,6 +380,11 @@ diag 0 0: table 0x20db9, pointer 0x3a45b, code 0x3a479 (113 strings): 0d842f9206
 diag 0 1: table 0x214bd, pointer 0x3a45e, code 0x3a479 (113 strings): 54f6a51dd974
 diag 0 2: table 0x2185b, pointer 0x3a461, code 0x3a479 (113 strings): e19f0f67a7df
 
+# Game
+name 93ec2878f778, number 20003, version 9 (number)
+high scores (5, unit 10000): acb056bcbafb
+in some countries (1): 3ddbc2a4b6f4
+
 # Space
 used 122706, free 38058, unknown 101380
 page 0 (0x30): free 10573

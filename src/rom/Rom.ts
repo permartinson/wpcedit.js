@@ -1,3 +1,7 @@
+import { findDirectory } from "../game/directory.js";
+import type { GameDirectory } from "../game/directory.js";
+import { GameInfo } from "../game/GameInfo.js";
+import { HighScores } from "../game/HighScores.js";
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
 import { GlyphEditor } from "../images/GlyphEditor.js";
@@ -45,6 +49,7 @@ export class Rom {
   private fontList: Font[] = [];
   /** The areas of images and fonts, which stay the same when only strings change. */
   private imageAreas: KnownArea[] | null = null;
+  private directory: GameDirectory | undefined;
   private readonly imageWriter: ImageWriter;
   private readonly glyphEditor: GlyphEditor;
 
@@ -60,6 +65,10 @@ export class Rom {
   public readonly fullFrames: FullFrames;
   /** The string tables that the game's code uses. */
   public readonly strings: RomStrings;
+  /** The name, number and version of the game. */
+  public readonly game: GameInfo;
+  /** The high scores that the game starts with after a factory reset. */
+  public readonly highScores: HighScores;
 
   private constructor(data: Uint8Array) {
     this.original = data.slice();
@@ -89,6 +98,9 @@ export class Rom {
       space: this.space,
       write: (writes) => this.write(writes),
     });
+    const gameHost = { rom: this.ctx.rom, directory: () => this.directory };
+    this.game = new GameInfo(gameHost);
+    this.highScores = new HighScores(gameHost);
     this.reload(data);
   }
 
@@ -195,6 +207,8 @@ export class Rom {
     );
     this.strings.reset(findStrings(ctx.rom));
     this.space.invalidate();
+    this.directory = findDirectory(ctx.rom);
+    this.highScores.invalidate();
   }
 
   /** Everything the library knows in the ROM, for the map in `space`. */

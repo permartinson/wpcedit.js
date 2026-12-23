@@ -2,7 +2,7 @@
  * Snapshot tests (also called "golden master" tests).
  *
  * For every ROM file in the ROM folder, this test decodes everything the
- * library can decode today (images, fonts and string tables), through
+ * library can decode today (images, fonts, string tables and high scores), through
  * WPCEdit.load(), and compares a fingerprint of each result with a
  * saved snapshot file in tests/snapshots/. If a single pixel in a single image
  * changes, the test fails and the diff shows which image it was.
@@ -121,6 +121,22 @@ function describeRom(rom: Rom) {
     );
   }
 
+  // Game: the version and number as they are, the rest as fingerprints.
+  const { game, highScores } = rom;
+  const text = (value: string | undefined) => new TextEncoder().encode(value ?? "-");
+  const gameLines = [
+    `name ${fingerprint(text(game.name))}, number ${game.number}, version ${game.version} (${game.versionStyle})`,
+    `high scores (${highScores.count}, unit ${highScores.unit}): ${fingerprint(
+      ...[...highScores].flatMap(({ initials, score, minScore, maxScore }) => [
+        text(initials),
+        score,
+        minScore,
+        maxScore,
+      ]),
+    )}`,
+    `in some countries (${highScores.variants.length}): ${fingerprint(...highScores.variants.flat())}`,
+  ];
+
   // Space: how much is used, free and unknown, and the free space per page.
   const space = rom.space.summary();
   const spaceLines = [
@@ -141,6 +157,9 @@ function describeRom(rom: Rom) {
     "",
     "# Strings",
     ...strings,
+    "",
+    "# Game",
+    ...gameLines,
     "",
     "# Space",
     ...spaceLines,

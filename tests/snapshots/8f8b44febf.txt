@@ -1548,6 +1548,11 @@ list 0 2: table 0x50184, pointer 0x5bb80, code 0x5bbf2 (15 strings): f0ae6e0d489
 list 0 3: table 0x5023d, pointer 0x5bb83, code 0x5bbf2 (15 strings): f3268692a9d6
 code 0 -: table -, pointer -, code - (3 strings): 0064fe6dd02a
 
+# Game
+name 7b08d55a4bd6, number 50047, version 1.4 (decimal)
+high scores (5, unit 10000): 0f773174c8aa
+in some countries (1): 4745921c1deb
+
 # Space
 used 326194, free 4044, unknown 194050
 page 8 (0x28): free 126

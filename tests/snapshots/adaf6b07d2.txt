@@ -1565,6 +1565,11 @@ list 0 1: table 0x737ef, pointer 0xd6f34, code 0xd6fa9 (14 strings): a9a269b4d47
 list 0 2: table 0x7384c, pointer 0xd6f37, code 0xd6fa9 (14 strings): 791411ca9346
 list 0 3: table 0x738a8, pointer 0xd6f3a, code 0xd6fa9 (14 strings): 1d4ee73c2c83
 
+# Game
+name abec9e3daedb, number 50066, version 1.3 (decimal)
+high scores (5, unit 1000000): ab1099e409c3
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 357041, free 483745, unknown 207790
 page 0 (0x0): free 16247

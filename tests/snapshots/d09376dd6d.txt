@@ -1312,6 +1312,11 @@ diag 0 1: table 0x6c806, pointer 0x7a3eb, code 0x7a406 (134 strings): 65e06927ae
 diag 0 2: table 0x6cbf9, pointer 0x7a3ee, code 0x7a406 (134 strings): f756be834210
 code 0 -: table -, pointer -, code - (62 strings): 63df9249cc57
 
+# Game
+name 9f81a3c6bc58, number 50020, version 5 (number)
+high scores (5, unit 1000000): 0925db0c8aec
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 253851, free 24954, unknown 245483
 page 0 (0x20): free 545

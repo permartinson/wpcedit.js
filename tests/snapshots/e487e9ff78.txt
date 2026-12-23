@@ -1717,6 +1717,11 @@ diag 0 1: table 0x6c878, pointer 0x7a41c, code 0x7a43a (145 strings): 7e9b8219c5
 diag 0 2: table 0x6cc8c, pointer 0x7a41f, code 0x7a43a (145 strings): 94c82f07ad3e
 diag 0 3: table 0x6d2a2, pointer 0x7a422, code 0x7a43a (145 strings): 0741c6d4913d
 
+# Game
+name e7bd33844a8d, number 20020, version 7 (number)
+high scores (5, unit 1000000): 79155ae02c9a
+in some countries (1): 6c1d55c70359
+
 # Space
 used 336270, free 5609, unknown 182409
 page 1 (0x21): free 375

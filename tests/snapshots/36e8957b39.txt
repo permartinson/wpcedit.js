@@ -65,6 +65,11 @@ diag 0 0: table 0x20db9, pointer 0x3a449, code 0x3a467 (113 strings): 0d842f9206
 diag 0 1: table 0x214bd, pointer 0x3a44c, code 0x3a467 (113 strings): 54f6a51dd974
 diag 0 2: table 0x2185b, pointer 0x3a44f, code 0x3a467 (113 strings): e19f0f67a7df
 
+# Game
+name 7b1ace82e56e, number 50002, version 7 (number)
+high scores (5, unit 10000): b74f5db6b5d8
+in some countries (1): ece826622b2d
+
 # Space
 used 41722, free 117391, unknown 103031
 page 0 (0x30): free 9185

@@ -2020,6 +2020,11 @@ list 0 2: table 0x7b8bf, pointer 0xc1053, code 0xc10c5 (27 strings): 94aa2e72c79
 list 0 3: table 0x7f90c, pointer 0xc1056, code 0xc10c5 (27 strings): a3b3d96448f9
 code 0 -: table -, pointer -, code - (12 strings): 34c3e892df3d
 
+# Game
+name be33005fa288, number 50065, version 1.0 (decimal)
+high scores (5, unit 1000000): c9c83d0741e5
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 541885, free 238517, unknown 268174
 page 0 (0x0): free 10574

@@ -1531,6 +1531,11 @@ diag 0 1: table 0x74d64, pointer 0x7a34a, code 0x7a368 (247 strings): fd5ce477fd
 diag 0 2: table 0x7524c, pointer 0x7a34d, code 0x7a368 (247 strings): a6fec8e02417
 diag 0 3: table 0x75bd8, pointer 0x7a350, code 0x7a368 (247 strings): 93345194fac9
 
+# Game
+name 519b238f1056, number 50044, version 1.2 (decimal)
+high scores (5, unit 1000000): 949462b0ed7c
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 352747, free 5010, unknown 166531
 page 0 (0x20): free 31

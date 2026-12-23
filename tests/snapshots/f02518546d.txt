@@ -1344,6 +1344,11 @@ diag 0 1: table 0x6c8a4, pointer 0x7a2cd, code 0x7a2eb (148 strings): fe6fb1d5dc
 diag 0 2: table 0x6ccbe, pointer 0x7a2d0, code 0x7a2eb (148 strings): cc5308291e43
 diag 0 3: table 0x6d2da, pointer 0x7a2d3, code 0x7a2eb (148 strings): fcc856f7d0a4
 
+# Game
+name 92d3aa776a8a, number 50022, version 5 (number)
+high scores (5, unit 1000000): ec8e5d6e6dac
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 345683, free 42144, unknown 136461
 page 0 (0x20): free 290

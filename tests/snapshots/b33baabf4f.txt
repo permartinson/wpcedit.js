@@ -1837,6 +1837,11 @@ diag 0 2: table 0xf53e9, pointer 0xfa3f0, code 0xfa40b (268 strings): 70b0708ab0
 diag 0 3: table 0xf5e2e, pointer 0xfa3f3, code 0xfa40b (268 strings): c60e16d7ee51
 code 0 -: table -, pointer -, code - (14 strings): 6a140ecfd71e
 
+# Game
+name f77d6395896a, number 50062, version 1.4 (decimal)
+high scores (5, unit 1000000): c67ae146a73e
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 418044, free 358362, unknown 272170
 page 0 (0x0): free 165

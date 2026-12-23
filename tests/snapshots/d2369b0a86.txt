@@ -357,6 +357,11 @@ diag 0 0: table 0x74001, pointer 0x7a2ad, code 0x7a2cb (247 strings): 89129cae13
 diag 0 1: table 0x74d64, pointer 0x7a2b0, code 0x7a2cb (247 strings): fd5ce477fdcc
 diag 0 2: table 0x7524c, pointer 0x7a2b3, code 0x7a2cb (247 strings): a6fec8e02417
 
+# Game
+name 26808dd8f00b, number 10007, version 1.1 (decimal)
+high scores (5, unit 1): b224a998b008
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 89978, free 310167, unknown 124143
 page 0 (0x20): free 14031

@@ -1258,6 +1258,11 @@ diag 0 1: table 0x74d39, pointer 0x7a30f, code 0x7a32d (243 strings): 9e061c6201
 diag 0 2: table 0x75219, pointer 0x7a312, code 0x7a32d (243 strings): c9ef2819bee0
 diag 0 3: table 0x75b9d, pointer 0x7a315, code 0x7a32d (243 strings): 8f1a15d8d3d3
 
+# Game
+name e8a22282e500, number 50051, version 1.0 (decimal)
+high scores (5, unit 1000000): 1df90eedf6b3
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 288938, free 29468, unknown 205882
 page 0 (0x20): free 16

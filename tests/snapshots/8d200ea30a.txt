@@ -65,6 +65,11 @@ diag 0 0: table 0x20db9, pointer 0x3a2e5, code 0x3a303 (113 strings): 0d842f9206
 diag 0 1: table 0x214bd, pointer 0x3a2e8, code 0x3a303 (113 strings): 54f6a51dd974
 diag 0 2: table 0x2185b, pointer 0x3a2eb, code 0x3a303 (113 strings): e19f0f67a7df
 
+# Game
+name d4435b9da42a, number 50003, version 9 (number)
+high scores (5, unit 10000): e6cb41555b45
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 41450, free 116236, unknown 104458
 page 0 (0x30): free 16155

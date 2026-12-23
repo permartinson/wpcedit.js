@@ -1447,6 +1447,11 @@ diag 0 2: table 0x6cebe, pointer 0x7a2e8, code 0x7a303 (171 strings): 131d9bdaa9
 diag 0 3: table 0x6d588, pointer 0x7a2eb, code 0x7a303 (171 strings): aff4518f06f5
 code 0 -: table -, pointer -, code - (60 strings): aac57a76a2ad
 
+# Game
+name d69b96291d7b, number 50028, version 4 (number)
+high scores (5, unit 1000000): 8bf22947ddff
+in some countries (0): da39a3ee5e6b
+
 # Space
 used 313448, free 15163, unknown 195677
 page 1 (0x21): free 1151
