@@ -10,7 +10,7 @@ import type { GameDirectory } from "./directory.js";
  * the page of a list of choices, and a 3-byte pointer to the function that
  * shows the value.
  */
-export interface Adjustment {
+export interface AdjustmentEntry {
   /** The position in the ROM. The default comes first. */
   readonly address: number;
   readonly defaultValue: number;
@@ -23,7 +23,7 @@ export interface Adjustment {
 /** In the game's code and lists, this bit in a number means one of the adjustments all games have. */
 export const SYSTEM_ADJUSTMENT = 0x80;
 
-export function readAdjustment(rom: RomData, address: number): Adjustment {
+export function readAdjustment(rom: RomData, address: number): AdjustmentEntry {
   return {
     address,
     defaultValue: rom.wordAt(address),
@@ -34,7 +34,7 @@ export function readAdjustment(rom: RomData, address: number): Adjustment {
 }
 
 /** The adjustments that all games have, in order, as the system code has them. */
-export function readSystemAdjustments(rom: RomData, directory: GameDirectory): Adjustment[] {
+export function readSystemAdjustments(rom: RomData, directory: GameDirectory): AdjustmentEntry[] {
   const { entries, count } = directory.adjustments;
   return Array.from({ length: count }, (_, number) =>
     readAdjustment(rom, entries + ADJUSTMENT_LENGTH * number),

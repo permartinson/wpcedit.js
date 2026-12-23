@@ -2,12 +2,14 @@ import { FIXED_PAGE } from "../rom/layout.js";
 import { findPattern } from "../rom/pattern.js";
 import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
-import { SYSTEM_ADJUSTMENT } from "./adjustments.js";
+import { SYSTEM_ADJUSTMENT } from "./adjustmentEntries.js";
 import { PRESET_POINTER_LENGTH } from "./directory.js";
 import type { DirectoryTable, GameDirectory } from "./directory.js";
 
-/** One line in a preset: a new value for an adjustment that all games have. */
+/** One line in a preset: a new value for an adjustment. */
 export interface PresetValue {
+  /** True for an adjustment that all games have, false for one of the game's own. */
+  readonly isSystem: boolean;
   /** The number of the adjustment. */
   readonly number: number;
   /** The position of the value (2 bytes). */
@@ -96,7 +98,7 @@ function hasGermanPresets(rom: RomData): boolean {
   return flags === undefined || (rom.byteAt(flags) & rom.byteAt(check + GERMAN_CHECK_BIT)) === 0;
 }
 
-/** The values that some presets, run in order, give to the adjustments all games have. */
+/** The values that some presets, run in order, give to adjustments. */
 export function runPresets(
   rom: RomData,
   { systemPresets, gamePresets }: GameDirectory,
@@ -120,8 +122,12 @@ export function runPresets(
         const next = rom.byteAt(position + 1);
         const isSystem = (next & SYSTEM_ADJUSTMENT) !== 0;
         run(isSystem ? systemPresets : gamePresets, next & ~SYSTEM_ADJUSTMENT);
-      } else if (target & SYSTEM_ADJUSTMENT) {
-        values.push({ number: target & ~SYSTEM_ADJUSTMENT, address: position + 1 });
+      } else {
+        values.push({
+          isSystem: (target & SYSTEM_ADJUSTMENT) !== 0,
+          number: target & ~SYSTEM_ADJUSTMENT,
+          address: position + 1,
+        });
       }
     }
     running.delete(start);

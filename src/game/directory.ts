@@ -22,6 +22,8 @@ export interface GameDirectory {
   readonly championInitials: number;
   /** The adjustments that all games have. */
   readonly adjustments: DirectoryTable;
+  /** The game's own adjustments. */
+  readonly gameAdjustments: DirectoryTable;
   /** The lists of adjustments that a preset sets: the system's, and the game's own. */
   readonly systemPresets: DirectoryTable;
   readonly gamePresets: DirectoryTable;
@@ -137,7 +139,10 @@ export function asciiAt(rom: RomData, position: number, length: number): string 
   return String.fromCharCode(...rom.data.subarray(position, position + length));
 }
 
-type Tables = Pick<GameDirectory, "adjustments" | "systemPresets" | "gamePresets">;
+type Tables = Pick<
+  GameDirectory,
+  "adjustments" | "gameAdjustments" | "systemPresets" | "gamePresets"
+>;
 
 function findAdjustments(rom: RomData, strings: number): Tables | undefined {
   for (const offset of ADJUSTMENTS_OFFSETS) {
@@ -147,7 +152,7 @@ function findAdjustments(rom: RomData, strings: number): Tables | undefined {
     const systemPresets = readTable(rom, pointer + SYSTEM_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
     const gamePresets = readTable(rom, pointer + GAME_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
     if (adjustments && gameAdjustments && systemPresets && gamePresets) {
-      return { adjustments, systemPresets, gamePresets };
+      return { adjustments, gameAdjustments, systemPresets, gamePresets };
     }
   }
   return undefined;

@@ -1,8 +1,8 @@
 import { findPattern } from "../rom/pattern.js";
 import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
-import { findReplacements, readAdjustment, readSystemAdjustments } from "./adjustments.js";
-import type { Adjustment } from "./adjustments.js";
+import { findReplacements, readAdjustment, readSystemAdjustments } from "./adjustmentEntries.js";
+import type { AdjustmentEntry } from "./adjustmentEntries.js";
 import { asciiAt, CHAMPION_INITIALS_LENGTH } from "./directory.js";
 import type { GameDirectory } from "./directory.js";
 import { countryPresets, runPresets } from "./presets.js";
@@ -57,10 +57,11 @@ const SHOW_SCORE: BytePattern = [
   0x23,
 ];
 const SHOW_SCORE_OFFSET = 6;
+const SHOW_SCORE_LENGTH = 10;
 
 /** Finds the high scores, or gives undefined if anything about them isn't as expected. */
 export function readHighScores(rom: RomData, directory: GameDirectory): HighScoreData | undefined {
-  const unit = findUnit(rom);
+  const unit = findScoreFormat(rom)?.unit;
   const backups = findBackups(rom, directory);
   if (unit === undefined || backups === undefined) {
     return undefined;
@@ -89,15 +90,24 @@ export function readHighScores(rom: RomData, directory: GameDirectory): HighScor
   };
 }
 
+/** How the game has a score in its memory, with two digits in each byte. */
+export interface ScoreFormat {
+  readonly length: number;
+  /** What 1 in an adjustment stands for on the display. */
+  readonly unit: number;
+}
+
 /** The 5-bit offset of STD tells how many digits come after the 2 bytes in the score. */
-function findUnit(rom: RomData): number | undefined {
+export function findScoreFormat(rom: RomData): ScoreFormat | undefined {
   const [code, ...others] = findPattern(rom, SHOW_SCORE);
   if (code === undefined || others.length > 0) {
     return undefined;
   }
   const offset = rom.byteAt(code + SHOW_SCORE_OFFSET);
   const bytesFromEnd = 0x20 - offset;
-  return bytesFromEnd >= 2 && bytesFromEnd <= 0x10 ? 100 ** (bytesFromEnd - 2) : undefined;
+  return bytesFromEnd >= 2 && bytesFromEnd <= 0x10
+    ? { length: rom.byteAt(code + SHOW_SCORE_LENGTH), unit: 100 ** (bytesFromEnd - 2) }
+    : undefined;
 }
 
 /**
@@ -105,12 +115,12 @@ function findUnit(rom: RomData): number | undefined {
  * shown the same way and go from 0 to 9990. The game's own versions of them
  * are used where it has any.
  */
-function findBackups(
+export function findBackups(
   rom: RomData,
   directory: GameDirectory,
-): { first: number; adjustments: Adjustment[] } | undefined {
+): { first: number; adjustments: AdjustmentEntry[] } | undefined {
   const all = readSystemAdjustments(rom, directory);
-  const isBackup = (adjustment: Adjustment | undefined, showFunction: number | undefined) =>
+  const isBackup = (adjustment: AdjustmentEntry | undefined, showFunction: number | undefined) =>
     adjustment?.lowest === BACKUP_LOWEST &&
     adjustment.highest === BACKUP_HIGHEST &&
     adjustment.showFunction === showFunction;
@@ -137,12 +147,14 @@ function scoreAddresses(
   directory: GameDirectory,
   presets: readonly number[],
   first: number,
-  adjustments: readonly Adjustment[],
+  adjustments: readonly AdjustmentEntry[],
 ): number[][] {
   const values = runPresets(rom, directory, presets);
   return adjustments.map(({ address }, place) => [
     address,
-    ...values.filter(({ number }) => number === first + place).map((value) => value.address),
+    ...values
+      .filter(({ isSystem, number }) => isSystem && number === first + place)
+      .map((value) => value.address),
   ]);
 }
 
@@ -170,6 +182,6 @@ function bcdAt(rom: RomData, position: number): number {
 }
 
 /** The number whose decimal digits are the hex digits of the value, or NaN. */
-function fromBcd(value: number): number {
+export function fromBcd(value: number): number {
   return Number(value.toString(16).replace(/[a-f]/, "x"));
 }
