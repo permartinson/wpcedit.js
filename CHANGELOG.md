@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
 ### Added
 - `rom.game`: the name, number and version of the game, as in its service menu. `editName()` and `editVersion()` change the name and the version. The version is the one that the game shows, which in 27 of the 59 tested ROMs isn't the one in the checksum.
 - `rom.highScores`: the champion and high scores 1-4 that the game starts with after a factory reset, with initials, whole scores and the highest score that each place can have. `edit()` and `editAll()` change them, in every list that the game has for different countries. `variants` has the scores that some games use in some countries.
@@ -213,7 +215,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/permartinson/wpcedit.js/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/permartinson/wpcedit.js/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/permartinson/wpcedit.js/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/permartinson/wpcedit.js/compare/v1.3.1...v1.3.2
