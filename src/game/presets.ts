@@ -1,3 +1,4 @@
+import { FIXED_PAGE } from "../rom/layout.js";
 import { findPattern } from "../rom/pattern.js";
 import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
@@ -37,7 +38,26 @@ const COMMON_PRESET = 1;
 const OLDEST_COUNTRY_PRESETS: readonly number[] = [7, 8, 9, 10];
 /** With two of the settings for Germany, the system code runs one more preset. */
 const GERMAN_PRESET = 9;
-const SECOND_GERMAN_PRESET = 47;
+const SECOND_GERMAN_PRESET = 32;
+/**
+ * In newer system versions, a bit in the game's directory turns the German
+ * presets off: CMPA #$89; BNE; LDB [pointer]; BITB #bit; BNE
+ */
+const GERMAN_CHECK: BytePattern = [
+  0x81,
+  0x89,
+  0x26,
+  0x08,
+  0xe6,
+  0x9f,
+  null,
+  null,
+  0xc5,
+  null,
+  0x26,
+];
+const GERMAN_CHECK_POINTER = 6;
+const GERMAN_CHECK_BIT = 9;
 
 /**
  * The presets that the system code runs, in order, at a factory reset, for
@@ -53,10 +73,27 @@ export function countryPresets(rom: RomData): number[][] {
           (_, country) =>
             rom.byteAt(table + COUNTRY_LENGTH * country + COUNTRY_PRESET) & ~SYSTEM_ADJUSTMENT,
         );
+  if (!hasGermanPresets(rom)) {
+    const others = numbers.filter((number) => number !== GERMAN_PRESET);
+    return [...[...new Set(others)].map((number) => [COMMON_PRESET, number]), [COMMON_PRESET]];
+  }
   return [
     ...[...new Set(numbers)].map((number) => [COMMON_PRESET, number]),
     [COMMON_PRESET, GERMAN_PRESET, SECOND_GERMAN_PRESET],
   ];
+}
+
+function hasGermanPresets(rom: RomData): boolean {
+  const { value: check } = findPattern(rom, GERMAN_CHECK).next();
+  if (check === undefined) {
+    return true;
+  }
+  const pointer = rom.addresses.toPosition(rom.wordAt(check + GERMAN_CHECK_POINTER), FIXED_PAGE);
+  const flags =
+    pointer === undefined
+      ? undefined
+      : rom.addresses.toPosition(rom.wordAt(pointer), rom.byteAt(pointer + 2));
+  return flags === undefined || (rom.byteAt(flags) & rom.byteAt(check + GERMAN_CHECK_BIT)) === 0;
 }
 
 /** The values that some presets, run in order, give to the adjustments all games have. */
