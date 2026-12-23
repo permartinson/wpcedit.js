@@ -13,7 +13,7 @@ export type { BmpOptions, BmpReadOptions, DmdImageData, PixelOptions } from "./i
 export { Rom } from "./rom/Rom.js";
 export type { GameInfo } from "./game/GameInfo.js";
 export type { VersionStyle } from "./game/version.js";
-export type { HighScore, HighScores } from "./game/HighScores.js";
+export type { HighScore, HighScoreChange, HighScores } from "./game/HighScores.js";
 export type { Font } from "./images/Font.js";
 export type { FullFrameEditOptions, FullFrameInfo } from "./images/FullFrameEditor.js";
 export type { FullFrames } from "./images/FullFrames.js";

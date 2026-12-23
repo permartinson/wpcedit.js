@@ -8,9 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `rom.game`: the name, number and version of the game, as in its service menu. The version is the one that the game shows, which in 27 of the 59 tested ROMs isn't the one in the checksum.
-- `rom.highScores`: the champion and high scores 1-4 that the game starts with after a factory reset, with initials, whole scores and the highest score that each place can have. `variants` has the scores that some games use in some countries.
+- `rom.game`: the name, number and version of the game, as in its service menu. `editName()` and `editVersion()` change the name and the version. The version is the one that the game shows, which in 27 of the 59 tested ROMs isn't the one in the checksum.
+- `rom.highScores`: the champion and high scores 1-4 that the game starts with after a factory reset, with initials, whole scores and the highest score that each place can have. `edit()` and `editAll()` change them, in every list that the game has for different countries. `variants` has the scores that some games use in some countries.
+- The codes `invalid-score` and `invalid-version` of `WpcEditError`.
 - The snapshot files have a new section, "Game". The rest of them is unchanged.
+
+### Changed
+- `rom.checksum.update()` can be called without a version, and then keeps the one that the checksum has.
+
+### Fixed
+- The documentation of `rom.checksum.update()` said that the game always shows the version in the checksum. Games with a version such as 1.0 or 1.09 don't: use `rom.game.editVersion()`.
 
 ## [1.5.0] - 2026-12-22
 

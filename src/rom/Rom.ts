@@ -1,6 +1,7 @@
 import { findDirectory } from "../game/directory.js";
 import type { GameDirectory } from "../game/directory.js";
 import { GameInfo } from "../game/GameInfo.js";
+import type { GameHost } from "../game/GameInfo.js";
 import { HighScores } from "../game/HighScores.js";
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
@@ -98,7 +99,14 @@ export class Rom {
       space: this.space,
       write: (writes) => this.write(writes),
     });
-    const gameHost = { rom: this.ctx.rom, directory: () => this.directory };
+    const gameHost: GameHost = {
+      rom: this.ctx.rom,
+      space: this.space,
+      checksum: this.checksum,
+      original: () => this.original,
+      directory: () => this.directory,
+      write: (writes) => this.write(writes),
+    };
     this.game = new GameInfo(gameHost);
     this.highScores = new HighScores(gameHost);
     this.reload(data);

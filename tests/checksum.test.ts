@@ -28,6 +28,15 @@ describe("update()", () => {
     }
   });
 
+  test("keeps the version when none is given", () => {
+    const checksum = romWithSum(0x1234);
+    checksum.update(94);
+    expect(checksum.update()).toBe(0);
+    expect(checksum.update(undefined, true)).toBe(1);
+    expect(checksum.isValid).toBe(true);
+    expect(checksum.stored & 0xff).toBe(0x94);
+  });
+
   test("finds a checksum when the old delta is high, or turns off the check", () => {
     for (const delta of [0xfffe, 0x00ff]) {
       const checksum = romWithSum(0x1234, delta);

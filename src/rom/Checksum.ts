@@ -44,14 +44,17 @@ export class RomChecksum {
   }
 
   /**
-   * Writes a new checksum for the version number (for example 12 for 1.2)
-   * to the ROM. Returns 1 if the ROM changed, 0 if no update was needed and
-   * -1 if no checksum was found.
+   * Writes a new checksum to the ROM. Its last byte is the version (for
+   * example 12 for 1.2, or for L-12), and stays as it is if no version is
+   * given. Older games show that byte as their version, but newer ones have
+   * their version somewhere else: see `rom.game.editVersion()`. Returns 1 if
+   * the ROM changed, 0 if no update was needed and -1 if no checksum was
+   * found.
    */
-  public update(version: number, force = false): number {
-    // The game shows the low byte of the checksum in hex as its version.
-    const versionByte = parseInt(version.toString(), 16);
-    if (this.isValid && versionByte === (this.stored & 0xff) && !force) {
+  public update(version?: number, force = false): number {
+    const storedByte = this.stored & 0xff;
+    const versionByte = version === undefined ? storedByte : parseInt(version.toString(), 16);
+    if (this.isValid && versionByte === storedByte && !force) {
       return 0;
     }
     const found = this.findChecksum(versionByte);
