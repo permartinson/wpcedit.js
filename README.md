@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -65,6 +65,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
 - `rom.game`: the name, number and version of the game, see [Name and version](#name-and-version).
 - `rom.highScores`: the high scores that the game starts with, see [High scores](#high-scores).
+- `rom.adjustments`: the adjustments in the service menu, with their default values, see [Adjustments](#adjustments).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
@@ -258,7 +259,34 @@ rom.checksum.update();
 - **The game keeps its high scores in its battery-backed memory.** New ones show only after a factory reset, which also resets the adjustments.
 - `edit(index, change)` and `editAll(changes)` change the initials, the score or both. The initials are 3 characters, A-Z or space. A score has to be a multiple of `unit`, between `minScore` and `maxScore`, and not higher than the one in the place above. Use `editAll()` when several scores change at once.
 - `variants`: some games have other scores for some countries, which are set with switches on the CPU board. This is a list of them, five scores each, and empty in most games. A new score applies to all countries, so after a change `variants` is empty.
-- The game's own champions, such as Castle Champion in Medieval Madness, aren't included.
+- The game's own champions, such as Castle Champion in Medieval Madness, aren't included. They are [adjustments](#adjustments).
+
+## Adjustments
+
+`rom.adjustments` has the adjustments in the service menu, and the values that they have after a factory reset. `rom.adjustments.game` is the game's own and `rom.adjustments.standard` the ones that all games have, in the order of the menu:
+
+```ts
+const adjustment = rom.adjustments.game[10];
+adjustment.number;       // 11
+adjustment.name;         // "TROLL DIFFICULTY"
+adjustment.defaultValue; // 1
+adjustment.min;          // 0
+adjustment.max;          // 2
+adjustment.step;         // 1
+adjustment.choices;      // ["EASY", "MEDIUM", "HARD"], or undefined if the values are numbers
+adjustment.format(1);    // "MEDIUM"
+```
+
+- **These are factory values.** A machine that is set up keeps its own values in its battery-backed memory. The adjustments can be read, but not changed.
+- `choices` has the names of the values from `min` to `max`, so the first one is for `min`, which isn't always 0.
+- `format(value)` shows a value as the menu does, for example `3`, `15 MINUTES`, `OFF`, `10%` or `50,000,000`. The library gets the text by running the game's own function for it. Where that depends on more than the value, in most of the ticket adjustments of Slugfest, the text is only the number. A number on its own has no zeros before it (the game shows `03`), and a date is shown as `MONTH DAY, YEAR`.
+- Scores are whole, as on the display.
+- `defaultValue` is for the USA. The country is set with switches on the CPU board, and `defaultVariants` has the other values that the adjustment gets in some countries.
+- `defaultDependsOn` is `undefined` if the default value is the same everywhere, `country` if `defaultVariants` has other values, and `pricing` for prices and coins. The game sets those in its own way, so a machine can have a value that isn't in `defaultValue` or `defaultVariants`, also in the USA.
+- `defaultValue` can be outside `min` and `max`: Theatre of Magic has such a value in some countries. `format()` shows it too.
+- The names and texts are the ones in `rom.strings`, in English, so a changed string shows here too.
+
+The default values were compared with the memory of 59 ROMs after a factory reset in the WPC-EMU emulator, for all 16 country settings. All but the ones for prices and coins were the same. If the adjustments can't be found in a ROM, both lists are empty.
 
 ## Free space
 
