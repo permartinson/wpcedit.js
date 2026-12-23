@@ -1,25 +1,14 @@
 /**
- * Runs the game's own code for drawing a full frame image, on the processor
- * of WPC-EMU, to compare with what the library decodes.
+ * Runs the game's own code for drawing a full frame image or showing an
+ * adjustment, on the processor of WPC-EMU, to compare with the library.
  */
-import { createRequire } from "node:module";
 import { FULL_FRAME_BYTES } from "../../src/decoding/display.js";
 import { FIXED_ADDRESS, FIXED_PAGE, PAGE_LENGTH } from "../../src/rom/layout.js";
 import { findPattern } from "../../src/rom/pattern.js";
 import type { BytePattern } from "../../src/rom/pattern.js";
 import type { RomData } from "../../src/rom/RomData.js";
 import type { Rom } from "../../src/WPCEdit.js";
-
-interface Cpu {
-  regPC: number;
-  regS: number;
-  regX: number;
-  regY: number;
-  step(): number;
-}
-const { getInstance } = createRequire(import.meta.url)("wpc-emu/lib/boards/up/cpu6809.js") as {
-  getInstance(write: (a: number, v: number) => void, read: (a: number) => number): Cpu;
-};
+import { makeCpu } from "./cpu.js";
 
 /** What the drawing code expects in the registers. */
 interface DrawingCall {
@@ -56,8 +45,14 @@ const DISPLAY = 0x3800;
 const STACK = 0x1f00;
 const RETURN_ADDRESS = 0x100;
 /** Where the games keep the number of the current page. */
-const CURRENT_PAGE = [0x11, 0x12, 0x14];
+const CURRENT_PAGE = [0x11, 0x12, 0x13, 0x14];
 const MOST_STEPS = 60_000;
+/** The function that shows an adjustment prints it when B is 2. */
+const PRINT = 2;
+/** The games make the text that they print at the start of the memory. */
+const LONGEST_TEXT = 40;
+/** Somewhere here, they have the sign between the thousands, which a country can change. */
+const PRINT_SETTINGS = { start: 0x300, end: 0x400 };
 
 function findCall(rom: Rom, index: number): DrawingCall | undefined {
   const { rom: data, frames } = rom.context;
@@ -135,7 +130,7 @@ export function drawWithGameCode(
   setWord(STACK, RETURN_ADDRESS);
   CURRENT_PAGE.forEach((address) => (ram[address] = page));
 
-  const cpu = getInstance(write, read);
+  const cpu = makeCpu(write, read);
   cpu.regPC = toWpcAddress(position);
   cpu.regS = STACK;
   cpu.regX = takes === "number" ? DISPLAY : image.address;
@@ -144,6 +139,28 @@ export function drawWithGameCode(
     cpu.step();
     if (cpu.regPC === RETURN_ADDRESS) {
       return ram.slice(DISPLAY, DISPLAY + FULL_FRAME_BYTES);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The text that the function at the position prints for a value, in a
+ * machine where the rest of the memory is empty, or undefined if it doesn't return.
+ */
+export function printWithGameCode(rom: Rom, position: number, value: number): string | undefined {
+  const { rom: data } = rom.context;
+  const { address, page } = data.addresses.toPointer(position);
+  const { ram, read, write } = makeMemory(data, page);
+  CURRENT_PAGE.forEach((at) => (ram[at] = page));
+  ram.fill(",".charCodeAt(0), PRINT_SETTINGS.start, PRINT_SETTINGS.end);
+  ram.set([RETURN_ADDRESS >> 8, RETURN_ADDRESS & 0xff], STACK);
+  const cpu = makeCpu(write, read);
+  Object.assign(cpu, { regPC: address, regS: STACK, regU: value, regB: PRINT, regDP: 0 });
+  for (let steps = 0; steps < MOST_STEPS; steps++) {
+    cpu.step();
+    if (cpu.regPC === RETURN_ADDRESS) {
+      return String.fromCharCode(...ram.subarray(0, LONGEST_TEXT)).replace(/\0.*/s, "");
     }
   }
   return undefined;
