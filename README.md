@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites) and the texts, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with the texts. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -63,6 +63,8 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`, `encodings`: change images, see [Changing images](#changing-images).
 - `rom.fonts`: an array with one `Font` per font or sprite table.
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
+- `rom.game`: the name, number and version of the game, see [Name and version](#name-and-version).
+- `rom.highScores`: the high scores that the game starts with, see [High scores](#high-scores).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
@@ -91,7 +93,7 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 - `calculated`: the checksum calculated from the ROM data.
 - `isValid`: `true` if they match.
 - `delta`: the fixup bytes that make the checksum come out right.
-- `update(version, force = false)`: finds a new checksum and delta and writes them to the ROM. The low byte of the checksum is the game's version number, written as decimal digits in hex: pass `12` for version 1.2. Returns 1 if the ROM changed, 0 if the checksum was already correct for that version (unless `force` is true), and -1 if no checksum was found.
+- `update(version?, force = false)`: finds a new checksum and delta and writes them to the ROM. The low byte of the checksum is a version number, written as decimal digits in hex: pass `12` for version 1.2 or L-12, or nothing to keep the one it has. Older games show it as their version. Games with a version such as 1.0 show another one, which `rom.game.editVersion()` changes. Returns 1 if the ROM changed, 0 if the checksum was already correct for that version (unless `force` is true), and -1 if no checksum was found.
 - `disable()`: sets the delta to 0x00FF, which turns off the checksum test (and some other startup tests) in the game. Returns 1 if the ROM changed, otherwise 0. When the modified ROM is ready, write a correct checksum with `update()`, so that the game warns you about errors.
 
 `update()` and `disable()` change the ROM: `rom.isModified` becomes `true`, and `rom.toBytes()` gives the new data.
@@ -103,8 +105,10 @@ When something isn't possible the library throws a `WpcEditError`, and nothing i
 | `code` | Meaning |
 |---|---|
 | `not-a-wpc-rom` | The file isn't a WPC ROM, or its images can't be found. |
-| `not-found` | There is no such string, image, glyph or table. |
-| `invalid-text` | The text can't be a string in the ROM. |
+| `not-found` | There is no such string, image, glyph, table or high score. |
+| `invalid-text` | The text can't be a string, a name or initials in the ROM. |
+| `invalid-score` | The game can't have the high score: see [High scores](#high-scores). |
+| `invalid-version` | The game can't show the version: see [Name and version](#name-and-version). |
 | `invalid-image` | The ROM can't hold the image: its size, mask, XOR data or number of planes. |
 | `invalid-bmp` | The file isn't a BMP that `DmdImage.fromBmp()` can read. |
 | `invalid-address` | `move()` can't point to the address. |
@@ -217,6 +221,44 @@ const changed = rom.toBytes();
 ```
 
 The checksum is not updated by these operations: call `rom.checksum.update()` when you are done.
+
+## Name and version
+
+`rom.game` is what the game shows about itself in its service menu:
+
+```ts
+rom.game.name;         // "MEDIEVAL MADNESS"
+rom.game.number;       // "50059"
+rom.game.version;      // "1.0", or "5" in a game that shows L-5
+rom.game.versionStyle; // "decimal" for 1.0, "number" for 5
+
+rom.game.editName("MY MADNESS");
+rom.game.editVersion("1.1");
+```
+
+- `editName(name)`: 1-16 ASCII characters, but not `#`, `%` or `\`, which the game replaces with something else. A longer name than before is written in [free space](#free-space). Only the name in the service menu changes, not the one in images and other texts.
+- `editVersion(version)`: a number from 0 to 99, with one or two decimals if `versionStyle` is `decimal`. Letters that the game shows around the version, such as L, LX or R, can't be changed. It also writes a new checksum, so that the checksum is right for the ROM as it is then. If you change something else after it, call `rom.checksum.update()` without a version.
+
+What the library can't find in a ROM is `undefined`.
+
+## High scores
+
+`rom.highScores` has the champion (0) and high scores 1-4 that the game starts with:
+
+```ts
+rom.highScores.count;  // 5, or 0 if they can't be found
+rom.highScores.unit;   // 1000000: every score is a multiple of this
+rom.highScores.get(0); // { initials: "SLL", score: 52000000, minScore: 0, maxScore: 120000000 }
+
+rom.highScores.edit(0, { initials: "PER", score: 60_000_000 });
+rom.highScores.editAll([{ score: 90_000_000 }, { score: 80_000_000 }, {}, {}, { initials: "ANN" }]);
+rom.checksum.update();
+```
+
+- **The game keeps its high scores in its battery-backed memory.** New ones show only after a factory reset, which also resets the adjustments.
+- `edit(index, change)` and `editAll(changes)` change the initials, the score or both. The initials are 3 characters, A-Z or space. A score has to be a multiple of `unit`, between `minScore` and `maxScore`, and not higher than the one in the place above. Use `editAll()` when several scores change at once.
+- `variants`: some games have other scores for some countries, which are set with switches on the CPU board. This is a list of them, five scores each, and empty in most games. A new score applies to all countries, so after a change `variants` is empty.
+- The game's own champions, such as Castle Champion in Medieval Madness, aren't included.
 
 ## Free space
 
