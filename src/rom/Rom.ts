@@ -1,3 +1,4 @@
+import { Adjustments } from "../game/Adjustments.js";
 import { findDirectory } from "../game/directory.js";
 import type { GameDirectory } from "../game/directory.js";
 import { GameInfo } from "../game/GameInfo.js";
@@ -70,6 +71,8 @@ export class Rom {
   public readonly game: GameInfo;
   /** The high scores that the game starts with after a factory reset. */
   public readonly highScores: HighScores;
+  /** The adjustments in the service menu, with their default values. */
+  public readonly adjustments: Adjustments;
 
   private constructor(data: Uint8Array) {
     this.original = data.slice();
@@ -109,6 +112,7 @@ export class Rom {
     };
     this.game = new GameInfo(gameHost);
     this.highScores = new HighScores(gameHost);
+    this.adjustments = new Adjustments({ ...gameHost, strings: this.strings });
     this.reload(data);
   }
 
@@ -217,6 +221,7 @@ export class Rom {
     this.space.invalidate();
     this.directory = findDirectory(ctx.rom);
     this.highScores.invalidate();
+    this.adjustments.invalidate();
   }
 
   /** Everything the library knows in the ROM, for the map in `space`. */

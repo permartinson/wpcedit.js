@@ -39,6 +39,8 @@ function count(rom: Rom): Counts {
     fullFrames: rom.fullFrames.count,
     languages: rom.strings.languages,
     strings: rom.strings.tables().reduce((sum, { entries }) => sum + entries.length, 0),
+    gameAdjustments: rom.adjustments.game.length,
+    standardAdjustments: rom.adjustments.standard.length,
   };
 }
 
@@ -79,9 +81,12 @@ describe.each(romFiles)("%s", (name) => {
   const rom = loadRom(name);
   const known = knownRoms.get(id);
 
-  test.skipIf(known === undefined)("has as many images, fonts and strings as it should", () => {
-    expect(count(rom)).toEqual(known?.counts);
-  });
+  test.skipIf(known === undefined)(
+    "has as many images, fonts, strings and adjustments as it should",
+    () => {
+      expect(count(rom)).toEqual(known?.counts);
+    },
+  );
 
   test("has reasonable images, fonts and strings", () => {
     expect(oddGlyphs(rom)).toEqual(ODD_GLYPHS[id] ?? []);

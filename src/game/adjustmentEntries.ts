@@ -3,7 +3,7 @@ import type { BytePattern } from "../rom/pattern.js";
 import type { RomData } from "../rom/RomData.js";
 import { followPointer } from "../tables/pointers.js";
 import { ADJUSTMENT_LENGTH } from "./directory.js";
-import type { GameDirectory } from "./directory.js";
+import type { DirectoryTable, GameDirectory } from "./directory.js";
 
 /**
  * An adjustment: default, lowest, highest and step (2 bytes each), a 0x00 or
@@ -16,26 +16,48 @@ export interface AdjustmentEntry {
   readonly defaultValue: number;
   readonly lowest: number;
   readonly highest: number;
+  readonly step: number;
+  /**
+   * The list of what the values are called: a 2-byte string number for each,
+   * from the lowest. Undefined if the value is a number.
+   */
+  readonly choices: number | undefined;
   /** The function that shows the value. */
   readonly showFunction: number | undefined;
 }
+
+/** The step, or the pointer to the list of choices, is in the same place. */
+const STEP = 6;
+const CHOICES = STEP;
 
 /** In the game's code and lists, this bit in a number means one of the adjustments all games have. */
 export const SYSTEM_ADJUSTMENT = 0x80;
 
 export function readAdjustment(rom: RomData, address: number): AdjustmentEntry {
+  const hasChoices = rom.byteAt(address + CHOICES + 2) !== 0;
   return {
     address,
     defaultValue: rom.wordAt(address),
     lowest: rom.wordAt(address + 2),
     highest: rom.wordAt(address + 4),
+    step: hasChoices ? 1 : rom.wordAt(address + STEP),
+    choices: hasChoices ? followPointer(rom, address + CHOICES) : undefined,
     showFunction: followPointer(rom, address + 9),
   };
 }
 
 /** The adjustments that all games have, in order, as the system code has them. */
 export function readSystemAdjustments(rom: RomData, directory: GameDirectory): AdjustmentEntry[] {
-  const { entries, count } = directory.adjustments;
+  return readTable(rom, directory.adjustments);
+}
+
+/** The game's own adjustments, in the same way. */
+export function readGameAdjustments(rom: RomData, directory: GameDirectory): AdjustmentEntry[] {
+  return readTable(rom, directory.gameAdjustments);
+}
+
+/** Entry 0 isn't an adjustment, so the position in the list is the number of the adjustment. */
+function readTable(rom: RomData, { entries, count }: DirectoryTable): AdjustmentEntry[] {
   return Array.from({ length: count }, (_, number) =>
     readAdjustment(rom, entries + ADJUSTMENT_LENGTH * number),
   );

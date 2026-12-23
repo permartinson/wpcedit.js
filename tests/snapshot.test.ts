@@ -2,7 +2,7 @@
  * Snapshot tests (also called "golden master" tests).
  *
  * For every ROM file in the ROM folder, this test decodes everything the
- * library can decode today (images, fonts, string tables and high scores), through
+ * library can decode today (images, fonts, string tables, high scores and adjustments), through
  * WPCEdit.load(), and compares a fingerprint of each result with a
  * saved snapshot file in tests/snapshots/. If a single pixel in a single image
  * changes, the test fails and the diff shows which image it was.
@@ -137,6 +137,18 @@ function describeRom(rom: Rom) {
     `in some countries (${highScores.variants.length}): ${fingerprint(...highScores.variants.flat())}`,
   ];
 
+  // Adjustments: one line per group, with a fingerprint of each.
+  const adjustmentLine = (group: "game" | "standard") => {
+    const adjustments = rom.adjustments[group];
+    const fingerprints = adjustments.map(({ name, choices, defaultDependsOn, ...values }) => {
+      const { defaultValue, defaultVariants, min, max, step, format } = values;
+      const numbers = [min, max, step, defaultValue, ...defaultVariants];
+      const texts = [name, defaultDependsOn, ...(choices ?? []), ...numbers.map(format)];
+      return fingerprint(...numbers, ...texts.map(text));
+    });
+    return `${group} (${adjustments.length}): ${fingerprints.join(" ")}`;
+  };
+
   // Space: how much is used, free and unknown, and the free space per page.
   const space = rom.space.summary();
   const spaceLines = [
@@ -160,6 +172,10 @@ function describeRom(rom: Rom) {
     "",
     "# Game",
     ...gameLines,
+    "",
+    "# Adjustments",
+    adjustmentLine("game"),
+    adjustmentLine("standard"),
     "",
     "# Space",
     ...spaceLines,

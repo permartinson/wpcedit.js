@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.adjustments`: the adjustments in the service menu, and the values they have after a factory reset. `game` has the game's own and `standard` the ones that all games have. Each has its name, default value, lowest and highest value, step and the names of its choices, and `format()` shows a value as the menu does, for example `MEDIUM`, `15 MINUTES`, `OFF` or `50,000,000`. `defaultDependsOn` and `defaultVariants` tell when the default value is different in some countries. The adjustments can't be changed yet.
+- The snapshot files have a new section, "Adjustments". The rest of them is unchanged.
+
 ### Fixed
 - All string tables of League Champ are found: 45 instead of 21, with 3,777 strings instead of 2,715. The list of tables ended at a group that no code loads directly. Now such a group is one of the tables when the code loads a later one, and its `codeAddress` is -1. In the snapshot files only League Champ changes, and more of it is `used`.
 

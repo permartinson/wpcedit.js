@@ -4,6 +4,7 @@ import type { RomData } from "../rom/RomData.js";
 import { findReplacements, readAdjustment, readSystemAdjustments } from "./adjustmentEntries.js";
 import type { AdjustmentEntry } from "./adjustmentEntries.js";
 import { asciiAt, CHAMPION_INITIALS_LENGTH } from "./directory.js";
+import { fromBcd } from "./bcd.js";
 import type { GameDirectory } from "./directory.js";
 import { countryPresets, runPresets } from "./presets.js";
 
@@ -179,9 +180,4 @@ function initialsOf(rom: RomData, directory: GameDirectory, place: number) {
 
 function bcdAt(rom: RomData, position: number): number {
   return fromBcd(rom.wordAt(position));
-}
-
-/** The number whose decimal digits are the hex digits of the value, or NaN. */
-export function fromBcd(value: number): number {
-  return Number(value.toString(16).replace(/[a-f]/, "x"));
 }
