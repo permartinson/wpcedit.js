@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.addresses`: translates between positions in the ROM file and the addresses that the game's code uses, `toGame()` and `toFile()`. `format()` writes an address as `22:640d`, page and address, always in the same way.
+- `rom.readTable(address)`: reads a table in the format that the system code of all games uses, with where it starts and ends, and its entries.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added

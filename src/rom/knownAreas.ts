@@ -3,6 +3,7 @@ import type { KnownArea, SpaceUse } from "../space/SpaceArea.js";
 import type { StringTable } from "../strings/StringTable.js";
 import type { RomContext } from "./RomContext.js";
 import type { RomData } from "./RomData.js";
+import { readTableLayout } from "../tables/romTable.js";
 
 /** The checksum, the delta and the 6809 vectors at the end of the ROM. */
 const SYSTEM_LENGTH = 0x14;
@@ -15,15 +16,14 @@ function area(start: number, length: number, use: SpaceUse): KnownArea[] {
 /** The string tables, the pointers to them and their strings. */
 export function stringAreas(rom: RomData, tables: readonly StringTable[]): KnownArea[] {
   return tables.flatMap((table) => [
-    ...area(table.address, stringTableLength(rom, table.address), "stringTable"),
+    ...tableArea(rom, table.address, "stringTable"),
     ...area(table.pointerAddress, 3, "pointerList"),
     ...table.entries.flatMap((entry) => area(entry.address, entry.maxLength + 1, "string")),
   ]);
 }
 
-/** A string table has 2 bytes count, 1 byte entry width and the entries. */
-function stringTableLength(rom: RomData, address: number): number {
-  return 3 + rom.wordAt(address) * rom.byteAt(address + 2);
+function tableArea(rom: RomData, address: number, use: SpaceUse): KnownArea[] {
+  return area(address, readTableLayout(rom, address).end - address, use);
 }
 
 export function systemArea(rom: RomData): KnownArea[] {

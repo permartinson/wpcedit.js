@@ -2,6 +2,7 @@ import { FIXED_PAGE } from "../rom/layout.js";
 import type { RomData } from "../rom/RomData.js";
 import { findLookupFunction } from "../strings/lookupFunction.js";
 import { followPointer, POINTER_LENGTH } from "../tables/pointers.js";
+import { readTableLayout } from "../tables/romTable.js";
 
 /**
  * Where the game's directory leads. The directory is a list of 3-byte
@@ -29,7 +30,7 @@ export interface GameDirectory {
   readonly gamePresets: DirectoryTable;
 }
 
-/** A table: 2 bytes with the number of entries, 1 byte with their length, and the entries. */
+/** A table that the directory leads to. See `RomTable`. */
 export interface DirectoryTable {
   /** The position of entry 0. */
   readonly entries: number;
@@ -45,7 +46,6 @@ export const NUMBER_LENGTH = 5;
 export const CHAMPION_INITIALS_LENGTH = 3;
 const INITIALS_LENGTH = 4 * CHAMPION_INITIALS_LENGTH;
 
-const TABLE_HEADER_LENGTH = 3;
 const MOST_ENTRIES = 200;
 
 /** Where the pointers can be, counted from the pointers to the string tables. */
@@ -163,7 +163,8 @@ function readTable(rom: RomData, pointer: number, entryLength: number): Director
   if (position === undefined) {
     return undefined;
   }
-  const count = rom.wordAt(position);
-  const isTable = rom.byteAt(position + 2) === entryLength && count > 1 && count < MOST_ENTRIES;
-  return isTable ? { entries: position + TABLE_HEADER_LENGTH, count } : undefined;
+  const table = readTableLayout(rom, position);
+  const { count, firstEntry } = table;
+  const isTable = table.entryLength === entryLength && count > 1 && count < MOST_ENTRIES;
+  return isTable ? { entries: firstEntry, count } : undefined;
 }

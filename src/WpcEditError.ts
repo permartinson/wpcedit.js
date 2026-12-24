@@ -2,13 +2,13 @@
  * Why the library couldn't do something:
  *
  * - `not-a-wpc-rom`: the file isn't a WPC ROM, or its images can't be found.
- * - `not-found`: there is no such string, image, glyph, table or high score.
+ * - `not-found`: there is no such string, image, glyph, table or score.
  * - `invalid-text`: the text can't be a string, a name or initials in the ROM.
  * - `invalid-score`: the game can't have the high score.
  * - `invalid-version`: the game can't show the version.
  * - `invalid-image`: the ROM can't hold the image.
  * - `invalid-bmp`: the file isn't a BMP that can be read.
- * - `invalid-address`: nothing can be moved to the address.
+ * - `invalid-address`: the address isn't in the ROM, or nothing can be moved to it.
  * - `unknown-header`: the glyph is stored in a way the library doesn't know.
  * - `does-not-fit`: the new data is larger than the old. Use `add()` and `move()`.
  * - `no-free-space`: there is no room in the free space.

@@ -20,7 +20,7 @@ export class AddressMap {
   public readonly fixedStart: number;
 
   constructor(
-    romSize: number,
+    public readonly romSize: number,
     public readonly firstWpcPage: number,
   ) {
     this.fixedStart = romSize - FIXED_LENGTH;

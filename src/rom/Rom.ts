@@ -14,8 +14,11 @@ import { RomSpace } from "../space/RomSpace.js";
 import type { KnownArea } from "../space/SpaceArea.js";
 import { findStrings } from "../strings/findStrings.js";
 import { RomStrings } from "../strings/RomStrings.js";
+import { readRomTable } from "../tables/romTable.js";
+import type { RomTable } from "../tables/romTable.js";
 import { RomChecksum } from "./Checksum.js";
 import { fontAreas, fullFrameAreas, stringAreas, systemArea } from "./knownAreas.js";
+import { RomAddresses } from "./RomAddresses.js";
 import { RomContext } from "./RomContext.js";
 import type { RomWrite } from "./RomData.js";
 import { WpcEditError } from "../WpcEditError.js";
@@ -55,6 +58,8 @@ export class Rom {
   private readonly imageWriter: ImageWriter;
   private readonly glyphEditor: GlyphEditor;
 
+  /** Translates between positions in the ROM file and the addresses that the game uses. */
+  public readonly addresses = new RomAddresses(() => this.ctx.rom.addresses);
   /** The checksum, which `edit()`, `add()` and `move()` don't update. */
   public readonly checksum: RomChecksum;
   /**
@@ -188,6 +193,19 @@ export class Rom {
       }
     }
     return found;
+  }
+
+  /**
+   * Reads a table at a ROM position, in the format that the system code of
+   * all games uses. Throws if there can't be one there. A position with
+   * something else can look like a table, so it has to be known.
+   */
+  public readTable(address: number): RomTable {
+    const table = readRomTable(this.ctx.rom, address);
+    if (table === undefined) {
+      throw new WpcEditError("not-found", `There is no table at ${address}.`);
+    }
+    return table;
   }
 
   /** A copy of the ROM data, for example to save it to a file. */
