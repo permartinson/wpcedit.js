@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, reads and changes the scores that it gives, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -66,9 +66,11 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.game`: the name, number and version of the game, see [Name and version](#name-and-version).
 - `rom.highScores`: the high scores that the game starts with, see [High scores](#high-scores).
 - `rom.adjustments`: the adjustments in the service menu, with their default values, see [Adjustments](#adjustments).
+- `rom.scores`: the scores that the game gives for hits and events, see [Scores](#scores).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
+- `rom.addresses`, `rom.readTable(address)`, `rom.patch(address, change)`: for work with the game's code, see [Code and tables](#code-and-tables).
 - `rom.checksum`: the checksum, see below.
 - `rom.size`: the size of the ROM in bytes.
 - `rom.isModified`: `true` if the ROM has changed since it was loaded.
@@ -106,13 +108,14 @@ When something isn't possible the library throws a `WpcEditError`, and nothing i
 | `code` | Meaning |
 |---|---|
 | `not-a-wpc-rom` | The file isn't a WPC ROM, or its images can't be found. |
-| `not-found` | There is no such string, image, glyph, table or high score. |
+| `not-found` | There is no such string, image, glyph, table, high score or score. |
 | `invalid-text` | The text can't be a string, a name or initials in the ROM. |
-| `invalid-score` | The game can't have the high score: see [High scores](#high-scores). |
+| `invalid-score` | The game can't have the score: see [High scores](#high-scores) and [Scores](#scores). |
 | `invalid-version` | The game can't show the version: see [Name and version](#name-and-version). |
 | `invalid-image` | The ROM can't hold the image: its size, mask, XOR data or number of planes. |
 | `invalid-bmp` | The file isn't a BMP that `DmdImage.fromBmp()` can read. |
-| `invalid-address` | `move()` can't point to the address. |
+| `invalid-address` | `move()` can't point to the address, or it isn't in the ROM. |
+| `unexpected-bytes` | The ROM doesn't have the bytes that `rom.patch()` was to replace. |
 | `unknown-header` | The glyph is stored in a way the library doesn't know. |
 | `does-not-fit` | The new data is larger than the room. Use `add()` and `move()`. |
 | `no-free-space` | There is no room in the free space. |
@@ -288,20 +291,38 @@ adjustment.format(1);    // "MEDIUM"
 
 The default values were compared with the memory of 59 ROMs after a factory reset in the WPC-EMU emulator, for all 16 country settings. All but the ones for prices and coins were the same. If the adjustments can't be found in a ROM, both lists are empty.
 
+## Scores
+
+`rom.scores` is the table of scores that the game gives for hits and events. The game's code refers to them by number, from 1:
+
+```ts
+rom.scores.count;   // the number of scores, or 0 if the table can't be found
+rom.scores.get(1);  // the score with number 1, or undefined
+for (const [number, score] of rom.scores) console.log(number, score);
+
+rom.scores.edit(1, 250_000);
+rom.checksum.update();
+```
+
+- The ROM doesn't tell what a score is for. The same one can be used in several places, and a change applies to all of them.
+- Games also have scores that aren't in the table, but in their code.
+- A score is a whole number from 0 to 99,999,999.
+
 ## Free space
 
 `rom.space` is a map of the ROM, made when it is first used:
 
-- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `system`, `added` for the marker and strings written by `add()`, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
+- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
 - `rom.space.free(page)`: the free areas, in the whole ROM or one page.
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
-- `rom.space.marker(page)`: where the marker of added strings is in a page, or -1.
+- `rom.space.marker(page)`: where the marker of added data is in a page, or -1.
+- `rom.space.add(bytes, page)`: writes code or other bytes in the free space of a page, see [Code and tables](#code-and-tables).
 
 Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when the game's program didn't fill it: only in banked pages (not the fixed area), only the 0xFF bytes that reach the end of the page, and only from 16 bytes after the last byte that isn't 0xFF or that a known string, table, image or font uses. In 41 ROMs nearly all 0xFF bytes are at the end of pages, and the games run the same in the WPC-EMU emulator with all of this space filled with other bytes. How much there is varies a lot: from about 1 kB in Star Trek: The Next Generation to 470 kB in Cactus Canyon. Strings and glyphs can only use the free space in their own page; full frame images can use any banked page.
 
 ### Added strings and images
 
-The first time `add()` (for strings, full frame images or glyphs) writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is strings and images written by WPCEdit and 0xFF. An image is followed by a 0x00 unless it ends with one, so that the area always ends with 0x00, as after a string. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
+The first time `add()` (for strings, full frame images, glyphs or code) writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is written by WPCEdit or 0xFF. An image or code is followed by a 0x00 unless it ends with one, so that the area always ends with 0x00, as after a string. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
 
 A marker only counts if it is at its own address, has the page's number, and the last byte before the 0xFF at the end of the page is 0x00. None of the 41 tested ROMs has `WPCE` anywhere. Text with `WPCE` in it is fine, but `edit()` and `add()` refuse text that would be a valid marker where it is written.
 
@@ -399,6 +420,36 @@ const mask = Array.from({ length: 128 * 32 }, (_, i) => old.mask[(i >> 7) * 16 +
 rom.fullFrames.edit(18, DmdImage.fromPixels(128, 32, pixels, { mask }));
 
 rom.checksum.update(version);
+```
+
+## Code and tables
+
+These functions are for those who study or change the game's code. The library doesn't know what the code does, so test every change, first in an emulator.
+
+**Addresses.** The library uses positions in the ROM file. The game's code uses an address and the number of the page it is in:
+
+```ts
+rom.addresses.format(0x8a40d);     // "22:640d" in a ROM of 1 MB
+rom.addresses.toGame(0x8a40d);     // { page: 0x22, address: 0x640d }
+rom.addresses.toFile(0x22, 0x640d); // 0x8a40d
+```
+
+The page is the number that the game uses, and 0xFF for the fixed area at $8000-$FFFF. In `rom.space` and in every `add()`, `page` is instead the position in the file divided by 0x4000.
+
+**Tables.** `rom.readTable(address)` reads a table in the format that the system code of all games uses: the number of entries (2 bytes), their length (1 byte) and the entries. It gives `start`, `end` (the position after the last byte), `count`, `entryLength` and `entries`. It throws if there can't be a table at the position, but other data can look like one, so you have to know that it is there.
+
+**Changing code.** `rom.patch(address, { expected, bytes })` writes `bytes` over `expected`, which has to be as long. If something else is there it throws `unexpected-bytes` and changes nothing, so a change for one version of a game is never written to another.
+
+**Adding code.** `rom.space.add(bytes, page)` writes the bytes in the free space of a page and returns their position. Nothing uses them until the game's code is changed to, for example with `rom.patch()`.
+
+```ts
+const routine = rom.space.add(code, Math.floor(callAddress / 0x4000));
+const { address } = rom.addresses.toGame(routine);
+rom.patch(callAddress, {
+  expected: Uint8Array.of(0xbd, 0x67, 0xea),              // JSR $67EA
+  bytes: Uint8Array.of(0xbd, address >> 8, address & 255), // JSR to the new code
+});
+rom.checksum.update();
 ```
 
 ## Upgrading from 0.x
