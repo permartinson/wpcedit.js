@@ -43,4 +43,9 @@ export class RomData {
   public wordAt(position: number): number {
     return (this.byteAt(position) << 8) | this.byteAt(position + 1);
   }
+
+  /** The 4 bytes at a position as a number, high byte first. */
+  public longAt(position: number): number {
+    return this.wordAt(position) * 0x10000 + this.wordAt(position + 2);
+  }
 }

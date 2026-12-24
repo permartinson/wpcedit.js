@@ -1,3 +1,4 @@
+import type { GameDirectory } from "../game/directory.js";
 import type { Font } from "../images/Font.js";
 import type { KnownArea, SpaceUse } from "../space/SpaceArea.js";
 import type { StringTable } from "../strings/StringTable.js";
@@ -24,6 +25,11 @@ export function stringAreas(rom: RomData, tables: readonly StringTable[]): Known
 
 function tableArea(rom: RomData, address: number, use: SpaceUse): KnownArea[] {
   return area(address, readTableLayout(rom, address).end - address, use);
+}
+
+/** The table of scores. */
+export function scoreAreas(rom: RomData, directory: GameDirectory | undefined): KnownArea[] {
+  return directory ? tableArea(rom, directory.scores.start, "scoreTable") : [];
 }
 
 export function systemArea(rom: RomData): KnownArea[] {

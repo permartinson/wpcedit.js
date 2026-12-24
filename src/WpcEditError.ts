@@ -4,7 +4,7 @@
  * - `not-a-wpc-rom`: the file isn't a WPC ROM, or its images can't be found.
  * - `not-found`: there is no such string, image, glyph, table or score.
  * - `invalid-text`: the text can't be a string, a name or initials in the ROM.
- * - `invalid-score`: the game can't have the high score.
+ * - `invalid-score`: the game can't have the score or high score.
  * - `invalid-version`: the game can't show the version.
  * - `invalid-image`: the ROM can't hold the image.
  * - `invalid-bmp`: the file isn't a BMP that can be read.

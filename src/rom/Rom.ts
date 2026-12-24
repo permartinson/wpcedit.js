@@ -4,6 +4,7 @@ import type { GameDirectory } from "../game/directory.js";
 import { GameInfo } from "../game/GameInfo.js";
 import type { GameHost } from "../game/GameInfo.js";
 import { HighScores } from "../game/HighScores.js";
+import { Scores } from "../game/Scores.js";
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
 import { GlyphEditor } from "../images/GlyphEditor.js";
@@ -17,7 +18,7 @@ import { RomStrings } from "../strings/RomStrings.js";
 import { readRomTable } from "../tables/romTable.js";
 import type { RomTable } from "../tables/romTable.js";
 import { RomChecksum } from "./Checksum.js";
-import { fontAreas, fullFrameAreas, stringAreas, systemArea } from "./knownAreas.js";
+import { fontAreas, fullFrameAreas, scoreAreas, stringAreas, systemArea } from "./knownAreas.js";
 import { RomAddresses } from "./RomAddresses.js";
 import { RomContext } from "./RomContext.js";
 import type { RomWrite } from "./RomData.js";
@@ -76,6 +77,8 @@ export class Rom {
   public readonly game: GameInfo;
   /** The high scores that the game starts with after a factory reset. */
   public readonly highScores: HighScores;
+  /** The scores that the game gives for hits and events. */
+  public readonly scores: Scores;
   /** The adjustments in the service menu, with their default values. */
   public readonly adjustments: Adjustments;
 
@@ -118,6 +121,7 @@ export class Rom {
     };
     this.game = new GameInfo(gameHost);
     this.highScores = new HighScores(gameHost);
+    this.scores = new Scores(gameHost);
     this.adjustments = new Adjustments({ ...gameHost, strings: this.strings });
     this.reload(data);
   }
@@ -250,7 +254,11 @@ export class Rom {
       ...fontAreas(this.ctx, this.fontList),
       ...systemArea(this.ctx.rom),
     ];
-    return [...stringAreas(this.ctx.rom, this.strings.tables()), ...this.imageAreas];
+    return [
+      ...stringAreas(this.ctx.rom, this.strings.tables()),
+      ...scoreAreas(this.ctx.rom, this.directory),
+      ...this.imageAreas,
+    ];
   }
 
   /**

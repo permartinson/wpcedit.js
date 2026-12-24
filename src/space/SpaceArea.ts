@@ -8,7 +8,7 @@ import type { Range } from "./ranges.js";
 export type SpaceKind = "used" | "free" | "unknown";
 
 /**
- * What a used area holds. `system` is the checksum and the 6809 vectors at
+ * What a used area holds. `scoreTable` is the scores in `rom.scores`. `system` is the checksum and the 6809 vectors at
  * the end of the ROM; `changed` is bytes changed since the ROM was loaded
  * that the library doesn't know as a structure. `added` is the area that
  * `rom.strings.add()` writes in: its marker and the strings after it, also
@@ -17,6 +17,7 @@ export type SpaceKind = "used" | "free" | "unknown";
 export type SpaceUse =
   | "string"
   | "stringTable"
+  | "scoreTable"
   | "pointerList"
   | "image"
   | "graphicsTable"

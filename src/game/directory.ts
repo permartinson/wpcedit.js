@@ -28,10 +28,14 @@ export interface GameDirectory {
   /** The lists of adjustments that a preset sets: the system's, and the game's own. */
   readonly systemPresets: DirectoryTable;
   readonly gamePresets: DirectoryTable;
+  /** The scores that the game gives. Entry 0 isn't used. */
+  readonly scores: DirectoryTable;
 }
 
 /** A table that the directory leads to. See `RomTable`. */
 export interface DirectoryTable {
+  /** The position of the table. */
+  readonly start: number;
   /** The position of entry 0. */
   readonly entries: number;
   readonly count: number;
@@ -40,6 +44,8 @@ export interface DirectoryTable {
 /** The bytes of an adjustment, and of an entry in a table of presets. */
 export const ADJUSTMENT_LENGTH = 12;
 export const PRESET_POINTER_LENGTH = 2;
+/** A score is 8 decimal digits, two in each byte. */
+export const SCORE_LENGTH = 4;
 
 /** The texts that have a fixed length, and no 0x00 after them. */
 export const NUMBER_LENGTH = 5;
@@ -56,6 +62,7 @@ const ADJUSTMENTS_OFFSETS: readonly number[] = [-54, -42];
 const GAME_ADJUSTMENTS_OFFSET = POINTER_LENGTH;
 const SYSTEM_PRESETS_OFFSET = 2 * POINTER_LENGTH;
 const GAME_PRESETS_OFFSET = 3 * POINTER_LENGTH;
+const SCORES_OFFSET = -6 * POINTER_LENGTH;
 /** The pointer to the initials comes 6-9 pointers after the one to the number. */
 const FIRST_INITIALS_OFFSET = 6 * POINTER_LENGTH;
 const LAST_INITIALS_OFFSET = 9 * POINTER_LENGTH;
@@ -141,7 +148,7 @@ export function asciiAt(rom: RomData, position: number, length: number): string 
 
 type Tables = Pick<
   GameDirectory,
-  "adjustments" | "gameAdjustments" | "systemPresets" | "gamePresets"
+  "adjustments" | "gameAdjustments" | "systemPresets" | "gamePresets" | "scores"
 >;
 
 function findAdjustments(rom: RomData, strings: number): Tables | undefined {
@@ -151,8 +158,9 @@ function findAdjustments(rom: RomData, strings: number): Tables | undefined {
     const gameAdjustments = readTable(rom, pointer + GAME_ADJUSTMENTS_OFFSET, ADJUSTMENT_LENGTH);
     const systemPresets = readTable(rom, pointer + SYSTEM_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
     const gamePresets = readTable(rom, pointer + GAME_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
-    if (adjustments && gameAdjustments && systemPresets && gamePresets) {
-      return { adjustments, gameAdjustments, systemPresets, gamePresets };
+    const scores = readTable(rom, pointer + SCORES_OFFSET, SCORE_LENGTH);
+    if (adjustments && gameAdjustments && systemPresets && gamePresets && scores) {
+      return { adjustments, gameAdjustments, systemPresets, gamePresets, scores };
     }
   }
   return undefined;
@@ -166,5 +174,5 @@ function readTable(rom: RomData, pointer: number, entryLength: number): Director
   const table = readTableLayout(rom, position);
   const { count, firstEntry } = table;
   const isTable = table.entryLength === entryLength && count > 1 && count < MOST_ENTRIES;
-  return isTable ? { entries: firstEntry, count } : undefined;
+  return isTable ? { start: position, entries: firstEntry, count } : undefined;
 }

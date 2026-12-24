@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `rom.addresses`: translates between positions in the ROM file and the addresses that the game's code uses, `toGame()` and `toFile()`. `format()` writes an address as `22:640d`, page and address, always in the same way.
 - `rom.readTable(address)`: reads a table in the format that the system code of all games uses, with where it starts and ends, and its entries.
+- `rom.scores`: the table of scores that the game gives for hits and events, by number. `edit()` changes one. The ROM doesn't tell what each is for.
+- `rom.space` knows the table of scores, as `scoreTable`. It was `unknown` before. The free space is the same.
+- The snapshot files have a new section, "Scores". In the rest of them only the number of used and unknown bytes changes, by the size of the table of scores.
 
 ## [1.7.0] - 2026-12-23
 
