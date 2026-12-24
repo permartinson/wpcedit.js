@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-24
+
 ### Added
 - `rom.addresses`: translates between positions in the ROM file and the addresses that the game's code uses, `toGame()` and `toFile()`. `format()` writes an address as `22:640d`, page and address, always in the same way.
 - `rom.readTable(address)`: reads a table in the format that the system code of all games uses, with where it starts and ends, and its entries.
@@ -237,7 +239,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/permartinson/wpcedit.js/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/permartinson/wpcedit.js/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/permartinson/wpcedit.js/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/permartinson/wpcedit.js/compare/v1.4.0...v1.5.0
