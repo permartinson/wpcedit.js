@@ -53,6 +53,11 @@ export function endOfContent(data: Uint8Array, page: number): number {
   return end;
 }
 
+/** The bytes with a 0x00 after them, unless they end with one: `findMarker()` needs it. */
+export function endWithZero(bytes: Uint8Array): Uint8Array {
+  return bytes[bytes.length - 1] === 0x00 ? bytes : new Uint8Array([...bytes, 0x00]);
+}
+
 /**
  * Finds the marker in a banked page: the first one that is at its own
  * address, has the page's number, and is followed only by data that ends

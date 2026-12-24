@@ -2,7 +2,7 @@ import type { AddressMap } from "../rom/AddressMap.js";
 import { PAGE_LENGTH } from "../rom/layout.js";
 import type { RomWrite } from "../rom/RomData.js";
 import { freeSpaceAtEnds, mapAreas, markedAreas } from "./mapAreas.js";
-import { findMarker, holdsMarker, MARKER_LENGTH, markerBytes } from "./marker.js";
+import { endWithZero, findMarker, holdsMarker, MARKER_LENGTH, markerBytes } from "./marker.js";
 import type { Range } from "./ranges.js";
 import type { KnownArea, SpaceArea, SpaceKind, SpaceSummary } from "./SpaceArea.js";
 import { WpcEditError } from "../WpcEditError.js";
@@ -117,6 +117,27 @@ export class RomSpace {
       return -1;
     }
     return findMarker(this.host.current(), addresses, page)?.start ?? -1;
+  }
+
+  /**
+   * Writes bytes, such as code or a table, in the free space of a page (ROM
+   * position / 0x4000), and returns their ROM position. Nothing in the game
+   * uses them until something else is changed to, for example with
+   * `rom.patch()`. As for strings and images, the first `add()` in a page
+   * writes a marker first, and there is a 0x00 after the bytes unless they
+   * end with one, so that the area is known as `added` also when the saved
+   * ROM is loaded again. Throws, and changes nothing, if there is no room.
+   */
+  public add(bytes: Uint8Array, page: number): number {
+    const ended = endWithZero(bytes);
+    const address = this.writeNew(ended, page);
+    if (address === undefined) {
+      throw new WpcEditError(
+        "no-free-space",
+        `There is no free space for ${this.lengthWithMarker(ended, page)} bytes in page ${page}.`,
+      );
+    }
+    return address;
   }
 
   /**

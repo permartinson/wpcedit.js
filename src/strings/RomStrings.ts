@@ -206,16 +206,7 @@ export class RomStrings {
         `The text is ${bytes.length} bytes, but a string can be at most ${MAX_LENGTH}.`,
       );
     }
-    const string = new Uint8Array([...bytes, 0x00]);
-    const address = space.writeNew(string, page);
-    if (address === undefined) {
-      const length = space.lengthWithMarker(string, page);
-      throw new WpcEditError(
-        "no-free-space",
-        `There is no free space for ${length} bytes in page ${page}.`,
-      );
-    }
-    return address;
+    return space.add(new Uint8Array([...bytes, 0x00]), page);
   }
 
   /** All string tables, in the order the ROM's lists hold them. */

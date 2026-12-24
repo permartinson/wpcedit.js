@@ -1,6 +1,7 @@
 import type { FrameStorage } from "../decoding/FrameStorage.js";
 import { hex } from "../rom/hex.js";
 import type { RomContext } from "../rom/RomContext.js";
+import { endWithZero } from "../space/marker.js";
 import type { RomSpace } from "../space/RomSpace.js";
 import type { KnownArea } from "../space/SpaceArea.js";
 import type { RomWrite } from "../rom/RomData.js";
@@ -85,7 +86,7 @@ export class ImageWriter {
   public add(bytes: Uint8Array, pages: readonly number[]): number {
     const { space } = this.host;
     const { rooms } = this.known;
-    const padded = bytes[bytes.length - 1] === 0x00 ? bytes : new Uint8Array([...bytes, 0x00]);
+    const padded = endWithZero(bytes);
     for (const page of pages) {
       const address = space.writeNew(padded, page, () => undefined);
       if (address !== undefined) {

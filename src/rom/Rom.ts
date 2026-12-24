@@ -18,6 +18,7 @@ import { RomStrings } from "../strings/RomStrings.js";
 import { readRomTable } from "../tables/romTable.js";
 import type { RomTable } from "../tables/romTable.js";
 import { RomChecksum } from "./Checksum.js";
+import { hex } from "./hex.js";
 import { fontAreas, fullFrameAreas, scoreAreas, stringAreas, systemArea } from "./knownAreas.js";
 import { RomAddresses } from "./RomAddresses.js";
 import { RomContext } from "./RomContext.js";
@@ -43,6 +44,14 @@ export interface Reference {
    * area). 3: a 2-byte WPC address followed by its page number.
    */
   readonly length: 2 | 3;
+}
+
+/** A change of bytes in the ROM. See `Rom.patch()`. */
+export interface Patch {
+  /** The bytes that must be there now. */
+  readonly expected: Uint8Array;
+  /** The bytes to write instead, as many. */
+  readonly bytes: Uint8Array;
 }
 
 const NOT_FOUND: TableLocation = { address: -1, pointerAddress: -1, codeAddress: -1 };
@@ -210,6 +219,37 @@ export class Rom {
       throw new WpcEditError("not-found", `There is no table at ${address}.`);
     }
     return table;
+  }
+
+  /**
+   * Writes bytes over others at a ROM position, for example to change the
+   * game's code. `expected` is what must be there now, as many bytes, so
+   * that a change made for one version of a game is never written to
+   * another. The bytes aren't shown as `added` in `rom.space`. Throws, and
+   * changes nothing, if something else is there, or if the library would
+   * lose track of strings or images it knew.
+   */
+  public patch(address: number, { expected, bytes }: Patch) {
+    if (expected.length !== bytes.length) {
+      throw new WpcEditError(
+        "unexpected-bytes",
+        `${bytes.length} new bytes can't replace ${expected.length} bytes.`,
+      );
+    }
+    if (!Number.isInteger(address) || address < 0 || address + bytes.length > this.size) {
+      throw new WpcEditError("invalid-address", "The change is outside the ROM.");
+    }
+    const { data } = this.ctx.rom;
+    const different = expected.findIndex((byte, i) => data[address + i] !== byte);
+    if (different >= 0) {
+      const position = address + different;
+      throw new WpcEditError(
+        "unexpected-bytes",
+        `There is ${hex(data[position])} at ${hex(position)}, not ${hex(expected[different])}, so nothing was changed.`,
+      );
+    }
+    this.space.refuseMarker(bytes, address);
+    this.write([{ address, bytes }], () => undefined);
   }
 
   /** A copy of the ROM data, for example to save it to a file. */

@@ -14,6 +14,7 @@
  * - `no-free-space`: there is no room in the free space.
  * - `would-overwrite`: the change would write over something else. Use `add()` and `move()`.
  * - `would-lose-data`: after the change the library wouldn't find the same things in the ROM.
+ * - `unexpected-bytes`: the ROM doesn't have the bytes that `patch()` was to replace.
  * - `holds-marker`: the data looks like the marker that `add()` writes.
  */
 export type WpcEditErrorCode =
@@ -30,6 +31,7 @@ export type WpcEditErrorCode =
   | "no-free-space"
   | "would-overwrite"
   | "would-lose-data"
+  | "unexpected-bytes"
   | "holds-marker";
 
 /** An error that the library throws on purpose. When it does, nothing in the ROM has changed. */

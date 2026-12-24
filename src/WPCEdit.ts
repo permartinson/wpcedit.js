@@ -21,7 +21,7 @@ export type { FullFrameEditOptions, FullFrameInfo } from "./images/FullFrameEdit
 export type { FullFrames } from "./images/FullFrames.js";
 export type { GlyphUsage } from "./images/GlyphEditor.js";
 export type { RomChecksum } from "./rom/Checksum.js";
-export type { Reference, TableLocation } from "./rom/Rom.js";
+export type { Patch, Reference, TableLocation } from "./rom/Rom.js";
 export type { GlyphInfo } from "./decoding/glyphLayout.js";
 export type { EncodeOptions, EncodeResult, EncodingCandidate } from "./encoding/encodeFullFrame.js";
 export type { RomAddresses } from "./rom/RomAddresses.js";
