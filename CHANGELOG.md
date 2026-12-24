@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rom.space` knows the table of scores, as `scoreTable`. It was `unknown` before. The free space is the same.
 - The snapshot files have a new section, "Scores". In the rest of them only the number of used and unknown bytes changes, by the size of the table of scores.
 
+### Changed
+- The library has a `LICENSE` file, with the ISC license that `package.json` already named. The README said public domain, which is true for the original WPC Edit. Versions that are already published aren't affected.
+- The disclaimer in the README tells what the license doesn't cover: the contents of the ROM images.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added

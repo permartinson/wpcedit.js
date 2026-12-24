@@ -8,7 +8,11 @@ The web app [WPC Edit](https://permartinson.github.io/wpcedit) is built on this 
 
 ## Disclaimer
 
-This software provides mechanisms for viewing and editing the contents of certain pinball machine ROM images. It is up to you to determine if this software can be used without violating any agreements that prohibits you from using this software. For example there may have been an agreement you agreed to when you obtained the ROM image. Additionally, you may be bound to an implicit agreement if your pinball machine came with a manual. The back cover of the manual may contain verbage that may make the use of this software a violation of the agreement.
+WPCEdit.js is an independent project. It is not affiliated with, endorsed by or sponsored by the copyright or trademark holders of the games. Names of games and companies are only used to describe what the software works with, and trademarks belong to their respective owners.
+
+- **ROM images are not included.** You need to have the right to use the ROM image that you load, and it is up to you to determine if you can use this software without violating any agreement or law.
+- **The contents of a ROM image are copyrighted.** Do not distribute ROM images, modified or not, and do not publish or sell exported images, texts, sounds or code without permission from the copyright holder. The license of this software covers only its own code.
+- **You use modified ROM images at your own risk.** They can damage a pinball machine.
 
 ## Installation
 
@@ -508,4 +512,4 @@ The snapshots show that nothing has changed. That it is right is checked by `tes
 
 ## License
 
-WPCEdit.js is released as public domain, just like the original WPC Edit by Garrett Lee.
+WPCEdit.js is released under the [ISC license](LICENSE). It is a port of WPC Edit by Garrett Lee, which is public domain.
