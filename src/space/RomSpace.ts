@@ -16,6 +16,8 @@ export interface SpaceHost {
   addresses(): AddressMap;
   /** Everything the library knows in the ROM now. */
   known(): readonly KnownArea[];
+  /** Writes and reads the ROM again. Puts everything back if something the library knows is lost. */
+  write(writes: readonly RomWrite[], verify?: () => void): void;
 }
 
 /** New data in free space, before it is written. See `RomSpace.place()`. */
@@ -115,6 +117,22 @@ export class RomSpace {
       return -1;
     }
     return findMarker(this.host.current(), addresses, page)?.start ?? -1;
+  }
+
+  /**
+   * Writes new data in the free space of a page, with a marker first if the
+   * page has none. Gives its position, or undefined if there is no room.
+   * `verify` is given when the data is an image or a glyph.
+   * @internal
+   */
+  public writeNew(bytes: Uint8Array, page: number, verify?: () => void): number | undefined {
+    const placement = this.place(bytes, page);
+    if (placement === undefined) {
+      return undefined;
+    }
+    this.host.write([placement.write], verify);
+    this.reserve(placement.write);
+    return placement.address;
   }
 
   /** The page number the game uses for a page (ROM position / 0x4000). @internal */

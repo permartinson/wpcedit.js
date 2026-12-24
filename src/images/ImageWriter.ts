@@ -83,15 +83,12 @@ export class ImageWriter {
    * after an image (see `findMarker()`). Returns where the bytes are.
    */
   public add(bytes: Uint8Array, pages: readonly number[]): number {
-    const { space, write } = this.host;
+    const { space } = this.host;
     const { rooms } = this.known;
     const padded = bytes[bytes.length - 1] === 0x00 ? bytes : new Uint8Array([...bytes, 0x00]);
     for (const page of pages) {
-      const placement = space.place(padded, page);
-      if (placement) {
-        const { address, write: change } = placement;
-        write([change], () => undefined);
-        space.reserve(change);
+      const address = space.writeNew(padded, page, () => undefined);
+      if (address !== undefined) {
         rooms.set(address, bytes.length);
         return address;
       }

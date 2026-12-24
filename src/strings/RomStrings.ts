@@ -207,17 +207,15 @@ export class RomStrings {
       );
     }
     const string = new Uint8Array([...bytes, 0x00]);
-    const placement = space.place(string, page);
-    if (placement === undefined) {
+    const address = space.writeNew(string, page);
+    if (address === undefined) {
       const length = space.lengthWithMarker(string, page);
       throw new WpcEditError(
         "no-free-space",
         `There is no free space for ${length} bytes in page ${page}.`,
       );
     }
-    this.host.write([placement.write]);
-    space.reserve(placement.write);
-    return placement.address;
+    return address;
   }
 
   /** All string tables, in the order the ROM's lists hold them. */

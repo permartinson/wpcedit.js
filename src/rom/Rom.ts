@@ -85,6 +85,7 @@ export class Rom {
       current: () => this.ctx.rom.data,
       known: () => this.knownAreas(),
       addresses: () => this.ctx.rom.addresses,
+      write: (writes, verify) => this.write(writes, verify),
     });
     const host: ImageHost = {
       ctx: this.ctx,
