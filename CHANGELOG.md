@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-26
+
 ### Added
 - `font.addGlyphs(glyphs)`: gives a font glyphs with new numbers, for example Å, Ä and Ö or the letters of another language. The font is moved, with all its glyphs, to another page if its own has no room.
 - `font.planGlyphs(glyphs)`: tells if the glyphs can be added, where the font would be then and how many bytes it takes, without changing anything.
@@ -244,7 +246,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/permartinson/wpcedit.js/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/permartinson/wpcedit.js/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/permartinson/wpcedit.js/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/permartinson/wpcedit.js/compare/v1.5.0...v1.6.0
