@@ -83,6 +83,23 @@ export class Font {
   }
 
   /**
+   * Adds glyphs with new numbers (character codes) to the table, so that
+   * the game can show them in its texts. Writes a new table and the glyphs
+   * in free space, in the page of the table if there is room and otherwise
+   * in another page together with copies of the old glyphs, and changes the
+   * pointer in the list of tables. The old table stays, unused. Each call
+   * writes a whole table, so add all glyphs in one call.
+   *
+   * A glyph should have the height of the table (that of its other glyphs):
+   * the game doesn't draw a taller one that sticks out above the display.
+   * Returns where the table went. Throws as `planGlyphs()`, and changes
+   * nothing, if it isn't possible or if anything else would change.
+   */
+  public addGlyphs(glyphs: readonly NewGlyph[]): GlyphAddition {
+    return this.editor.addGlyphs(this.index, glyphs);
+  }
+
+  /**
    * The glyph (or sprite) at the index, or null if it isn't in the table or
    * can't be decoded. Bi-color sprites have two planes. mask, xor and
    * xorFlags are always null, since fonts and sprites have no such data.

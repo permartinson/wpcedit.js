@@ -14,8 +14,11 @@ export interface ImageHost {
   readonly space: RomSpace;
   /** Everything the library knows in the ROM. */
   known(): readonly KnownArea[];
-  /** Writes, reads the ROM again, runs `verify`, and puts everything back if it throws. */
-  write(writes: readonly RomWrite[], verify: () => void): void;
+  /**
+   * Writes, reads the ROM again, runs `verify`, and puts everything back if it throws.
+   * Only `growingFonts` may get other glyph numbers.
+   */
+  write(writes: readonly RomWrite[], verify: () => void, growingFonts?: readonly number[]): void;
   /** The number of full frame images. */
   fullFrameCount(): number;
   /** The font and sprite tables as they are now. */

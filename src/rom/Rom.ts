@@ -108,7 +108,7 @@ export class Rom {
       ctx: this.ctx,
       space: this.space,
       known: () => this.knownAreas(),
-      write: (writes, verify) => this.write(writes, verify),
+      write: (writes, verify, growingFonts) => this.write(writes, verify, growingFonts),
       fullFrameCount: () => this.fullFrames.count,
       fonts: () => this.fontList,
     };
@@ -308,13 +308,17 @@ export class Rom {
    * library lose track of strings or images it knew. `verify` is given when
    * images or glyphs change.
    */
-  private write(writes: readonly RomWrite[], verify?: () => void) {
+  private write(
+    writes: readonly RomWrite[],
+    verify?: () => void,
+    growingFonts: readonly number[] = [],
+  ) {
     const { data } = this.ctx.rom;
     if (writes.some(({ address, bytes }) => address < 0 || address + bytes.length > data.length)) {
       throw new WpcEditError("invalid-address", "The change is outside the ROM.");
     }
     const stringsBefore = this.stringTableSizes();
-    const imagesBefore = verify && this.imageIndices();
+    const imagesBefore = verify && this.imageIndices(growingFonts);
     const old = writes.map(({ address, bytes }) => ({
       address,
       bytes: data.slice(address, address + bytes.length),
@@ -328,7 +332,7 @@ export class Rom {
           "The change would make the library stop finding strings, so nothing was changed.",
         );
       }
-      if (verify && this.imageIndices() !== imagesBefore) {
+      if (verify && this.imageIndices(growingFonts) !== imagesBefore) {
         throw new WpcEditError(
           "would-lose-data",
           "The change would make the library find other images or glyphs than before (a table overlaps what changes), so nothing was changed.",
@@ -360,9 +364,15 @@ export class Rom {
       .join(",");
   }
 
-  /** The images, how they are stored, and the glyphs of every table, to compare before and after a change. */
-  private imageIndices(): string {
+  /**
+   * The images, how they are stored, and the glyphs of every table but the
+   * growing ones, to compare before and after a change.
+   */
+  private imageIndices(growingFonts: readonly number[]): string {
     const frames = this.ctx.frames.map(({ storage }) => (storage.hasTypeByte ? "t" : "-")).join("");
-    return `${frames}|${this.fontList.map((font) => font.indices.join(",")).join(";")}`;
+    const glyphs = this.fontList.map(({ index, indices }) =>
+      growingFonts.includes(index) ? "growing" : indices.join(","),
+    );
+    return `${frames}|${glyphs.join(";")}`;
   }
 }
