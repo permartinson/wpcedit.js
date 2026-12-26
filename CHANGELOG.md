@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `font.addGlyphs(glyphs)`: gives a font glyphs with new numbers, for example Å, Ä and Ö or the letters of another language. The font is moved, with all its glyphs, to another page if its own has no room.
+- `font.planGlyphs(glyphs)`: tells if the glyphs can be added, where the font would be then and how many bytes it takes, without changing anything.
+- The error codes `invalid-index` and `too-many-glyphs`, from these two methods.
+
 ## [1.8.0] - 2026-12-24
 
 ### Added

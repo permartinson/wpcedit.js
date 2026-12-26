@@ -93,6 +93,7 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 - `for (const [index, glyph] of font)`: goes through all glyphs in the table.
 - `font.info(index)`: where the glyph is and how it is stored: `address`, `pointerAddress` (its 2-byte pointer in the table), `header` (0x00, 0xFD, 0xFE, 0xFF, another byte, or `null` for none), `width`, `height`, `size` in bytes, `plane1Address` (for 0xFE sprites, whose plane 1 is elsewhere) and the two header `offsets`.
 - `font.usages(index)`, `edit(index, image)`, `add(image)`, `move(index, address)`: change glyphs and sprites, see [Changing images](#changing-images).
+- `font.planGlyphs(glyphs)`, `font.addGlyphs(glyphs)`: give a font new characters, see [New characters in a font](#new-characters-in-a-font).
 
 ### `rom.checksum`
 
@@ -119,6 +120,8 @@ When something isn't possible the library throws a `WpcEditError`, and nothing i
 | `invalid-image` | The ROM can't hold the image: its size, mask, XOR data or number of planes. |
 | `invalid-bmp` | The file isn't a BMP that `DmdImage.fromBmp()` can read. |
 | `invalid-address` | `move()` can't point to the address, or it isn't in the ROM. |
+| `invalid-index` | A new glyph can't have the number: it is taken, before the font's first glyph or above 255. |
+| `too-many-glyphs` | The font would have more than the 128 glyphs that the game can use. |
 | `unexpected-bytes` | The ROM doesn't have the bytes that `rom.patch()` was to replace. |
 | `unknown-header` | The glyph is stored in a way the library doesn't know. |
 | `does-not-fit` | The new data is larger than the room. Use `add()` and `move()`. |
@@ -425,6 +428,34 @@ rom.fullFrames.edit(18, DmdImage.fromPixels(128, 32, pixels, { mask }));
 
 rom.checksum.update(version);
 ```
+
+### New characters in a font
+
+`edit()` changes a glyph that a font has. `addGlyphs()` gives it glyphs with new numbers, for example the letters of another language:
+
+```js
+const font = rom.fonts[2];
+const glyphs = [
+  { index: 0xc5, image: ringA },                     // Å, a DmdImage as high as the other letters
+  { index: 0xd6, image: dotsO },                     // Ö
+];
+const plan = font.planGlyphs(glyphs);                // { fonts, page, isMoved, byteLength }
+font.addGlyphs(glyphs);
+```
+
+- `font.planGlyphs(glyphs)`: finds out if the glyphs can be added and where the font would be then, without changing anything. Throws the same errors as `addGlyphs()`.
+- `font.addGlyphs(glyphs)`: adds them. The new number is the character code to use in a text: `\xc5` in `rom.strings` for the example.
+
+The game reads a font and its glyphs from one page. If there is room, the new table and the new glyphs go in the free space of that page. Otherwise the whole font is moved: the table and copies of its glyphs go to the page with the least free space that is enough, and `isMoved` is `true`. The pointers in the list of fonts (`font.pointerAddress`) are changed, and `fonts` tells which: some games have the same table twice. The old table stays where it was, unused, in case code that the library doesn't know uses it. Each call writes a whole table, so add all glyphs in one call.
+
+What the game can show, from the code that looks up a character, which is the same in the 43 ROMs that were compared:
+
+- At most 128 glyphs in a font (`too-many-glyphs`). Six of the ten fonts with letters in Dracula have too few numbers left for three more.
+- Numbers up to 255. For a number that a font doesn't have, the game shows the first glyph of the font, usually the space, so a new glyph can't come before that one (`invalid-index`).
+- A text can be shown in several fonts, and the ROM doesn't tell which, so give all fonts with letters the same new characters.
+- A glyph should be as high as the others in the font. The game doesn't draw one that sticks out above the display.
+
+Three new characters in each of the 552 fonts with letters in those ROMs: 132 have room in their page, 247 are moved, and 24 share a table with another font. 143 have no room (`no-free-space`) and 6 have too many glyphs. In 27 of the 43 games every font gets them. Junk Yard, where the fonts stay, and The Addams Family, where all 14 are moved, have been tried with Å, Ä and Ö in an emulator, but not in a real machine.
 
 ## Code and tables
 
