@@ -3,6 +3,8 @@ import { EDITABLE_HEADERS, encodeGlyph } from "../encoding/encodeGlyph.js";
 import { hex } from "../rom/hex.js";
 import type { DmdImage } from "./DmdImage.js";
 import type { Font } from "./Font.js";
+import { GlyphPlanner } from "./GlyphPlanner.js";
+import type { GlyphAddition, NewGlyph } from "./GlyphPlanner.js";
 import type { ImageHost, ImageWriter } from "./ImageWriter.js";
 import { samePlanes } from "./pixels.js";
 import { WpcEditError } from "../WpcEditError.js";
@@ -15,10 +17,14 @@ export interface GlyphUsage {
 
 /** Changes glyphs in the font and sprite tables. The methods are described in `Font`. */
 export class GlyphEditor {
+  private readonly planner: GlyphPlanner;
+
   constructor(
     private readonly host: ImageHost,
     private readonly writer: ImageWriter,
-  ) {}
+  ) {
+    this.planner = new GlyphPlanner(host);
+  }
 
   public usages(font: number, index: number): GlyphUsage[] {
     const address = this.font(font).info(index)?.address;
@@ -102,6 +108,10 @@ export class GlyphEditor {
         );
       }
     });
+  }
+
+  public planGlyphs(font: number, glyphs: readonly NewGlyph[]): GlyphAddition {
+    return this.planner.place(font, glyphs).addition;
   }
 
   private font(font: number): Font {

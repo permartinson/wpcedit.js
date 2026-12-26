@@ -3,6 +3,7 @@ import type { GlyphInfo } from "../decoding/glyphLayout.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { DmdImage } from "./DmdImage.js";
 import type { GlyphEditor, GlyphUsage } from "./GlyphEditor.js";
+import type { GlyphAddition, NewGlyph } from "./GlyphPlanner.js";
 
 /** The `encoding` of a glyph, since glyphs have a header instead. */
 const NO_ENCODING = 255;
@@ -61,6 +62,24 @@ export class Font {
    */
   public move(index: number, address: number) {
     this.editor.move(this.index, index, address);
+  }
+
+  /**
+   * Finds out if glyphs with new numbers can be added to the table, and
+   * where it would go then, without changing anything. The game reads a
+   * table and its glyphs from one page, so a table with no room for the new
+   * glyphs in its page has to be moved, with copies of all its glyphs, to
+   * one that has. Throws a `WpcEditError` if the glyphs can't be added:
+   *
+   * - `invalid-index`: a number is taken, lower than the first glyph's (the
+   *   glyph the game shows for the numbers that are missing) or above 255,
+   * - `too-many-glyphs`: the game can't use more than 128 glyphs in a table,
+   * - `no-free-space`: no page has room,
+   * - `invalid-address`: the game finds the table through a second pointer,
+   *   as some sprite tables.
+   */
+  public planGlyphs(glyphs: readonly NewGlyph[]): GlyphAddition {
+    return this.editor.planGlyphs(this.index, glyphs);
   }
 
   /**

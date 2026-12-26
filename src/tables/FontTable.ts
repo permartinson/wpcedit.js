@@ -88,6 +88,11 @@ export class FontTable {
     return this.pointersAddress === undefined ? 0 : this.rom.byteAt(this.pointersAddress - 2);
   }
 
+  /** The spacing between the glyphs. */
+  public get spacing(): number {
+    return this.pointersAddress === undefined ? 0 : this.rom.byteAt(this.pointersAddress - 1);
+  }
+
   /** The length of the table in bytes, with the pointers. */
   public get byteLength(): number {
     const { address, pointersAddress, indices, numbers } = this;

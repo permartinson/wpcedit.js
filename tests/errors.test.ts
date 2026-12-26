@@ -4,20 +4,8 @@
  */
 import { describe, expect, test } from "vitest";
 import { DmdImage, unescapeText, WPCEdit, WpcEditError } from "../src/WPCEdit.js";
+import { codeOf } from "./helpers/codeOf.js";
 import { hasRom, loadRom } from "./helpers/roms.js";
-
-/** The code of the error that `action` throws. */
-function codeOf(action: () => unknown): string {
-  try {
-    action();
-  } catch (error) {
-    if (error instanceof WpcEditError) {
-      return error.code;
-    }
-    throw error;
-  }
-  return "no error";
-}
 
 const pixels = (width: number, height: number) => new Uint8Array(width * height).fill(1);
 
