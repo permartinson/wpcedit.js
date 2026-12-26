@@ -4,6 +4,7 @@ import { hex } from "../rom/hex.js";
 import type { DmdImage } from "./DmdImage.js";
 import type { Font } from "./Font.js";
 import type { ImageHost, ImageWriter } from "./ImageWriter.js";
+import { samePlanes } from "./pixels.js";
 import { WpcEditError } from "../WpcEditError.js";
 
 /** A glyph in a font or sprite table: the table's index and the glyph's. */
@@ -126,13 +127,7 @@ export class GlyphEditor {
 
   /** Throws if a glyph isn't the image. */
   private check({ font, index }: GlyphUsage, image: DmdImage) {
-    const glyph = this.font(font).glyph(index);
-    const isSame =
-      glyph?.width === image.width &&
-      glyph.height === image.height &&
-      glyph.planes.length === image.planes.length &&
-      glyph.planes.every((plane, i) => plane.every((byte, j) => byte === image.planes[i][j]));
-    if (!isSame) {
+    if (!samePlanes(this.font(font).glyph(index), image)) {
       throw new WpcEditError(
         "would-lose-data",
         `Glyph ${index} in table ${font} didn't come out as written, so nothing was changed.`,

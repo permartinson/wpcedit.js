@@ -3,7 +3,7 @@ import { DMD_WIDTH } from "./display.js";
 import { GlyphHeader } from "./GlyphHeader.js";
 
 /** The header byte, two offsets, the height and the width. */
-const HEADER_LENGTH = 5;
+export const HEADER_LENGTH = 5;
 const PLANE_POINTER_LENGTH = 2;
 
 /**

@@ -1,10 +1,23 @@
-import type { PixelOptions } from "./DmdImage.js";
+import type { DmdImage, PixelOptions } from "./DmdImage.js";
 import { WpcEditError } from "../WpcEditError.js";
 
 /** The size of an image in pixels. */
 interface Size {
   readonly width: number;
   readonly height: number;
+}
+
+/** True if two images have the same size and the same pixels in every plane. */
+export function samePlanes(a: DmdImage | null, b: DmdImage | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return (
+    a.width === b.width &&
+    a.height === b.height &&
+    a.planes.length === b.planes.length &&
+    a.planes.every((plane, i) => plane.every((byte, j) => byte === b.planes[i][j]))
+  );
 }
 
 /** Packs pixels (one value each) into planes and a mask. Throws if they don't fit the size. */
