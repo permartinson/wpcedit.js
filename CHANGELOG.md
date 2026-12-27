@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Medieval Madness 1.09b and 1.09c can be loaded. The page numbers that the game uses are worked out from the size of the ROM, and not read from its first byte, which is something else in these two. No change for the other ROMs.
+
 ## [1.10.0] - 2026-12-27
 
 ### Added

@@ -1,4 +1,11 @@
-import { BANKED_ADDRESS, FIXED_ADDRESS, FIXED_LENGTH, FIXED_PAGE, PAGE_LENGTH } from "./layout.js";
+import {
+  BANKED_ADDRESS,
+  FIXED_ADDRESS,
+  FIXED_LENGTH,
+  FIXED_PAGE,
+  PAGE_LENGTH,
+  PAGE_NUMBER_END,
+} from "./layout.js";
 
 /** An address as the game's code sees it (0x4000-0xFFFF) and the page it is in. */
 export interface WpcPointer {
@@ -18,17 +25,12 @@ export interface WpcPointer {
 export class AddressMap {
   /** The position where the fixed area starts. */
   public readonly fixedStart: number;
+  /** The game's number for the first page. The first byte of a page also has it, but not in all ROMs. */
+  public readonly firstWpcPage: number;
 
-  constructor(
-    public readonly romSize: number,
-    public readonly firstWpcPage: number,
-  ) {
+  constructor(public readonly romSize: number) {
     this.fixedStart = romSize - FIXED_LENGTH;
-  }
-
-  /** The first byte of a ROM is the game's number for the first page. */
-  public static of(data: Uint8Array): AddressMap {
-    return new AddressMap(data.length, data[0]);
+    this.firstWpcPage = PAGE_NUMBER_END - romSize / PAGE_LENGTH;
   }
 
   public get bankedPageCount(): number {

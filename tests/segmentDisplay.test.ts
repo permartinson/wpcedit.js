@@ -6,12 +6,13 @@
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
 import type { RomString } from "../src/WPCEdit.js";
-import { FIRST_PAGE, makeBytes } from "./helpers/madeUpRom.js";
+import { makeBytes } from "./helpers/madeUpRom.js";
 import type { RomContents } from "./helpers/madeUpRom.js";
 import { graphicRoms, loadRom, romFiles } from "./helpers/roms.js";
 
 const SIZE = 0x20000;
 const FIXED_START = SIZE - 0x8000;
+const FIRST_PAGE = 0x38;
 const ascii = (text: string) => [...text].map((letter) => letter.charCodeAt(0));
 
 /** A string table in the first page, with one string. */

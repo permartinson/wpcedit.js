@@ -55,6 +55,8 @@ const rows: Row[] = [
   ["d2369b0a86", "League Champ Shuffle Alley 1.1", [13, 488, 297, 3, 3777, 45, 82]],
   ["3922df00e7", "Medieval Madness 1.0", [42, 1436, 909, 4, 7482, 56, 87]],
   ["92cbe21802", "Medieval Madness 1.09", [42, 1436, 909, 4, 7502, 56, 88]],
+  ["694cbb1154", "Medieval Madness 1.09B", [42, 1436, 909, 4, 7502, 56, 88]],
+  ["fc01855c13", "Medieval Madness 1.09C", [42, 1436, 909, 4, 7502, 56, 88]],
   ["539fb0c4ca", "Medieval Madness, prototype 0.50", [40, 1458, 890, 4, 7028, 37, 87]],
   ["e24d801ed9", "Monster Bash 1.0", [38, 1522, 1891, 4, 7928, 38, 88]],
   ["bd641b26e7", "NBA Fastbreak 3.1", [47, 1523, 1647, 4, 7140, 26, 87]],

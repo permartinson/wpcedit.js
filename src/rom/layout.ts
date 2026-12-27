@@ -1,5 +1,7 @@
 /** The ROM is divided into pages of 16 KB. */
 export const PAGE_LENGTH = 0x4000;
+/** The game numbers the pages so that the last page of the ROM is 0x3F, whatever the size is. */
+export const PAGE_NUMBER_END = 0x40;
 /** The WPC address where the game sees the banked page it has selected. */
 export const BANKED_ADDRESS = 0x4000;
 /** The WPC address where the game always sees the fixed area: the last two pages of the ROM. */

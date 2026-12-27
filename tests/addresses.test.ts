@@ -6,12 +6,11 @@ import { readRomTable } from "../src/tables/romTable.js";
 import { makeRom } from "./helpers/madeUpRom.js";
 import { hasRom, loadRom, romFiles } from "./helpers/roms.js";
 
-const addressesOf = (size: number, firstPage: number) =>
-  new RomAddresses(() => new AddressMap(size, firstPage));
+const addressesOf = (size: number) => new RomAddresses(() => new AddressMap(size));
 const invalid = expect.objectContaining({ name: "WpcEditError", code: "invalid-address" });
 
 describe("addresses", () => {
-  const addresses = addressesOf(0x80000, 0x20);
+  const addresses = addressesOf(0x80000);
 
   test.each([
     [0, 0x20, 0x4000, "20:4000"],
@@ -26,7 +25,16 @@ describe("addresses", () => {
   });
 
   test("writes a page below 0x10 with two digits", () => {
-    expect(addressesOf(0x100000, 0x00).format(0x4001)).toBe("01:4001");
+    expect(addressesOf(0x100000).format(0x4001)).toBe("01:4001");
+  });
+
+  test.each([
+    [0x20000, "38:4000"],
+    [0x40000, "30:4000"],
+    [0x80000, "20:4000"],
+    [0x100000, "00:4000"],
+  ])("the first page of a ROM with %i bytes is %s", (size, text) => {
+    expect(addressesOf(size).format(0)).toBe(text);
   });
 
   test("the page doesn't matter for the fixed area", () => {

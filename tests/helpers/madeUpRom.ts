@@ -4,14 +4,14 @@
  */
 import { RomData } from "../../src/rom/RomData.js";
 
-export const FIRST_PAGE = 0xf0;
+/** The game's number for the first page of a 256 KB ROM. */
+export const FIRST_PAGE = 0x30;
 
 export type RomContents = [position: number, bytes: number[]][];
 
 /** The bytes of a ROM that has only the contents. */
 export function makeBytes(contents: RomContents, size = 0x40000): Uint8Array {
   const data = new Uint8Array(size);
-  data[0] = FIRST_PAGE;
   for (const [position, bytes] of contents) {
     data.set(bytes, position);
   }

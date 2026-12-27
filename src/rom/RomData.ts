@@ -11,7 +11,7 @@ export interface RomWrite {
 /** The bytes of a ROM. */
 export class RomData {
   private bytes: Uint8Array = new Uint8Array(0);
-  private addressMap = AddressMap.of(this.bytes);
+  private addressMap = new AddressMap(0);
 
   /** Uses the data, without copying it. Throws if it doesn't have the size of a WPC ROM. */
   public setRom(data: Uint8Array) {
@@ -19,7 +19,7 @@ export class RomData {
       throw new WpcEditError("not-a-wpc-rom", "The file doesn't appear to be a WPC rom image.");
     }
     this.bytes = data;
-    this.addressMap = AddressMap.of(data);
+    this.addressMap = new AddressMap(data.length);
   }
 
   public get data(): Uint8Array {
