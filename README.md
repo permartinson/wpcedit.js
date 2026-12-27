@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, reads and changes the scores that it gives, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, reads and changes the scores that it gives and which sounds it plays, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -71,6 +71,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.highScores`: the high scores that the game starts with, see [High scores](#high-scores).
 - `rom.adjustments`: the adjustments in the service menu, with their default values, see [Adjustments](#adjustments).
 - `rom.scores`: the scores that the game gives for hits and events, see [Scores](#scores).
+- `rom.soundCalls`: which tracks in the sound ROMs the game plays, see [Sound calls](#sound-calls).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
@@ -113,9 +114,10 @@ When something isn't possible the library throws a `WpcEditError`, and nothing i
 | `code` | Meaning |
 |---|---|
 | `not-a-wpc-rom` | The file isn't a WPC ROM, or its images can't be found. |
-| `not-found` | There is no such string, image, glyph, table, high score or score. |
+| `not-found` | There is no such string, image, glyph, table, high score, score or sound call. |
 | `invalid-text` | The text can't be a string, a name or initials in the ROM. |
 | `invalid-score` | The game can't have the score: see [High scores](#high-scores) and [Scores](#scores). |
+| `invalid-track` | The game can't play a track with the number: see [Sound calls](#sound-calls). |
 | `invalid-version` | The game can't show the version: see [Name and version](#name-and-version). |
 | `invalid-image` | The ROM can't hold the image: its size, mask, XOR data or number of planes. |
 | `invalid-bmp` | The file isn't a BMP that `DmdImage.fromBmp()` can read. |
@@ -315,11 +317,32 @@ rom.checksum.update();
 - Games also have scores that aren't in the table, but in their code.
 - A score is a whole number from 0 to 99,999,999.
 
+## Sound calls
+
+The sounds are in the sound ROMs, as tracks with numbers. `rom.soundCalls` is the table in the game ROM that tells which track the game plays. The game's code refers to the calls by number, from 1:
+
+```ts
+rom.soundCalls.count;  // the number of calls, or 0 if the table can't be found
+rom.soundCalls.get(6); // { number: 6, tracks: [0x79], isList: false, address: 0x41CD }, or undefined
+for (const { number, tracks } of rom.soundCalls) console.log(number, tracks);
+
+rom.soundCalls.edit(6, 0x7c);
+rom.checksum.update();
+```
+
+- **`tracks`** are the numbers in the sound ROMs. [DCSExplorer.js](https://github.com/permartinson/dcsexplorer.js) reads the tracks of games with DCS sound, and [Pin2151Explorer.js](https://github.com/permartinson/pin2151explorer.js) those of the older games. Both use the same numbers, so speech in the older games has numbers from 0x7A00.
+- **`isList`**: some calls play a list of tracks after each other, with a time between them. `edit(number, track, index)` changes one of them. The times can't be changed.
+- **A call can be used in several places**, and two lists can share their last part. A change applies to all of them.
+- **How long the game keeps other sounds away** is also in the table, and stays as it was. A new track that is longer than the old one can be interrupted.
+- **Not all tracks are here.** Games also play tracks by their own numbers, mostly music. Fish Tales, Hurricane and The Champion Pub do so with nearly all, and have at most one call.
+- **`codeAddress`** is the position of the game's function that makes a call, or -1. It gets the number in the processor's register Y. It helps to find the code that plays a sound.
+- The library can't know if the sound ROMs have the track. Some games have calls to tracks that don't exist. In games from before DCS sound a number has to be from 0 to 0xFF, or from 0x7A00 to 0x7AFF.
+
 ## Free space
 
 `rom.space` is a map of the ROM, made when it is first used:
 
-- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
+- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `soundTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
 - `rom.space.free(page)`: the free areas, in the whole ROM or one page.
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
 - `rom.space.marker(page)`: where the marker of added data is in a page, or -1.
