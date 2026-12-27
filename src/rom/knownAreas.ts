@@ -52,6 +52,7 @@ export function fullFrameAreas(ctx: RomContext, count: number): KnownArea[] {
 export function fontAreas(ctx: RomContext, fonts: readonly Font[]): KnownArea[] {
   return [
     ...area(ctx.fontList?.address ?? -1, 3 * fonts.length, "fontTable"),
+    ...area(ctx.afterFontTables ?? -1, 2, "fontTable"),
     ...fonts.flatMap((font) => [
       ...area(font.address, ctx.fontTables[font.index].byteLength, "fontTable"),
       ...font.indices.flatMap((index) => glyphAreas(font, index)),

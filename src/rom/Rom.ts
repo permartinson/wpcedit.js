@@ -20,7 +20,9 @@ import { readRomTable } from "../tables/romTable.js";
 import type { RomTable } from "../tables/romTable.js";
 import { RomChecksum } from "./Checksum.js";
 import { hex } from "./hex.js";
+import { ROM_SIZES } from "./layout.js";
 import { fontAreas, fullFrameAreas, scoreAreas, stringAreas, systemArea } from "./knownAreas.js";
+import { makeNewPages, withNewPages } from "./newPages.js";
 import { RomAddresses } from "./RomAddresses.js";
 import { RomContext } from "./RomContext.js";
 import type { RomWrite } from "./RomData.js";
@@ -61,6 +63,8 @@ const NOT_FOUND: TableLocation = { address: -1, pointerAddress: -1, codeAddress:
 export class Rom {
   private readonly ctx = new RomContext();
   private readonly original: Uint8Array;
+  /** The original with the pages that `expand()` has added, to compare the ROM with. */
+  private base: Uint8Array;
   private modified = false;
   private fontList: Font[] = [];
   /** The areas of images and fonts, which stay the same when only strings change. */
@@ -96,12 +100,13 @@ export class Rom {
 
   private constructor(data: Uint8Array) {
     this.original = data.slice();
+    this.base = this.original;
     this.checksum = new RomChecksum(this.ctx.rom, () => {
       this.modified = true;
       this.reload(this.ctx.rom.data);
     });
     this.space = new RomSpace({
-      original: () => this.original,
+      original: () => this.base,
       current: () => this.ctx.rom.data,
       known: () => this.knownAreas(),
       addresses: () => this.ctx.rom.addresses,
@@ -127,7 +132,7 @@ export class Rom {
       rom: this.ctx.rom,
       space: this.space,
       checksum: this.checksum,
-      original: () => this.original,
+      original: () => this.base,
       directory: () => this.directory,
       write: (writes) => this.write(writes),
     };
@@ -261,8 +266,49 @@ export class Rom {
     return this.ctx.rom.data.slice();
   }
 
-  /** Goes back to the ROM as it was loaded. */
+  /** The sizes in bytes that `expand()` can give the ROM. None if it has the largest size. */
+  public get expandableTo(): readonly number[] {
+    return ROM_SIZES.filter((size) => size > this.size);
+  }
+
+  /**
+   * Makes the ROM larger, with new pages of free space. The new pages come
+   * first, so everything else keeps the address that the game uses, but all
+   * positions in the file get higher. Returns how much: the number of bytes
+   * that were added. An address of an image, a string or a table from
+   * before is wrong afterwards. The checksum isn't updated. A machine needs
+   * a larger chip for the ROM, and PinMAME can't run it.
+   */
+  public expand(size: number): number {
+    if (!this.expandableTo.includes(size)) {
+      throw new WpcEditError(
+        "invalid-size",
+        `A ROM of ${this.size} bytes can't be expanded to ${size} bytes.`,
+      );
+    }
+    const { data } = this.ctx.rom;
+    const before = this.contents();
+    const newPages = makeNewPages(this.ctx.rom, size);
+    this.imageAreas = null;
+    this.reload(withNewPages(newPages, data));
+    if (this.contents() !== before) {
+      this.imageAreas = null;
+      this.reload(data);
+      throw new WpcEditError(
+        "would-lose-data",
+        "The library would find other strings or images in the larger ROM, so nothing was changed.",
+      );
+    }
+    this.base = withNewPages(newPages, this.base);
+    this.space.expand(newPages.length);
+    this.imageWriter.expand(newPages.length);
+    this.modified = true;
+    return newPages.length;
+  }
+
+  /** Goes back to the ROM as it was loaded, also to the size it had. */
   public revert() {
+    this.base = this.original;
     this.space.reset();
     this.imageWriter.reset();
     this.imageAreas = null;
@@ -362,6 +408,11 @@ export class Rom {
     if (imagesChange) {
       this.imageAreas = null;
     }
+  }
+
+  /** The strings and images, to compare before and after the ROM is expanded. */
+  private contents(): string {
+    return `${this.stringTableSizes()}|${this.imageIndices([])}`;
   }
 
   /** The string tables and how many strings they have, to compare before and after a change. */

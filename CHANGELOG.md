@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.expand(size)`: makes the ROM larger, up to 1 MB, with new pages of free space for images, fonts and code. The game finds everything at the same addresses as before, but the positions in the file get higher. A machine needs a larger chip for the ROM, and PinMAME can't run it.
+- `rom.expandableTo`: the sizes that the ROM can get.
+- The error code `invalid-size`, from `rom.expand()`.
+
+### Changed
+- `rom.revert()` also goes back to the size that the ROM had when it was loaded.
+- `rom.checksum.calculated` leaves out the new pages of an expanded Harley-Davidson or SlugFest, since these two games do. No change for other ROMs.
+
 ### Fixed
 - Medieval Madness 1.09b and 1.09c can be loaded. The page numbers that the game uses are worked out from the size of the ROM, and not read from its first byte, which is something else in these two. No change for the other ROMs.
 

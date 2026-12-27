@@ -26,6 +26,8 @@ export interface RomTables {
   /** The list of 3-byte pointers to the font tables. */
   readonly fontList: FoundTable | undefined;
   readonly fontTables: readonly FontTable[];
+  /** Where the pointer after the list leads, if that is to unused bytes: they must stay so. */
+  readonly afterFontTables: number | undefined;
   /** The list of 3-byte pointers to the full frame images. */
   readonly graphics: FoundTable | undefined;
   readonly frames: readonly FrameEntry[];
@@ -50,7 +52,16 @@ const FONT_LOOKUP: BytePattern = [
   LDB_OR_JSR, null, null, LDB_OR_JSR, null, null,
 ];
 
-const NO_TABLES = { fontList: undefined, fontTables: [], graphics: undefined, frames: [] };
+/** What is in the unused parts of a ROM. */
+const UNUSED = 0xffff;
+
+const NO_TABLES = {
+  fontList: undefined,
+  fontTables: [],
+  afterFontTables: undefined,
+  graphics: undefined,
+  frames: [],
+};
 
 /**
  * Finds the font and graphics tables. Finds none if the game has no code to
@@ -64,14 +75,14 @@ export function readTables(rom: RomData): RomTables {
     return { ...NO_TABLES, drawingCode };
   }
   const graphics = findGraphicsTable(rom, fontList, drawingCode);
-  const fontTables = readFontTables(rom, fontList.address, graphics?.address);
+  const { fontTables, afterFontTables } = readFontTables(rom, fontList.address, graphics?.address);
   if (fontTables.length === 0 || fontTables[0].indices.length === 0) {
     throw new WpcEditError("not-a-wpc-rom", "Could not read the font tables in the ROM image.");
   }
   log(`${fontTables.length} font tables, listed at ${hex(fontList.address)}`);
   log(graphics ? `Graphics table at ${hex(graphics.address)}` : "The graphics table was not found");
   const frames = graphics ? readFrameTable(rom, graphics.address, drawingCode) : [];
-  return { fontList, fontTables, graphics, frames, drawingCode };
+  return { fontList, fontTables, afterFontTables, graphics, frames, drawingCode };
 }
 
 /** Gives undefined if the ROM has no code that looks up fonts. */
@@ -127,31 +138,39 @@ function skipPointer(rom: RomData, position: number): number {
 
 /**
  * The list has no length in the ROM, so it ends at the first pointer that
- * leads nowhere, with the first empty table, or where the graphics
- * table or one of the font tables begins.
+ * leads nowhere or to unused bytes, with the first empty table, or where the
+ * graphics table or one of the font tables begins. In an expanded ROM, what
+ * comes after the list can look like a pointer to one of the new pages.
  */
 function readFontTables(
   rom: RomData,
   listAddress: number,
   graphicsAddress: number | undefined,
-): FontTable[] {
-  const tables: FontTable[] = [];
+): Pick<RomTables, "fontTables" | "afterFontTables"> {
+  const fontTables: FontTable[] = [];
   let pointerAddress = listAddress;
   let end = Infinity;
   const endBefore = (address: number | undefined) => {
     end = address !== undefined && address > listAddress ? Math.min(end, address) : end;
   };
   endBefore(graphicsAddress);
-  while (pointerAddress < end && followListPointer(rom, pointerAddress) !== undefined) {
+  while (pointerAddress < end) {
+    const target = followListPointer(rom, pointerAddress);
+    if (target === undefined) {
+      break;
+    }
+    if (rom.wordAt(target) === UNUSED) {
+      return { fontTables, afterFontTables: target };
+    }
     const table = readFontTable(rom, pointerAddress);
-    tables.push(table);
+    fontTables.push(table);
     if (table.isEmpty) {
       break;
     }
     endBefore(table.address);
     pointerAddress += POINTER_LENGTH;
   }
-  return tables;
+  return { fontTables, afterFontTables: undefined };
 }
 
 /**

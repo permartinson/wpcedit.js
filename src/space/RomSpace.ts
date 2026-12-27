@@ -9,7 +9,7 @@ import { WpcEditError } from "../WpcEditError.js";
 
 /** What `RomSpace` needs from the ROM. */
 export interface SpaceHost {
-  /** The data as it was loaded. */
+  /** The data as it was loaded, with the pages that `rom.expand()` has added since. */
   original(): Uint8Array;
   /** The data as it is now. */
   current(): Uint8Array;
@@ -67,6 +67,22 @@ export class RomSpace {
   public reset() {
     this.originalFree = undefined;
     this.reserved.length = 0;
+    this.cachedAreas = undefined;
+  }
+
+  /**
+   * Moves what is remembered after `length` bytes of new pages have come first in the ROM.
+   * @internal
+   */
+  public expand(length: number) {
+    const { host } = this;
+    const move = ({ start, end }: Range) => ({ start: start + length, end: end + length });
+    const isNew = ({ start }: Range) => start < length;
+    this.originalFree = this.originalFree && [
+      ...freeSpaceAtEnds(host.original(), host.addresses(), host.known()).filter(isNew),
+      ...this.originalFree.map(move),
+    ];
+    this.reserved.splice(0, this.reserved.length, ...this.reserved.map(move));
     this.cachedAreas = undefined;
   }
 

@@ -75,6 +75,22 @@ export class ImageWriter {
     this.images = undefined;
   }
 
+  /** Moves the images after `length` bytes of new pages have come first in the ROM. */
+  public expand(length: number) {
+    const { images } = this;
+    if (images === undefined) {
+      return;
+    }
+    const move = <T>(byStart: Map<number, T>) =>
+      new Map([...byStart].map(([start, value]) => [start + length, value]));
+    this.images = {
+      ...images,
+      rooms: move(images.rooms),
+      frameStarts: move(images.frameStarts),
+      glyphStarts: new Set([...images.glyphStarts].map((start) => start + length)),
+    };
+  }
+
   /** The number of bytes there is room for where an image of this size is. */
   public roomAt(address: number, size: number): number {
     return Math.max(size, this.images?.rooms.get(address) ?? 0);

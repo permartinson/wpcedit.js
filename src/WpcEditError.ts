@@ -12,6 +12,7 @@
  * - `invalid-index`: a new glyph can't have the number, for example since there is one already.
  * - `too-many-glyphs`: the font would have more glyphs than the game can use.
  * - `invalid-address`: the address isn't in the ROM, or nothing can be moved to it.
+ * - `invalid-size`: the ROM can't be expanded to the size.
  * - `unknown-header`: the glyph is stored in a way the library doesn't know.
  * - `does-not-fit`: the new data is larger than the old. Use `add()` and `move()`.
  * - `no-free-space`: there is no room in the free space.
@@ -32,6 +33,7 @@ export type WpcEditErrorCode =
   | "invalid-index"
   | "too-many-glyphs"
   | "invalid-address"
+  | "invalid-size"
   | "unknown-header"
   | "does-not-fit"
   | "no-free-space"

@@ -15,6 +15,8 @@ export class RomContext {
   public readonly rom = new RomData();
   public fontList: FoundTable | undefined;
   public fontTables: readonly FontTable[] = [];
+  /** Unused bytes that would be read as a font table if anything else was there. */
+  public afterFontTables: number | undefined;
   public graphics: FoundTable | undefined;
   /** The full frame images in the graphics table. */
   public frames: readonly FrameEntry[] = [];
@@ -29,18 +31,19 @@ export class RomContext {
    */
   public load(data: Uint8Array) {
     this.rom.setRom(data);
-    const { fontList, fontTables, graphics, frames, drawingCode } = readTables(this.rom);
-    if (fontList === undefined && findLookupFunction(this.rom) === undefined) {
+    const tables = readTables(this.rom);
+    if (tables.fontList === undefined && findLookupFunction(this.rom) === undefined) {
       throw new WpcEditError(
         "not-a-wpc-rom",
         "Could not determine data table location in ROM image.",
       );
     }
-    this.fontList = fontList;
-    this.fontTables = fontTables;
-    this.graphics = graphics;
-    this.frames = frames;
-    this.drawingCode = drawingCode;
+    this.fontList = tables.fontList;
+    this.fontTables = tables.fontTables;
+    this.afterFontTables = tables.afterFontTables;
+    this.graphics = tables.graphics;
+    this.frames = tables.frames;
+    this.drawingCode = tables.drawingCode;
   }
 
   /** The position of the pointer to a full frame image, or undefined if there is no graphics table. */
