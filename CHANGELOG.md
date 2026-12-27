@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-27
+
 ### Added
 - `rom.buttonCodes`: the codes that the player can enter with the buttons, for example to show a hidden greeting. Each has its numbers, how it is stored, and where the game's code goes on when it has recognized the code. The ROM doesn't tell which buttons, or what the code does.
 - `rom.space` knows the tables with codes, as `codeTable`. They were `unknown` before. The free space is the same.
@@ -273,7 +275,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/permartinson/wpcedit.js/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/permartinson/wpcedit.js/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/permartinson/wpcedit.js/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/permartinson/wpcedit.js/compare/v1.8.0...v1.9.0
