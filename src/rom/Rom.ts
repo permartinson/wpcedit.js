@@ -11,6 +11,7 @@ import { GlyphEditor } from "../images/GlyphEditor.js";
 import { FullFrameEditor } from "../images/FullFrameEditor.js";
 import { ImageWriter } from "../images/ImageWriter.js";
 import type { ImageHost } from "../images/ImageWriter.js";
+import { SoundCalls } from "../sounds/SoundCalls.js";
 import { RomSpace } from "../space/RomSpace.js";
 import type { KnownArea } from "../space/SpaceArea.js";
 import { findStrings } from "../strings/findStrings.js";
@@ -88,6 +89,8 @@ export class Rom {
   public readonly highScores: HighScores;
   /** The scores that the game gives for hits and events. */
   public readonly scores: Scores;
+  /** The sound calls: which tracks in the sound ROMs the game plays by number. */
+  public readonly soundCalls: SoundCalls;
   /** The adjustments in the service menu, with their default values. */
   public readonly adjustments: Adjustments;
 
@@ -131,6 +134,7 @@ export class Rom {
     this.game = new GameInfo(gameHost);
     this.highScores = new HighScores(gameHost);
     this.scores = new Scores(gameHost);
+    this.soundCalls = new SoundCalls(gameHost);
     this.adjustments = new Adjustments({ ...gameHost, strings: this.strings });
     this.reload(data);
   }
@@ -284,6 +288,7 @@ export class Rom {
     this.space.invalidate();
     this.directory = findDirectory(ctx.rom);
     this.highScores.invalidate();
+    this.soundCalls.invalidate();
     this.adjustments.invalidate();
   }
 
@@ -297,6 +302,9 @@ export class Rom {
     return [
       ...stringAreas(this.ctx.rom, this.strings.tables()),
       ...scoreAreas(this.ctx.rom, this.directory),
+      ...this.soundCalls
+        .areas()
+        .map(({ start, end }) => ({ start, end, use: "soundTable" as const })),
       ...this.imageAreas,
     ];
   }

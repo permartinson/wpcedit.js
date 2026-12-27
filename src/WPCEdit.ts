@@ -15,6 +15,7 @@ export type { GameInfo } from "./game/GameInfo.js";
 export type { VersionStyle } from "./game/version.js";
 export type { HighScore, HighScoreChange, HighScores } from "./game/HighScores.js";
 export type { Scores } from "./game/Scores.js";
+export type { SoundCall, SoundCalls } from "./sounds/SoundCalls.js";
 export type { Adjustment, Adjustments, DefaultCondition } from "./game/Adjustments.js";
 export type { Font } from "./images/Font.js";
 export type { FullFrameEditOptions, FullFrameInfo } from "./images/FullFrameEditor.js";

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.soundCalls`: the table of sound calls, which tells which tracks in the sound ROMs the game plays, by number. `edit()` makes a call play another track.
+- `rom.space` knows the table and its lists, as `soundTable`. They were `unknown` before. The free space is the same.
+- The error code `invalid-track`, from `rom.soundCalls.edit()`.
+- The snapshot files have a new section, "Sound calls". In the rest of them only the number of used and unknown bytes changes, by the size of the table and its lists.
+
 ## [1.9.0] - 2026-12-26
 
 ### Added
