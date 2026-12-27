@@ -78,8 +78,9 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.addresses`, `rom.readTable(address)`, `rom.patch(address, change)`: for work with the game's code, see [Code and tables](#code-and-tables).
 - `rom.checksum`: the checksum, see below.
 - `rom.size`: the size of the ROM in bytes.
+- `rom.expandableTo`, `rom.expand(size)`: makes the ROM larger, see [A larger ROM](#a-larger-rom).
 - `rom.isModified`: `true` if the ROM has changed since it was loaded.
-- `rom.revert()`: goes back to the ROM as it was loaded.
+- `rom.revert()`: goes back to the ROM as it was loaded, also to its size.
 - `rom.toBytes()`: a copy of the ROM data, for example to save it to a file.
 
 ### `Font`
@@ -125,6 +126,7 @@ When something isn't possible the library throws a `WpcEditError`, and nothing i
 | `invalid-index` | A new glyph can't have the number: it is taken, before the font's first glyph or above 255. |
 | `too-many-glyphs` | The font would have more than the 128 glyphs that the game can use. |
 | `unexpected-bytes` | The ROM doesn't have the bytes that `rom.patch()` was to replace. |
+| `invalid-size` | `rom.expand()` can't give the ROM the size. |
 | `unknown-header` | The glyph is stored in a way the library doesn't know. |
 | `does-not-fit` | The new data is larger than the room. Use `add()` and `move()`. |
 | `no-free-space` | There is no room in the free space. |
@@ -355,6 +357,29 @@ Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when
 The first time `add()` (for strings, full frame images, glyphs or code) writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is written by WPCEdit or 0xFF. An image or code is followed by a 0x00 unless it ends with one, so that the area always ends with 0x00, as after a string. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
 
 A marker only counts if it is at its own address, has the page's number, and the last byte before the 0xFF at the end of the page is 0x00. None of the 41 tested ROMs has `WPCE` anywhere. Text with `WPCE` in it is fine, but `edit()` and `add()` refuse text that would be a valid marker where it is written.
+
+### A larger ROM
+
+Most games have a ROM of 512 kB or less, but the hardware can use 1 MB. `rom.expand(size)` makes the ROM larger, so that there is room for more images, fonts with new characters and code:
+
+```js
+rom.expandableTo; // [1048576] for a ROM of 512 kB, [] for one of 1 MB
+const moved = rom.expand(1024 * 1024);
+rom.checksum.update();
+```
+
+**What it needs.** Let the user decide, and tell them this:
+
+- A machine needs a larger chip (27C080 for 1 MB). The oldest games, with 128 kB, also need the jumper for larger ROMs. It hasn't been tried in a real machine.
+- PinMAME, and Visual Pinball that uses it, can't run it: they have a fixed ROM size for each game. WPC-EMU can.
+
+**What changes.** The new pages come first in the file. The game counts its pages from the end, so all its addresses stay the same (`rom.addresses.format()` gives the same text as before), but every position in the file gets higher. `expand()` returns by how many bytes. Positions from before, such as those that `add()` has returned, need that added. The checksum isn't updated.
+
+**What can use the new pages.** Full frame images, code and whole fonts can be in any page. A string has to be in the same page as its table, so a larger ROM gives no more room for strings.
+
+**How it works.** The game reads the number in the first byte of some pages to find out how large the ROM is, so the new pages get their numbers. All but one: when a game starts, it looks for extra code in one page, and runs it if the page has its number. In 512 kB games it is usually page 0x18, which is one of the new pages.
+
+56 ROMs, from 128 to 512 kB, have been tried in WPC-EMU, and the 53 that start a game there play exactly as before. In 54 of them the game's own checksum test accepts data in the new pages; Bram Stoker's Dracula and Doctor Who test it in another way and weren't measured.
 
 ## Images
 
