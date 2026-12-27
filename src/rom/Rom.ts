@@ -1,3 +1,5 @@
+import { ButtonCodes } from "../codes/ButtonCodes.js";
+import type { ButtonCode } from "../codes/ButtonCodes.js";
 import { Adjustments } from "../game/Adjustments.js";
 import { findDirectory } from "../game/directory.js";
 import type { GameDirectory } from "../game/directory.js";
@@ -72,6 +74,7 @@ export class Rom {
   private directory: GameDirectory | undefined;
   private readonly imageWriter: ImageWriter;
   private readonly glyphEditor: GlyphEditor;
+  private readonly codes = new ButtonCodes(this.ctx.rom);
 
   /** Translates between positions in the ROM file and the addresses that the game uses. */
   public readonly addresses = new RomAddresses(() => this.ctx.rom.addresses);
@@ -182,6 +185,16 @@ export class Rom {
   /** The font and sprite tables. */
   public get fonts(): readonly Font[] {
     return this.fontList;
+  }
+
+  /**
+   * The codes that the player can enter with the buttons, for example to show
+   * a hidden greeting. The ROM doesn't tell which buttons, when a code works
+   * or what it does. Games can have hidden things that aren't codes, which
+   * can't be found. Empty if there are none, or if they can't be found.
+   */
+  public get buttonCodes(): readonly ButtonCode[] {
+    return this.codes.all();
   }
 
   /** True if the ROM has changed since it was loaded. */
@@ -335,6 +348,7 @@ export class Rom {
     this.directory = findDirectory(ctx.rom);
     this.highScores.invalidate();
     this.soundCalls.invalidate();
+    this.codes.invalidate();
     this.adjustments.invalidate();
   }
 
@@ -351,6 +365,7 @@ export class Rom {
       ...this.soundCalls
         .areas()
         .map(({ start, end }) => ({ start, end, use: "soundTable" as const })),
+      ...this.codes.areas().map(({ start, end }) => ({ start, end, use: "codeTable" as const })),
       ...this.imageAreas,
     ];
   }

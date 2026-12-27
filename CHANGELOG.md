@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.buttonCodes`: the codes that the player can enter with the buttons, for example to show a hidden greeting. Each has its numbers, how it is stored, and where the game's code goes on when it has recognized the code. The ROM doesn't tell which buttons, or what the code does.
+- `rom.space` knows the tables with codes, as `codeTable`. They were `unknown` before. The free space is the same.
+- The snapshot files have a new section, "Button codes". In the rest of them only the number of used and unknown bytes changes, by the size of the tables.
+
 ## [1.11.0] - 2026-12-27
 
 ### Added
