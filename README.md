@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, reads and changes the scores that it gives and which sounds it plays, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, reads and changes the scores that it gives and which sounds it plays, lists its button codes, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -72,6 +72,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.adjustments`: the adjustments in the service menu, with their default values, see [Adjustments](#adjustments).
 - `rom.scores`: the scores that the game gives for hits and events, see [Scores](#scores).
 - `rom.soundCalls`: which tracks in the sound ROMs the game plays, see [Sound calls](#sound-calls).
+- `rom.buttonCodes`: the codes that the player can enter with the buttons, see [Button codes](#button-codes).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
@@ -340,11 +341,34 @@ rom.checksum.update();
 - **`codeAddress`** is the position of the game's function that makes a call, or -1. It gets the number in the processor's register Y. It helps to find the code that plays a sound.
 - The library can't know if the sound ROMs have the track. Some games have calls to tracks that don't exist. In games from before DCS sound a number has to be from 0 to 0xFF, or from 0x7A00 to 0x7AFF.
 
+## Button codes
+
+Many games have codes that the player can enter with the flipper buttons, for example to show a hidden greeting. `rom.buttonCodes` lists those that the library finds:
+
+```ts
+for (const code of rom.buttonCodes) {
+  code.numbers;        // [13, 1, 2]: how many times to press, for each number
+  code.letters;        // "MAB", or undefined if they can't be letters
+  code.form;           // "pointers", "digits", "rows" or "compares"
+  code.address;        // the position of the numbers
+  code.handlerAddress; // the position that the game's code comes to when it has recognized the code
+  code.counters;       // [0x726, 0x727, 0x728], see below, or undefined
+}
+```
+
+- **`form`** is how the code is stored: in a table with a function for each code (`pointers`), as 4 digits (`digits`), as a row with a number for each button (`rows`), or in the instructions of the game (`compares`).
+- **`handlerAddress`** belongs to one code for `pointers` and `compares`. For the others it is the same for all codes in a table.
+- **`counters`** are for `rows` and `compares`: the addresses in the game's memory that the numbers are compared with, one for each. They count how many times a button is pressed, or are copies of such a counter.
+- **The ROM has no list of the buttons**, of when a code works, or of what it does. Often one button counts and another goes to the next number.
+- **Not all hidden things are codes.** To hold a button at the right moment, for example, is a part of the game's code, and isn't found. In 20 of 61 tested ROMs the list is empty.
+
+The codes of 33 games were entered in the WPC-EMU emulator. The game recognized all of them but one, 0-0-0 in Congo, which couldn't be entered.
+
 ## Free space
 
 `rom.space` is a map of the ROM, made when it is first used:
 
-- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `soundTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
+- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `soundTable`, `codeTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
 - `rom.space.free(page)`: the free areas, in the whole ROM or one page.
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
 - `rom.space.marker(page)`: where the marker of added data is in a page, or -1.
