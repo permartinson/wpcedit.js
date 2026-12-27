@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-27
+
 ### Added
 - `rom.soundCalls`: the table of sound calls, which tells which tracks in the sound ROMs the game plays, by number. `edit()` makes a call play another track.
 - `rom.space` knows the table and its lists, as `soundTable`. They were `unknown` before. The free space is the same.
@@ -252,7 +254,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/permartinson/wpcedit.js/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/permartinson/wpcedit.js/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/permartinson/wpcedit.js/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/permartinson/wpcedit.js/compare/v1.6.0...v1.7.0
