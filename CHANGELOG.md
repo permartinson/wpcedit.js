@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-27
+
 ### Added
 - `rom.expand(size)`: makes the ROM larger, up to 1 MB, with new pages of free space for images, fonts and code. The game finds everything at the same addresses as before, but the positions in the file get higher. A machine needs a larger chip for the ROM, and PinMAME can't run it.
 - `rom.expandableTo`: the sizes that the ROM can get.
@@ -266,7 +268,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/permartinson/wpcedit.js/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/permartinson/wpcedit.js/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/permartinson/wpcedit.js/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/permartinson/wpcedit.js/compare/v1.7.0...v1.8.0
