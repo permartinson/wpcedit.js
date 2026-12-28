@@ -73,6 +73,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.scores`: the scores that the game gives for hits and events, see [Scores](#scores).
 - `rom.soundCalls`: which tracks in the sound ROMs the game plays, see [Sound calls](#sound-calls).
 - `rom.buttonCodes`: the codes that the player can enter with the buttons, see [Button codes](#button-codes).
+- `rom.lamps`, `rom.switches`, `rom.solenoids`, `rom.illumination`: what is connected to the machine, with the names and numbers of the service menu, see [Lamps, switches and solenoids](#lamps-switches-and-solenoids).
 - `rom.space`: which parts of the ROM are used, free or unknown, see [Free space](#free-space).
 - `rom.graphicsTable`, `rom.fontTable`: where the graphics table and the list of font tables are. Each has `address` (the table), `pointerAddress` (the 3-byte pointer to it) and `codeAddress` (the instruction through which the library found the pointer). All are -1 if the game has no such table.
 - `rom.findReferences(address)`: the places that may refer to a ROM position, each with `address` and `length`: 2 for the WPC address as 2 bytes in the same page (or anywhere, for the fixed area $8000-$FFFF), 3 for the address followed by its page number. Any bytes that happen to have the same value are found too, so these are possible references only.
@@ -319,6 +320,7 @@ rom.checksum.update();
 - The ROM doesn't tell what a score is for. The same one can be used in several places, and a change applies to all of them.
 - Games also have scores that aren't in the table, but in their code.
 - A score is a whole number from 0 to 99,999,999.
+- `rom.scores.addressOf(number)` is the ROM position of a score, or undefined if there is none.
 
 ## Sound calls
 
@@ -364,11 +366,47 @@ for (const code of rom.buttonCodes) {
 
 The codes of 33 games were entered in the WPC-EMU emulator. The game recognized all of them but one, 0-0-0 in Congo, which couldn't be entered.
 
+## Lamps, switches and solenoids
+
+The game has tables of everything that it can test in its service menu:
+
+```ts
+for (const lamp of rom.lamps) {
+  lamp.number; // 25: column 2, row 5 in the lamp matrix
+  lamp.name;   // "PATRON/PEASANTS"
+}
+for (const it of rom.switches) {
+  it.id;               // "37", "D1" to "D8" in the coin door, or "F1" to "F8" for the flippers
+  it.name;             // "CASTLE GATE"
+  it.isNormallyClosed; // true: closed at rest, and opens when a ball is there
+  it.handlerAddress;   // the position of the game's code for the switch, or undefined
+  it.handlerParameter; // the number that the code gets in register A, such as 5
+}
+for (const solenoid of rom.solenoids) {
+  solenoid.number;    // 17
+  solenoid.name;      // "L. SIDE LO. (2)"
+  solenoid.isFlasher; // true
+}
+for (const { number, name } of rom.illumination) console.log(number, name); // 1 to 5
+```
+
+- **A lamp, a switch and a solenoid can have the same number**, and have nothing to do with each other.
+- **`isNormallyClosed`** is how the game reads the switch. Most of these are optos, but not every opto is one of them. It doesn't tell if the switch is closed when the machine is turned on: a ball can lie on it. It is `undefined` for the flippers, where the library doesn't know it.
+- **`handlerAddress`** is `undefined` if the switch has no code of its own. Switches that hold a ball are often looked after by the system.
+- **`handlerParameter`** tells switches with the same code apart, such as three jet bumpers. It is 0 for many switches, and `undefined` for the flippers.
+- **Not all names are used by the machine.** The ROM also lists places with names such as `NOT USED`. The names for the flippers are the same in many games, also for flippers that a game doesn't have, and the oldest games with such switches have no names for them.
+- **Flashers** are bright lamps that are connected as solenoids. Some games test them as solenoids too, but here they are listed once. The solenoids of the flippers can be missing.
+- Safe Cracker has 48 lamps that aren't in the matrix. Their `number` is `undefined`.
+- **Where something is on the playfield** isn't in the tables, and the numbers can't be changed, since they follow the wires. The names are strings, and can be changed with `rom.strings`.
+- The lists are empty if the tables can't be found.
+
+In 47 ROMs, the numbers of the lamps and solenoids were compared with the tests in the service menu, in the WPC-EMU emulator, except solenoids 29-36 and from 41 up. The normally closed switches were compared with the lists that PinMAME has for 35 games: they are the same in 29 of them, and differ in one or two switches in six.
+
 ## Free space
 
 `rom.space` is a map of the ROM, made when it is first used:
 
-- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `soundTable`, `codeTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
+- `rom.space.areas()`: the whole ROM as areas in order, each `used` (with `use`: `string`, `stringTable`, `pointerList`, `image`, `graphicsTable`, `font`, `fontTable`, `scoreTable`, `soundTable`, `codeTable`, `hardwareTable`, `system`, `added` for the marker and what `add()` has written, or `changed` for bytes changed since loading that the library doesn't know as a structure), `free`, or `unknown` (mostly the game's code, which is never written to).
 - `rom.space.free(page)`: the free areas, in the whole ROM or one page.
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
 - `rom.space.marker(page)`: where the marker of added data is in a page, or -1.
