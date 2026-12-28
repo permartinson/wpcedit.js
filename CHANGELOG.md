@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-28
+
+### Added
+- `rom.lamps`, `rom.switches`, `rom.solenoids` and `rom.illumination`: what is connected to the machine, with the names and numbers of the service menu. A switch also has `isNormallyClosed`, for those that open when a ball is there, the position of the game's code for it, and the number that the code gets.
+- `rom.scores.addressOf(number)`: the position of a score in the ROM.
+- `rom.space` knows these tables, as `hardwareTable`. They were `unknown` before. The free space is the same.
+- The snapshot files have a new section, "Hardware". In the rest of them only the number of used and unknown bytes changes, by the size of the tables.
+
 ## [1.12.0] - 2026-12-27
 
 ### Added
@@ -275,7 +283,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/permartinson/wpcedit.js/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/permartinson/wpcedit.js/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/permartinson/wpcedit.js/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/permartinson/wpcedit.js/compare/v1.9.0...v1.10.0
