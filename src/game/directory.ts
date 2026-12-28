@@ -1,4 +1,5 @@
 import { FIXED_PAGE } from "../rom/layout.js";
+import { LAMP_ORDER_LENGTH, MATRIX_SIZE } from "../hardware/matrix.js";
 import type { RomData } from "../rom/RomData.js";
 import { findLookupFunction } from "../strings/lookupFunction.js";
 import { followPointer, POINTER_LENGTH } from "../tables/pointers.js";
@@ -30,6 +31,18 @@ export interface GameDirectory {
   readonly gamePresets: DirectoryTable;
   /** The scores that the game gives. Entry 0 isn't used. */
   readonly scores: DirectoryTable;
+  /** What is connected to the machine. Undefined if any part of it isn't as expected. */
+  readonly hardware: HardwareTables | undefined;
+}
+
+/** The tables of the lamps, switches and solenoids. Entry 0 of each isn't used. */
+export interface HardwareTables {
+  /** The solenoids and the flashers, in the order of their tests. The first byte is the number. */
+  readonly solenoids: DirectoryTable;
+  readonly flashers: DirectoryTable;
+  /** The position of the list with the place of each lamp in the matrix. */
+  readonly lampOrder: number;
+  readonly switches: DirectoryTable;
 }
 
 /** A table that the directory leads to. See `RomTable`. */
@@ -46,6 +59,8 @@ export const ADJUSTMENT_LENGTH = 12;
 export const PRESET_POINTER_LENGTH = 2;
 /** A score is 8 decimal digits, two in each byte. */
 export const SCORE_LENGTH = 4;
+export const SOLENOID_LENGTH = 2;
+export const SWITCH_LENGTH = 11;
 
 /** The texts that have a fixed length, and no 0x00 after them. */
 export const NUMBER_LENGTH = 5;
@@ -63,6 +78,10 @@ const GAME_ADJUSTMENTS_OFFSET = POINTER_LENGTH;
 const SYSTEM_PRESETS_OFFSET = 2 * POINTER_LENGTH;
 const GAME_PRESETS_OFFSET = 3 * POINTER_LENGTH;
 const SCORES_OFFSET = -6 * POINTER_LENGTH;
+const SWITCHES_OFFSET = -39;
+const LAMP_ORDER_OFFSET = -54;
+const FLASHERS_OFFSET = -65;
+const SOLENOIDS_OFFSET = -68;
 /** The pointer to the initials comes 6-9 pointers after the one to the number. */
 const FIRST_INITIALS_OFFSET = 6 * POINTER_LENGTH;
 const LAST_INITIALS_OFFSET = 9 * POINTER_LENGTH;
@@ -148,7 +167,7 @@ export function asciiAt(rom: RomData, position: number, length: number): string 
 
 type Tables = Pick<
   GameDirectory,
-  "adjustments" | "gameAdjustments" | "systemPresets" | "gamePresets" | "scores"
+  "adjustments" | "gameAdjustments" | "systemPresets" | "gamePresets" | "scores" | "hardware"
 >;
 
 function findAdjustments(rom: RomData, strings: number): Tables | undefined {
@@ -160,10 +179,29 @@ function findAdjustments(rom: RomData, strings: number): Tables | undefined {
     const gamePresets = readTable(rom, pointer + GAME_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
     const scores = readTable(rom, pointer + SCORES_OFFSET, SCORE_LENGTH);
     if (adjustments && gameAdjustments && systemPresets && gamePresets && scores) {
-      return { adjustments, gameAdjustments, systemPresets, gamePresets, scores };
+      const hardware = findHardware(rom, pointer);
+      return { adjustments, gameAdjustments, systemPresets, gamePresets, scores, hardware };
     }
   }
   return undefined;
+}
+
+/** The tables that belong to the hardware. `adjustments` is the pointer to the adjustments. */
+function findHardware(rom: RomData, adjustments: number): HardwareTables | undefined {
+  const solenoids = readTable(rom, adjustments + SOLENOIDS_OFFSET, SOLENOID_LENGTH);
+  const flashers = readTable(rom, adjustments + FLASHERS_OFFSET, SOLENOID_LENGTH);
+  const switches = readTable(rom, adjustments + SWITCHES_OFFSET, SWITCH_LENGTH);
+  const lampOrder = followPointer(rom, adjustments + LAMP_ORDER_OFFSET);
+  return solenoids && flashers && switches && lampOrder !== undefined && isLampOrder(rom, lampOrder)
+    ? { solenoids, flashers, lampOrder, switches }
+    : undefined;
+}
+
+/** The list has 0 first, and then every place in the matrix once. */
+function isLampOrder(rom: RomData, position: number): boolean {
+  const [first, ...places] = rom.data.subarray(position, position + LAMP_ORDER_LENGTH);
+  const isInMatrix = places.every((place) => place >= 1 && place <= MATRIX_SIZE);
+  return first === 0 && isInMatrix && new Set(places).size === MATRIX_SIZE;
 }
 
 function readTable(rom: RomData, pointer: number, entryLength: number): DirectoryTable | undefined {

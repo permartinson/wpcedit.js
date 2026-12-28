@@ -3,7 +3,8 @@
  *
  * For every ROM file in the ROM folder, this test decodes everything the
  * library can decode today (images, fonts, string tables, scores, high
- * scores, sound calls, button codes and adjustments), through WPCEdit.load(), and compares a fingerprint of each result with a
+ * scores, sound calls, button codes, lamps, switches, solenoids and
+ * adjustments), through WPCEdit.load(), and compares a fingerprint of each result with a
  * saved snapshot file in tests/snapshots/. If a single pixel in a single image
  * changes, the test fails and the diff shows which image it was.
  *
@@ -160,6 +161,33 @@ function describeRom(rom: Rom) {
     ]),
   )}`;
 
+  // Lamps, switches and solenoids: the number of each, and a fingerprint of all.
+  const { lamps, switches, solenoids, illumination } = rom;
+  const hardwareLines = [
+    `${lamps.length} lamps: ${fingerprint(
+      ...lamps.flatMap(({ number, name }) => [number ?? -1, text(name)]),
+    )}`,
+    `${switches.length} switches: ${fingerprint(
+      ...switches.flatMap(({ id, name, isNormallyClosed, handlerAddress, handlerParameter }) => [
+        text(id),
+        text(name),
+        isNormallyClosed === undefined ? -1 : Number(isNormallyClosed),
+        handlerAddress ?? -1,
+        handlerParameter ?? -1,
+      ]),
+    )}`,
+    `${solenoids.length} solenoids: ${fingerprint(
+      ...solenoids.flatMap(({ number, name, isFlasher }) => [
+        number,
+        text(name),
+        Number(isFlasher),
+      ]),
+    )}`,
+    `${illumination.length} strings of illumination: ${fingerprint(
+      ...illumination.flatMap(({ number, name }) => [number, text(name)]),
+    )}`,
+  ];
+
   // Adjustments: one line per group, with a fingerprint of each.
   const adjustmentLine = (group: "game" | "standard") => {
     const adjustments = rom.adjustments[group];
@@ -204,6 +232,9 @@ function describeRom(rom: Rom) {
     "",
     "# Button codes",
     buttonCodeLine,
+    "",
+    "# Hardware",
+    ...hardwareLines,
     "",
     "# Adjustments",
     adjustmentLine("game"),

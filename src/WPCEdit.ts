@@ -16,6 +16,7 @@ export type { VersionStyle } from "./game/version.js";
 export type { HighScore, HighScoreChange, HighScores } from "./game/HighScores.js";
 export type { Scores } from "./game/Scores.js";
 export type { ButtonCode, ButtonCodeForm } from "./codes/ButtonCodes.js";
+export type { IlluminationString, Lamp, Solenoid, Switch } from "./hardware/Hardware.js";
 export type { SoundCall, SoundCalls } from "./sounds/SoundCalls.js";
 export type { Adjustment, Adjustments, DefaultCondition } from "./game/Adjustments.js";
 export type { Font } from "./images/Font.js";

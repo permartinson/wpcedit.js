@@ -7,6 +7,8 @@ import { GameInfo } from "../game/GameInfo.js";
 import type { GameHost } from "../game/GameInfo.js";
 import { HighScores } from "../game/HighScores.js";
 import { Scores } from "../game/Scores.js";
+import { Hardware } from "../hardware/Hardware.js";
+import type { IlluminationString, Lamp, Solenoid, Switch } from "../hardware/Hardware.js";
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
 import { GlyphEditor } from "../images/GlyphEditor.js";
@@ -75,6 +77,7 @@ export class Rom {
   private readonly imageWriter: ImageWriter;
   private readonly glyphEditor: GlyphEditor;
   private readonly codes = new ButtonCodes(this.ctx.rom);
+  private readonly hardware: Hardware;
 
   /** Translates between positions in the ROM file and the addresses that the game uses. */
   public readonly addresses = new RomAddresses(() => this.ctx.rom.addresses);
@@ -144,6 +147,7 @@ export class Rom {
     this.scores = new Scores(gameHost);
     this.soundCalls = new SoundCalls(gameHost);
     this.adjustments = new Adjustments({ ...gameHost, strings: this.strings });
+    this.hardware = new Hardware({ ...gameHost, strings: this.strings });
     this.reload(data);
   }
 
@@ -195,6 +199,32 @@ export class Rom {
    */
   public get buttonCodes(): readonly ButtonCode[] {
     return this.codes.all();
+  }
+
+  /** The lamps, by number. Empty if they can't be found. */
+  public get lamps(): readonly Lamp[] {
+    return this.hardware.lists.lamps;
+  }
+
+  /**
+   * The switches: those in the coin door, in the matrix, and of the flippers
+   * in later games. Empty if they can't be found.
+   */
+  public get switches(): readonly Switch[] {
+    return this.hardware.lists.switches;
+  }
+
+  /**
+   * The solenoids, and then the flashers, in the order of the service menu.
+   * The solenoids of the flippers can be missing. Empty if they can't be found.
+   */
+  public get solenoids(): readonly Solenoid[] {
+    return this.hardware.lists.solenoids;
+  }
+
+  /** The strings of general illumination. Empty if they can't be found. */
+  public get illumination(): readonly IlluminationString[] {
+    return this.hardware.lists.illumination;
   }
 
   /** True if the ROM has changed since it was loaded. */
@@ -349,6 +379,7 @@ export class Rom {
     this.highScores.invalidate();
     this.soundCalls.invalidate();
     this.codes.invalidate();
+    this.hardware.invalidate();
     this.adjustments.invalidate();
   }
 
@@ -366,6 +397,9 @@ export class Rom {
         .areas()
         .map(({ start, end }) => ({ start, end, use: "soundTable" as const })),
       ...this.codes.areas().map(({ start, end }) => ({ start, end, use: "codeTable" as const })),
+      ...this.hardware
+        .areas()
+        .map(({ start, end }) => ({ start, end, use: "hardwareTable" as const })),
       ...this.imageAreas,
     ];
   }

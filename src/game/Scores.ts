@@ -31,8 +31,16 @@ export class Scores {
 
   /** The score with a number, or undefined if there is none. */
   public get(number: number): number | undefined {
-    const position = this.positionOf(number);
+    const position = this.addressOf(number);
     return position === undefined ? undefined : fromBcd(this.host.rom.longAt(position));
+  }
+
+  /** The ROM position of the score with a number, or undefined if there is none. */
+  public addressOf(number: number): number | undefined {
+    const { table } = this;
+    return table && Number.isInteger(number) && number >= 1 && number < table.count
+      ? table.entries + SCORE_LENGTH * number
+      : undefined;
   }
 
   /** The numbers and their scores. */
@@ -50,7 +58,7 @@ export class Scores {
    * and changes nothing, if it isn't a whole number from 0 to 99,999,999.
    */
   public edit(number: number, score: number) {
-    const address = this.positionOf(number);
+    const address = this.addressOf(number);
     if (address === undefined) {
       throw new WpcEditError("not-found", `There is no score ${number}.`);
     }
@@ -67,12 +75,5 @@ export class Scores {
 
   private get table(): DirectoryTable | undefined {
     return this.host.directory()?.scores;
-  }
-
-  private positionOf(number: number): number | undefined {
-    const { table } = this;
-    return table && Number.isInteger(number) && number >= 1 && number < table.count
-      ? table.entries + SCORE_LENGTH * number
-      : undefined;
   }
 }

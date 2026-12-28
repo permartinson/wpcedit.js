@@ -9,8 +9,9 @@ export type SpaceKind = "used" | "free" | "unknown";
 
 /**
  * What a used area holds. `scoreTable` is the scores in `rom.scores`,
- * `soundTable` the calls in `rom.soundCalls` with their lists, and
- * `codeTable` the tables with codes in `rom.buttonCodes`. `system` is the
+ * `soundTable` the calls in `rom.soundCalls` with their lists, `codeTable`
+ * the tables with codes in `rom.buttonCodes`, and `hardwareTable` the ones
+ * of `rom.lamps`, `rom.switches` and `rom.solenoids`. `system` is the
  * checksum and the 6809 vectors at the end of the ROM; `changed` is bytes
  * changed since the ROM was loaded that the library doesn't know as a
  * structure. `added` is the area that `rom.strings.add()` writes in: its
@@ -23,6 +24,7 @@ export type SpaceUse =
   | "scoreTable"
   | "soundTable"
   | "codeTable"
+  | "hardwareTable"
   | "pointerList"
   | "image"
   | "graphicsTable"

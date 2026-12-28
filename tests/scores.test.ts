@@ -48,6 +48,9 @@ describe.each(romFiles)("%s", (name) => {
     expect(table).toMatchObject({ kind: "used" });
     expect(table.end - table.start).toBe(3 + 4 * (rom.scores.count + 1));
     expect(rom.readTable(table.start)).toMatchObject({ end: table.end, entryLength: 4 });
+    expect(rom.scores.addressOf(1)).toBe(table.start + 3 + 4);
+    expect(rom.scores.addressOf(rom.scores.count)).toBe(table.end - 4);
+    expect(rom.scores.addressOf(0)).toBeUndefined();
   });
 
   test("refuses other scores and numbers", () => {
