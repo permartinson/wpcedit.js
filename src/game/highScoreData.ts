@@ -98,17 +98,23 @@ export interface ScoreFormat {
   readonly unit: number;
 }
 
-/** The 5-bit offset of STD tells how many digits come after the 2 bytes in the score. */
+/**
+ * The 5-bit offset of STD tells how many digits come after the 2 bytes in the
+ * score. A game can have several copies of the function, if all do the same.
+ */
 export function findScoreFormat(rom: RomData): ScoreFormat | undefined {
-  const [code, ...others] = findPattern(rom, SHOW_SCORE);
-  if (code === undefined || others.length > 0) {
+  const [code, ...copies] = [...findPattern(rom, SHOW_SCORE)];
+  if (code === undefined || !copies.every((copy) => isSameFunction(rom, code, copy))) {
     return undefined;
   }
-  const offset = rom.byteAt(code + SHOW_SCORE_OFFSET);
-  const bytesFromEnd = 0x20 - offset;
+  const bytesFromEnd = 0x20 - rom.byteAt(code + SHOW_SCORE_OFFSET);
   return bytesFromEnd >= 2 && bytesFromEnd <= 0x10
     ? { length: rom.byteAt(code + SHOW_SCORE_LENGTH), unit: 100 ** (bytesFromEnd - 2) }
     : undefined;
+}
+
+function isSameFunction(rom: RomData, position: number, other: number): boolean {
+  return SHOW_SCORE.every((_, i) => rom.byteAt(position + i) === rom.byteAt(other + i));
 }
 
 /**
