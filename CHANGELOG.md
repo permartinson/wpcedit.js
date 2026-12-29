@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-29
+
 ### Added
 - `otherPointerAddresses` in `RomString`: for a `code` string that the game's code loads in more than one place, where the other addresses are.
 
@@ -296,7 +298,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/permartinson/wpcedit.js/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/permartinson/wpcedit.js/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/permartinson/wpcedit.js/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/permartinson/wpcedit.js/compare/v1.10.0...v1.11.0
