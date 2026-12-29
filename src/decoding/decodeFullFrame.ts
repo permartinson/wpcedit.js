@@ -77,6 +77,9 @@ const UPPER_HALF = { rows: FULL_FRAME_BYTES / 2, columns: FULL_FRAME_BYTES - DMD
  * half. The game copies that to the lower half, upside down.
  */
 function decodeMirrored(source: RomReader): FrameWriter | undefined {
+  if (source.isAtEnd) {
+    return undefined;
+  }
   const frame = decodeFrame(source, source.next() & 0x0f, UPPER_HALF);
   for (let row = 0; row < DMD_HEIGHT / 2; row++) {
     const start = row * ROW_BYTES;

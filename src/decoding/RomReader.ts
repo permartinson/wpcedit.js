@@ -8,6 +8,11 @@ export class RomReader {
     public position: number,
   ) {}
 
+  /** True if next() would throw. The last byte is part of the 6809 reset vector, never of an image. */
+  public get isAtEnd(): boolean {
+    return this.position + 1 >= this.data.length - 1;
+  }
+
   /** The byte at the current position, without moving. */
   public peek(): number {
     return this.data[this.position] ?? 0;
@@ -22,9 +27,9 @@ export class RomReader {
 
   /** Moves one byte forward, like next(). */
   public skip() {
+    const { isAtEnd } = this;
     this.position++;
-    // The last byte is part of the 6809 reset vector, never of an image.
-    if (this.position >= this.data.length - 1) {
+    if (isAtEnd) {
       throw new EndOfRomError();
     }
   }

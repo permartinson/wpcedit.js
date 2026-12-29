@@ -68,6 +68,13 @@ describe("an image whose upper half is mirrored", () => {
     expect(decoded.size).toBe(3 + upperHalf.length);
   });
 
+  test("isn't an image if the ROM ends before the second type byte", () => {
+    const rom = new Uint8Array(0x100).fill(0x04);
+    // The last two bytes are the reset vector.
+    expect(decodeFullFrame(rom, 0x100 - 3, MIRRORED)).toBeUndefined();
+    expect(decodeFullFrame(rom, 0x100 - 4, MIRRORED)?.size).toBe(3);
+  });
+
   test("isn't written as encoding 0x04, which the game has no code for", () => {
     expect(writableEncodings([0x00, 0x04, 0x05], MIRRORED)).toEqual([0x00, 0x05]);
   });

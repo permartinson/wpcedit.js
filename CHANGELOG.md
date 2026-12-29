@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Addams Family Values has its name, number, version, high scores, scores, adjustments, sound calls, lamps, switches and solenoids. They were missing, since the game has no adjustments of its own and no flashers.
 - Hot Shot Basketball has its high scores, and its adjustments show scores as the game does. The code that shows a score is in the ROM twice, which the library didn't expect.
 - `rom.fullFrames.info(index).room` is right also when the first change of the ROM is an `edit()` with the option `encodings`. It was the size of the new image, so the old one didn't fit there any more.
+- An image with a mirrored upper half that starts at the very end of the ROM, which only a damaged ROM can have, gives no image instead of an internal error.
 
 ## [1.13.0] - 2026-12-28
 
