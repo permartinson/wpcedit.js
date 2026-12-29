@@ -1,7 +1,7 @@
 /**
- * Games with a segment display (Funhouse, Harley-Davidson, Bride of
- * Pin-Bot): the ROM has strings but no fonts or images. The tests of
- * strings and space run with these ROMs too.
+ * Games without full frame images: those with a segment display (Funhouse,
+ * Harley-Davidson, Bride of Pin-Bot), which have no fonts either, and Addams
+ * Family Values. The tests of strings and space run with these ROMs too.
  */
 import { describe, expect, test } from "vitest";
 import { DmdImage, WPCEdit } from "../src/WPCEdit.js";
@@ -46,13 +46,14 @@ describe("a ROM without code that looks up fonts", () => {
   });
 });
 
-const segmentRoms = romFiles.filter((name) => !graphicRoms.includes(name));
+const otherRoms = romFiles.filter((name) => !graphicRoms.includes(name));
 
-describe.skipIf(segmentRoms.length === 0).each(segmentRoms)("%s", (name) => {
+describe.skipIf(otherRoms.length === 0).each(otherRoms)("%s", (name) => {
   test("has no images, and says so when one is written", () => {
     const rom = loadRom(name);
-    expect(rom.fontTable.address).toBe(-1);
-    expect(rom.graphicsTable.address).toBe(-1);
+    const hasFonts = rom.fonts.length > 0;
+    expect(rom.fontTable.address >= 0).toBe(hasFonts);
+    expect(rom.graphicsTable.address >= 0).toBe(hasFonts);
     expect([...rom.fullFrames]).toEqual([]);
     expect(rom.fullFrames.encodings).toEqual([]);
     expect(rom.fullFrames.get(0)).toBeNull();

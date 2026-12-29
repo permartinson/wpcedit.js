@@ -47,8 +47,9 @@ describe.each(romFiles)("%s", (name) => {
     const { solenoids, illumination } = loadRom(name);
     const flashers = solenoids.filter(({ isFlasher }) => isFlasher).map(({ number }) => number);
     const others = solenoids.filter(({ isFlasher }) => !isFlasher).map(({ number }) => number);
-    expect(flashers.length).toBeGreaterThan(5);
-    expect(others.length).toBeGreaterThan(8);
+    // Some redemption games have no flashers.
+    expect(flashers.length === 0 || flashers.length > 5).toBe(true);
+    expect(others.length).toBeGreaterThanOrEqual(8);
     expect(others.filter((number) => flashers.includes(number))).toEqual([]);
     expect(illumination.map(({ number }) => number)).toEqual([1, 2, 3, 4, 5]);
   });

@@ -25,7 +25,7 @@ export const readRom = (name: string) => new Uint8Array(readFileSync(join(romDir
 export const romId = (data: Uint8Array) =>
   createHash("sha1").update(data).digest("hex").slice(0, 10);
 
-/** The ROMs with images and fonts: all but the known games with a segment display. */
+/** The ROMs with images and fonts: all but the known games without full frame images. */
 export const graphicRoms = romFiles.filter((name) => {
   const known = knownRoms.get(romId(readRom(name)));
   return known === undefined || known.counts.fullFrames > 0;

@@ -101,10 +101,13 @@ function imageChanges(rom: Rom): (() => unknown)[] {
   const glyph = font.indices[below(font.indices.length)];
   const other = font.indices[below(font.indices.length)];
   const frame = below(rom.fullFrames.count);
-  return [
+  const frameChanges = [
     () => rom.fullFrames.edit(frame, randomImage(false)),
     () => rom.fullFrames.move(frame, rom.fullFrames.add(randomImage(false))),
     () => rom.fullFrames.move(frame, rom.fullFrames.info(below(rom.fullFrames.count))!.address),
+  ];
+  return [
+    ...(rom.fullFrames.count > 0 ? frameChanges : []),
     () => font.edit(glyph, font.glyph(other)!),
     () => font.move(glyph, font.add(font.glyph(other)!)),
   ];

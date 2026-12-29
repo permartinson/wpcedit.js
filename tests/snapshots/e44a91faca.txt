@@ -1,0 +1,138 @@
+{
+  "romSha1": "e44a91faca80ffa00d6db78e2df7aa9bf14e957c",
+  "status": {
+    "error": false,
+    "msg": ""
+  },
+  "size": "0x80000",
+  "basePage": "0x20",
+  "fontTableAddress": "0x758c7",
+  "graphicsTableAddress": "0x765d2",
+  "checksum": {
+    "valid": true,
+    "stored": "0xe004",
+    "calculated": "0xe004",
+    "delta": "0x4e1f"
+  },
+  "fontCount": 12,
+  "fullFrameCount": 0,
+  "stringLanguages": 3,
+  "stringLookupAddress": "0x7a269"
+}
+
+# Fonts
+font 0 (100 chars, 0x1-0x7f): d4d53c677d66 0103bb69fbb2 aee43a0b0c21 87b3739060c9 d4d53c677d66 46d15bf7625c 7b1823708a92 a8e8947c975c ee7948e7e1a3 4b97d3be12f1 98151a65f72b 819e0bb4c20c 425056b7217a 0c21e4ee8625 8f11a57f8df3 ab982b6ba063 726fe443da28 f5475ae9a0f5 7a47d1149f19 960ff75d75fa 30c83a107896 8d7dd1bd0e3e 71675a5bddd7 3bd11baa75be c0d2d3941a8f 6fe574fdbdf9 5bc9600300c5 2e6a6b2727d7 b75d3b03a2da 35d3b91e1ba0 7aa68a4e1773 5ccfa52f9fe2 b1b7f97dfe86 d753bc297c95 26f5070c69ad 2339ca444e09 fe0fc0d80793 ccf0c370618a c86b84cf4ee6 9a26c50f5c1e 24acb17961bd 44446b1aca8e 5828ef261f9c 75fbc3b4eb3b f8b715a5f33e 2b13f186d9cd 664c56db6da3 5b950d24e7ff 12edc43549a2 0e828fbfbc06 ea26baa79f16 440ca8a48521 95957a189e5e be7557c2b168 f01affc1e577 c4b59e4ff1ec 4e8139821662 551e4654777b 971124aad7b5 f1d4af38ee0d 01a7e8d8882a 2e3be49332bf c3489b823476 5c41e6b5af8e b66f33f51dee 6848b020e77d 3b6c2b5bbe42 0f21849caad2 e31089847a4c f8953e259545 d85cecea5f22 6f925ceefa1c 984e97df70c5 8212d5378c87 52c935d853c1 91db4ea445ca 406834cfb757 5fa4234faded 2a82586f49bb 0b0101cf6745 3f5ec24919f9 a140fc972a09 bc7a9c609755 ceba56778fa5 63ace031152e 35ce14b53945 1b783d6f7389 f61f6630e56b d3051900d8d7 e5d41059cdcc 924fc9242333 d20cfa43d8dd 16d37c47cdf1 7c78f2edd441 3450ed3ce4ac c04862ae3ef5 a7d0aee0992c 369071807f23 250156f1dbe9 20d5f609eee2
+font 1 (96 chars, 0x20-0x7f): d4d53c677d66 46d15bf7625c 7b1823708a92 a8e8947c975c ee7948e7e1a3 4b97d3be12f1 98151a65f72b 819e0bb4c20c 425056b7217a 0c21e4ee8625 8f11a57f8df3 ab982b6ba063 58fe0a019807 f5475ae9a0f5 fa9196d2ebff 960ff75d75fa 30c83a107896 8d7dd1bd0e3e 71675a5bddd7 3bd11baa75be c0d2d3941a8f 6fe574fdbdf9 5bc9600300c5 2e6a6b2727d7 b75d3b03a2da 35d3b91e1ba0 df260c6ea5ff 5ccfa52f9fe2 b1b7f97dfe86 d753bc297c95 26f5070c69ad 2339ca444e09 fe0fc0d80793 ccf0c370618a c86b84cf4ee6 9a26c50f5c1e 24acb17961bd 44446b1aca8e 5828ef261f9c 75fbc3b4eb3b f8b715a5f33e 2b13f186d9cd 664c56db6da3 5b950d24e7ff 12edc43549a2 0e828fbfbc06 ea26baa79f16 440ca8a48521 95957a189e5e be7557c2b168 f01affc1e577 c4b59e4ff1ec 4e8139821662 551e4654777b 971124aad7b5 f1d4af38ee0d 01a7e8d8882a 2e3be49332bf c3489b823476 5c41e6b5af8e b66f33f51dee 6848b020e77d 3b6c2b5bbe42 0f21849caad2 e31089847a4c f8953e259545 d85cecea5f22 6f925ceefa1c 984e97df70c5 8212d5378c87 52c935d853c1 91db4ea445ca 406834cfb757 5fa4234faded 2a82586f49bb 0b0101cf6745 3f5ec24919f9 a140fc972a09 bc7a9c609755 ceba56778fa5 63ace031152e 35ce14b53945 1b783d6f7389 f61f6630e56b d3051900d8d7 e5d41059cdcc 924fc9242333 d20cfa43d8dd 16d37c47cdf1 7c78f2edd441 3450ed3ce4ac c04862ae3ef5 a7d0aee0992c 369071807f23 250156f1dbe9 20d5f609eee2
+font 2 (56 chars, 0x20-0x5d): 04751fbf7745 28316f431699 727bd7c729aa cf60ff95be94 d187b1de2b8b f85b92ddf195 79c266796767 a5c0d8e4a80c 04be241b759b ad0cb99fef5d 35d043c9fa66 99f0e74248d1 a4cd24a2a9a8 3dc6885e60eb 06c10a2f61c3 b32c45ecea04 8101ddc0d832 408805666cf3 ab4dbb81d3b6 961e7857c694 7205684efe50 cc8892185c97 eb42ccd46805 87802b570f7c 8c51bd031b4b a41d622372b7 4474de415e0e 9f1cdbc273fd dfdc608a5028 0e378ef30d72 a50cf47804df 65e83f670d6f b52b819f35a0 705279c78a68 242022a8c87c cbca6c7da8f2 6edbe32083ec 2dd731aed8f0 c4ac29e1f50b e3c55744807b 742459059a5d f7386f589d55 96f81b3cd8bf 53bcd31eda3d 7d4e70746837 c46046c7ed34 8dd62581203f b21a6ba518bb d7ea3505cae0 ba3601a62e21 82456b9272dd 0a1877ba38d6 599a75268bdd 38394e684b97 fba235560883 73f8a026c3d6
+font 3 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 0809a4c4558f 78c103edb437 e8c842f8af6c 7f894d466fe4 761c5d1d47ba 2a709eb76304 b810d5e55b23 bd9aedcb4251 be5417dc2184 6278b5f06e0f
+font 4 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 30c83a107896 8d7dd1bd0e3e 71675a5bddd7 3bd11baa75be c0d2d3941a8f 6fe574fdbdf9 5bc9600300c5 2e6a6b2727d7 b75d3b03a2da 35d3b91e1ba0
+font 5 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 78f399f3889a f97e71effbc1 146e61983bd9 ec60cefcd871 02bf9dfefef3 40419188107f 89d261f27232 bdd44e4947ee 4495a94ea9fd 635c7d18473d
+font 6 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 3365a889634c 9e6b91b630a9 debf05606e84 ac41d08fabd9 40d8e0ee4f2b 4335eb9579cf 7a23977aa49a e41837e1be6f 216a2dde298f cb979303a08c
+font 7 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 5422a2f005d3 59268ce40e2d 20a50f9f735c fadb7dfe17f8 52be26ee3e88 6d97b9a9707b be25e32ce4cc bd0f950a1531 2f4366f9f846 8c7aad4e9d2b
+font 8 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 187de8c78b43 8ad58e9c37bd 6dc0d216e0e0 ae0cf0f2a79c ef13e5ac3ad5 f209183119ca 2ee243849839 7956ba282e2d 13d705388b8c bd8f2f6d37cd
+font 9 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 66f2ad69e6cc 77bc0acf8ebe fb63e5120817 759862380d7a 527f01b0c36f 95ba05f015fb 5d03b9b53a4e af3cebf6170c 309f22583594 3e9615f168ff
+font 10 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 8ce77eeb9d79 90934bde81f8 ec7cd788f57b f99ae1f2c318 3cf890232bdf 190467649fff e80c215b7b61 55455e1fdabe dca9fec2671e f69d46e7b691
+font 11 (12 chars, 0x2c-0x39): 0dd4a7a53a91 daddbddead05 cb60bc4d421e b49b3727a6ff 4489956a8d51 a2db062e1c66 d4c91692dfd9 cd7792c57196 c379c5326735 19651ab2cd46 c69b1a241d47 7c594f912585
+
+# Full frame images
+
+# Strings
+game 0 0: table 0x6d6e0, pointer 0x78249, code 0x7a26e (20 strings): f04dacb349ac
+game 0 1: table 0x6d7f0, pointer 0x7824c, code 0x7a26e (20 strings): f04dacb349ac
+game 0 2: table 0x6d81b, pointer 0x7824f, code 0x7a26e (20 strings): f04dacb349ac
+game 1 0: table 0x6d846, pointer 0x78252, code 0x69bff (9 strings): 733b8e11603c
+game 1 1: table 0x6df50, pointer 0x78255, code 0x69bff (9 strings): 733b8e11603c
+game 1 2: table 0x6e0a6, pointer 0x78258, code 0x69bff (9 strings): 733b8e11603c
+game 2 0: table 0x6d8a6, pointer 0x7825b, code 0x69c1d (1 strings): d65015db68de
+game 2 1: table 0x6df65, pointer 0x7825e, code 0x69c1d (1 strings): d65015db68de
+game 2 2: table 0x6e0bb, pointer 0x78261, code 0x69c1d (1 strings): d65015db68de
+game 3 0: table 0x6d969, pointer 0x78264, code 0x67aa3 (73 strings): 0ee37bf51f17
+game 3 1: table 0x6df8c, pointer 0x78267, code 0x67aa3 (73 strings): 0ee37bf51f17
+game 3 2: table 0x6e0e2, pointer 0x7826a, code 0x67aa3 (73 strings): d9766b9aca43
+game 4 0: table 0x77ab1, pointer 0x7826d, code 0x67a9c (17 strings): ed564889187b
+game 4 1: table 0x77c2b, pointer 0x78270, code 0x67a9c (17 strings): 14daa94a933b
+game 4 2: table 0x77cc0, pointer 0x78273, code 0x67a9c (17 strings): 328318a324bb
+game 5 0: table 0x6dd0b, pointer 0x78276, code 0x698e0 (65 strings): f3fa67fc149b
+game 5 1: table 0x6e021, pointer 0x78279, code 0x698e0 (65 strings): f3fa67fc149b
+game 5 2: table 0x6e220, pointer 0x7827c, code 0x698e0 (65 strings): f3fa67fc149b
+game 6 0: table 0x6d2e4, pointer 0x7827f, code 0x68f17 (58 strings): 7d9db615714c
+game 6 1: table 0x6d5ed, pointer 0x78282, code 0x68f17 (58 strings): 7d9db615714c
+game 6 2: table 0x6d669, pointer 0x78285, code 0x68f17 (58 strings): 7d9db615714c
+game 7 0: table 0x6149c, pointer 0x78288, code 0x68f1c (106 strings): ac6f41e6ac36
+game 7 1: table 0x62029, pointer 0x7828b, code 0x68f1c (106 strings): 64754902fbad
+game 7 2: table 0x62b31, pointer 0x7828e, code 0x68f1c (106 strings): efd332fb746b
+game 8 0: table 0x6d2da, pointer 0x78291, code 0x6940a (1 strings): d65015db68de
+game 8 1: table 0x6d5e8, pointer 0x78294, code 0x6940a (1 strings): d65015db68de
+game 8 2: table 0x6d664, pointer 0x78297, code 0x6940a (1 strings): d65015db68de
+game 9 0: table 0x60f5b, pointer 0x7829a, code 0x6940f (79 strings): fdba2883ccb6
+game 9 1: table 0x61b43, pointer 0x7829d, code 0x6940f (79 strings): 4e04bf691b9a
+game 9 2: table 0x6262d, pointer 0x782a0, code 0x6940f (79 strings): cee637f4e63b
+game 10 0: table 0x6d8ab, pointer 0x782a3, code 0x6a41a (7 strings): c3875d56a078
+game 10 1: table 0x6df6a, pointer 0x782a6, code 0x6a41a (7 strings): c3875d56a078
+game 10 2: table 0x6e0c0, pointer 0x782a9, code 0x6a41a (7 strings): c3875d56a078
+game 11 0: table 0x6d91d, pointer 0x782ac, code 0x6a5f9 (7 strings): c8a04a3f3ba3
+game 11 1: table 0x6df7b, pointer 0x782af, code 0x6a5f9 (7 strings): c8a04a3f3ba3
+game 11 2: table 0x6e0d1, pointer 0x782b2, code 0x6a5f9 (7 strings): c8a04a3f3ba3
+menu 0 0: table 0x70001, pointer 0x7a24c, code 0x7a27a (501 strings): e2e3b4dbd2bc
+menu 0 1: table 0x71876, pointer 0x7a24f, code 0x7a27a (501 strings): 7de586d2acdd
+menu 0 2: table 0x72926, pointer 0x7a252, code 0x7a27a (501 strings): fe83b2417a18
+diag 0 0: table 0x6c001, pointer 0x7a255, code 0x7a273 (148 strings): fcc856f7d0a4
+diag 0 1: table 0x6c8a4, pointer 0x7a258, code 0x7a273 (148 strings): fe6fb1d5dcb3
+diag 0 2: table 0x6ccbe, pointer 0x7a25b, code 0x7a273 (148 strings): cc5308291e43
+
+# Game
+name 811e75fa0a5f, number 60022, version 4 (number)
+high scores (5, unit 1000000): 3d86de97adcf
+in some countries (0): da39a3ee5e6b
+
+# Scores
+17 scores: 99b564bedaa3
+
+# Sound calls
+51 sound calls: ab074f0361f6
+
+# Button codes
+0 button codes: da39a3ee5e6b
+
+# Hardware
+64 lamps: 82feb4377175
+80 switches: 2e9375516bdb
+8 solenoids: a2ff0a5c957c
+5 strings of illumination: a86a59a78198
+
+# Adjustments
+game (0): 
+standard (78): cdcdb6d9f657 e3844bf64c17 579b1f88b8d3 f396cd50a833 c4ef3fa48032 9ad6db222795 edcc3a50d2b2 627acf7567c4 38eb9555d670 516fa7c35ae8 4391377c202a e27a4fdbf4a7 a98833c8f1b7 a39b11f83b44 5df69532e60d 4da124bffef0 37d24b8e88e1 9cb9e37b9057 55dd1d74ee89 cc57fa0e3968 1ddfd523dd73 35788a7f3970 ae2e09a28e93 d2162695e416 9ce427047ee6 0a58628cd395 604bf6a015b6 3b4c5e23e129 c8d72bb16ed3 c8bf25f286d0 f73e89718708 9b9fd40a072d 7a670388e026 df1720ab251d f945e451a43a 27d64e9a9c59 a95279a9ec2f 6948a460ae7d 6042ec95ea4b ca8037cfcdab 92db9ace357a b88e31eec51d 04a79bc01b11 0790c3a66126 ca1c1343db8b 613faa0c86a5 8d35ea0b60d8 2e033726a99c 0f32f609a86c ded14849127f f98d7ffc5977 4ef71ca37e09 0ed84a1a1f00 ecf1cca24397 0835771b11f8 611eced257d4 177bfa8f9c86 e2ff536f4467 f5a4d0322d9f 9798303598fa ddadc2f42da6 20523543bd46 4f25695d9ea2 9fb379d3483e c578600cd51b 163967eb4e1b 3e676c0138cd c2ca3ccb1ef7 d59ca0b4da5f 8eecba56fed7 2ab12ac42fb0 f76f7e2932e9 b78588614a6f a8fdaba7974a a423b86db155 3db444becc49 cac6c7f5d4c0 6dacf6323574
+
+# Space
+used 38480, free 400646, unknown 85162
+page 0 (0x20): free 16232
+page 1 (0x21): free 16367
+page 2 (0x22): free 16367
+page 3 (0x23): free 16367
+page 4 (0x24): free 16367
+page 5 (0x25): free 16367
+page 6 (0x26): free 16367
+page 7 (0x27): free 16367
+page 8 (0x28): free 16367
+page 9 (0x29): free 16367
+page 10 (0x2a): free 16367
+page 11 (0x2b): free 16367
+page 12 (0x2c): free 16367
+page 13 (0x2d): free 16367
+page 14 (0x2e): free 16367
+page 15 (0x2f): free 16367
+page 16 (0x30): free 16232
+page 17 (0x31): free 16367
+page 18 (0x32): free 16367
+page 19 (0x33): free 16367
+page 20 (0x34): free 16367
+page 21 (0x35): free 16367
+page 22 (0x36): free 16367
+page 23 (0x37): free 16367
+page 24 (0x38): free 470
+page 25 (0x39): free 698
+page 26 (0x3a): free 2831
+page 27 (0x3b): free 2456
+page 28 (0x3c): free 1019
+page 29 (0x3d): free 634
