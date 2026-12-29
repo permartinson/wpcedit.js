@@ -4,12 +4,15 @@ import { log } from "./log.js";
 import { findPattern } from "./pattern.js";
 import type { BytePattern } from "./pattern.js";
 import type { RomData } from "./RomData.js";
+import { WpcEditError } from "../WpcEditError.js";
 
 /** The WPC address of the delta, the 2 bytes that make the checksum come out right. */
 const DELTA_ADDRESS = 0xffec;
 const CHECKSUM_ADDRESS = 0xffee;
 /** The checksum is 2 bytes. */
 const CHECKSUM_MODULO = 0x10000;
+/** The version in the checksum has two decimal digits. */
+const HIGHEST_VERSION = 99;
 /** A delta with this value makes the game skip the checksum check. */
 const DELTA_DISABLED = 0x00ff;
 /** Where to look for a new delta in a ROM with the check turned off. */
@@ -28,6 +31,17 @@ const LAST_SUMMED_PAGE: BytePattern = [
 
 function byteSum(word: number): number {
   return (word >> 8) + (word & 0xff);
+}
+
+/** The decimal digits of the version are the hex digits of the byte. */
+function toVersionByte(version: number): number {
+  if (!Number.isInteger(version) || version < 0 || version > HIGHEST_VERSION) {
+    throw new WpcEditError(
+      "invalid-version",
+      `The version in the checksum must be a whole number from 0 to ${HIGHEST_VERSION}, not ${version}.`,
+    );
+  }
+  return parseInt(String(version), 16);
 }
 
 /** The checksum of a ROM. update() and disable() change the ROM. */
@@ -66,11 +80,12 @@ export class RomChecksum {
    * given. Older games show that byte as their version, but newer ones have
    * their version somewhere else: see `rom.game.editVersion()`. Returns 1 if
    * the ROM changed, 0 if no update was needed and -1 if no checksum was
-   * found.
+   * found. Throws, and changes nothing, if the version isn't a whole number
+   * from 0 to 99.
    */
   public update(version?: number, force = false): number {
     const storedByte = this.stored & 0xff;
-    const versionByte = version === undefined ? storedByte : parseInt(version.toString(), 16);
+    const versionByte = version === undefined ? storedByte : toVersionByte(version);
     if (this.isValid && versionByte === storedByte && !force) {
       return 0;
     }

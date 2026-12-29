@@ -105,7 +105,7 @@ A table of font glyphs or sprites. Each glyph has an index (usually its characte
 - `calculated`: the checksum calculated from the ROM data.
 - `isValid`: `true` if they match.
 - `delta`: the fixup bytes that make the checksum come out right.
-- `update(version?, force = false)`: finds a new checksum and delta and writes them to the ROM. The low byte of the checksum is a version number, written as decimal digits in hex: pass `12` for version 1.2 or L-12, or nothing to keep the one it has. Older games show it as their version. Games with a version such as 1.0 show another one, which `rom.game.editVersion()` changes. Returns 1 if the ROM changed, 0 if the checksum was already correct for that version (unless `force` is true), and -1 if no checksum was found.
+- `update(version?, force = false)`: finds a new checksum and delta and writes them to the ROM. The low byte of the checksum is a version number, written as decimal digits in hex: pass `12` for version 1.2 or L-12, or nothing to keep the one it has. It throws if the version isn't a whole number from 0 to 99. Older games show it as their version. Games with a version such as 1.0 show another one, which `rom.game.editVersion()` changes. Returns 1 if the ROM changed, 0 if the checksum was already correct for that version (unless `force` is true), and -1 if no checksum was found.
 - `disable()`: sets the delta to 0x00FF, which turns off the checksum test (and some other startup tests) in the game. Returns 1 if the ROM changed, otherwise 0. When the modified ROM is ready, write a correct checksum with `update()`, so that the game warns you about errors.
 
 `update()` and `disable()` change the ROM: `rom.isModified` becomes `true`, and `rom.toBytes()` gives the new data.

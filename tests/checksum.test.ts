@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { RomChecksum } from "../src/rom/Checksum.js";
 import { RomData } from "../src/rom/RomData.js";
+import { codeOf } from "./helpers/codeOf.js";
 
 /** A ROM where all bytes except the delta and the checksum have the sum. */
 function romWithSum(sum: number, delta = 0) {
@@ -35,6 +36,14 @@ describe("update()", () => {
     expect(checksum.update(undefined, true)).toBe(1);
     expect(checksum.isValid).toBe(true);
     expect(checksum.stored & 0xff).toBe(0x94);
+  });
+
+  test("refuses a version that doesn't have two decimal digits, and changes nothing", () => {
+    for (const version of [-1, 100, 1.2, NaN, Infinity]) {
+      const checksum = romWithSum(0x1234);
+      expect(codeOf(() => checksum.update(version))).toBe("invalid-version");
+      expect([checksum.stored, checksum.delta]).toEqual([0, 0]);
+    }
   });
 
   test("finds a checksum when the old delta is high, or turns off the check", () => {

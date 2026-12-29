@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `otherPointerAddresses` in `RomString`: for a `code` string that the game's code loads in more than one place, where the other addresses are.
 
+### Changed
+- `rom.checksum.update(version)` throws `invalid-version` if the version isn't a whole number from 0 to 99. It wrote another version before: 00 for 100, and ff for -1.
+
 ### Fixed
 - `rom.strings.move()` can move a string that the game's code loads in more than one place, and changes all of them. It threw `would-lose-data` for "GREG MCKAY" in Dirty Harry, so that name couldn't be longer.
 - Addams Family Values has its name, number, version, high scores, scores, adjustments, sound calls, lamps, switches and solenoids. They were missing, since the game has no adjustments of its own and no flashers.
