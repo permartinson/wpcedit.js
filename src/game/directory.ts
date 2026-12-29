@@ -67,6 +67,9 @@ export const NUMBER_LENGTH = 5;
 export const CHAMPION_INITIALS_LENGTH = 3;
 const INITIALS_LENGTH = 4 * CHAMPION_INITIALS_LENGTH;
 
+const FEWEST_ENTRIES = 2;
+/** Entry 0 isn't used, so a game without flashers or its own adjustments has tables with only that. */
+const ONLY_ENTRY_0 = 1;
 const MOST_ENTRIES = 200;
 
 /** Where the pointers can be, counted from the pointers to the string tables. */
@@ -174,7 +177,12 @@ function findAdjustments(rom: RomData, strings: number): Tables | undefined {
   for (const offset of ADJUSTMENTS_OFFSETS) {
     const pointer = strings + offset;
     const adjustments = readTable(rom, pointer, ADJUSTMENT_LENGTH);
-    const gameAdjustments = readTable(rom, pointer + GAME_ADJUSTMENTS_OFFSET, ADJUSTMENT_LENGTH);
+    const gameAdjustments = readTable(
+      rom,
+      pointer + GAME_ADJUSTMENTS_OFFSET,
+      ADJUSTMENT_LENGTH,
+      ONLY_ENTRY_0,
+    );
     const systemPresets = readTable(rom, pointer + SYSTEM_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
     const gamePresets = readTable(rom, pointer + GAME_PRESETS_OFFSET, PRESET_POINTER_LENGTH);
     const scores = readTable(rom, pointer + SCORES_OFFSET, SCORE_LENGTH);
@@ -189,7 +197,7 @@ function findAdjustments(rom: RomData, strings: number): Tables | undefined {
 /** The tables that belong to the hardware. `adjustments` is the pointer to the adjustments. */
 function findHardware(rom: RomData, adjustments: number): HardwareTables | undefined {
   const solenoids = readTable(rom, adjustments + SOLENOIDS_OFFSET, SOLENOID_LENGTH);
-  const flashers = readTable(rom, adjustments + FLASHERS_OFFSET, SOLENOID_LENGTH);
+  const flashers = readTable(rom, adjustments + FLASHERS_OFFSET, SOLENOID_LENGTH, ONLY_ENTRY_0);
   const switches = readTable(rom, adjustments + SWITCHES_OFFSET, SWITCH_LENGTH);
   const lampOrder = followPointer(rom, adjustments + LAMP_ORDER_OFFSET);
   return solenoids && flashers && switches && lampOrder !== undefined && isLampOrder(rom, lampOrder)
@@ -204,13 +212,19 @@ function isLampOrder(rom: RomData, position: number): boolean {
   return first === 0 && isInMatrix && new Set(places).size === MATRIX_SIZE;
 }
 
-function readTable(rom: RomData, pointer: number, entryLength: number): DirectoryTable | undefined {
+function readTable(
+  rom: RomData,
+  pointer: number,
+  entryLength: number,
+  fewestEntries = FEWEST_ENTRIES,
+): DirectoryTable | undefined {
   const position = followPointer(rom, pointer);
   if (position === undefined) {
     return undefined;
   }
   const table = readTableLayout(rom, position);
   const { count, firstEntry } = table;
-  const isTable = table.entryLength === entryLength && count > 1 && count < MOST_ENTRIES;
+  const isTable =
+    table.entryLength === entryLength && count >= fewestEntries && count < MOST_ENTRIES;
   return isTable ? { start: position, entries: firstEntry, count } : undefined;
 }
