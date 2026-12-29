@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rom.strings.move()` can move a string that the game's code loads in more than one place, and changes all of them. It threw `would-lose-data` for "GREG MCKAY" in Dirty Harry, so that name couldn't be longer.
 - Addams Family Values has its name, number, version, high scores, scores, adjustments, sound calls, lamps, switches and solenoids. They were missing, since the game has no adjustments of its own and no flashers.
 - Hot Shot Basketball has its high scores, and its adjustments show scores as the game does. The code that shows a score is in the ROM twice, which the library didn't expect.
+- `rom.fullFrames.info(index).room` is right also when the first change of the ROM is an `edit()` with the option `encodings`. It was the size of the new image, so the old one didn't fit there any more.
 
 ## [1.13.0] - 2026-12-28
 

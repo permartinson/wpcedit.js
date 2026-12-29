@@ -99,6 +99,20 @@ describe("full frame images", () => {
     }
   });
 
+  test.skipIf(graphicRoms.length === 0)("a smaller image keeps the room of the first one", () => {
+    for (const encodings of [undefined, [0x01, 0x02]]) {
+      const { fullFrames } = loadRom(graphicRoms[0]);
+      const empty = DmdImage.fromPixels(128, 32, new Uint8Array(128 * 32));
+      const index = Array.from({ length: fullFrames.count }, (_, i) => i).find(
+        (i) => (fullFrames.info(i)?.size ?? 0) > 100,
+      )!;
+      const { room } = fullFrames.info(index)!;
+      fullFrames.edit(index, empty, { encodings });
+      expect(fullFrames.info(index)!.size).toBeLessThan(room);
+      expect(fullFrames.info(index)!.room).toBe(room);
+    }
+  });
+
   describe.skipIf(graphicRoms.length === 0).each(graphicRoms)("%s", (name) => {
     test("edit() writes a changed image in place and changes nothing else", () => {
       const rom = loadRom(name);

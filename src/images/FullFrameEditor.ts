@@ -142,8 +142,9 @@ export class FullFrameEditor {
     options: FullFrameEditOptions,
     prefer?: number,
   ): Uint8Array {
-    const allowed = options.encodings ?? this.writer.known.encodings;
-    const encodings = writableEncodings(allowed, storage);
+    // Read also when it isn't used, since the images must be known before the first change.
+    const { known } = this.writer;
+    const encodings = writableEncodings(options.encodings ?? known.encodings, storage);
     return encodeFullFrame(image, { encodings, prefer }).bytes;
   }
 
