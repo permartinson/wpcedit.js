@@ -36,6 +36,11 @@ export interface RomString {
    * `rom.strings.move()` changes it.
    */
   readonly pointerAddress: number;
+  /**
+   * For `code` strings that the code loads in more than one place: the
+   * positions of the other addresses, which `rom.strings.move()` changes too.
+   */
+  readonly otherPointerAddresses?: readonly number[];
 }
 
 /** A string table, as the game's code finds it. */
@@ -56,7 +61,7 @@ export interface StringTable {
 
 /** A string as it is found, before it is compared with the other strings. */
 export type FoundString = Pick<RomString, "index" | "address" | "bytes" | "pointerAddress"> &
-  Partial<Pick<RomString, "codeAddress">>;
+  Partial<Pick<RomString, "codeAddress" | "otherPointerAddresses">>;
 
 /** A table as it is found. */
 export type FoundStringTable = Omit<StringTable, "entries"> & {

@@ -34,10 +34,10 @@ export function findCodeStrings(
   known: readonly FoundStringTable[],
 ): FoundStringTable | undefined {
   const inTables = new Set(known.flatMap(({ entries }) => entries.map(({ address }) => address)));
-  const found = new Map<number, TextLoad>();
+  const found = new Set<TextLoad>();
   const take = (load: TextLoad) => {
-    if (!inTables.has(load.address) && !found.has(load.address)) {
-      found.set(load.address, load);
+    if (!inTables.has(load.address)) {
+      found.add(load);
     }
   };
   let calls: TextLoad[] = [];
@@ -59,15 +59,26 @@ export function findCodeStrings(
     }
   }
   takeCalls();
-  return found.size === 0 ? undefined : makeTable([...found.values()]);
+  return found.size === 0 ? undefined : makeTable([...found]);
 }
 
 function makeTable(loads: readonly TextLoad[]): FoundStringTable {
-  const entries = [...loads]
-    .sort((a, b) => a.address - b.address)
-    .map(({ address, bytes, codeAddress }, index) => {
-      return { index, address, bytes, codeAddress, pointerAddress: codeAddress + 1 };
-    });
+  const byAddress = new Map<number, TextLoad[]>();
+  for (const load of [...loads].sort((a, b) => a.codeAddress - b.codeAddress)) {
+    byAddress.set(load.address, [...(byAddress.get(load.address) ?? []), load]);
+  }
+  const entries = [...byAddress.values()]
+    .sort(([a], [b]) => a.address - b.address)
+    .map(([{ address, bytes, codeAddress }, ...others], index) => ({
+      index,
+      address,
+      bytes,
+      codeAddress,
+      pointerAddress: codeAddress + 1,
+      ...(others.length > 0 && {
+        otherPointerAddresses: others.map((other) => other.codeAddress + 1),
+      }),
+    }));
   const nowhere = { address: -1, pointerAddress: -1, codeAddress: -1 };
   return { source: "code", group: 0, language: null, ...nowhere, entries };
 }

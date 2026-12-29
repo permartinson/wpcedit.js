@@ -116,7 +116,8 @@ export class RomStrings {
 
   /**
    * Points one string to another place in the ROM, by changing its pointer
-   * (`pointerAddress`). The bytes of the strings are not changed, and other
+   * (`pointerAddress`, and `otherPointerAddresses` if the code loads it in
+   * several places). The bytes of the strings are not changed, and other
    * strings that pointed to the same place still do. `address` must be in
    * the same page as the string is now (anywhere in the fixed area for a
    * string there) and be the start of a zero-terminated string: a string
@@ -149,7 +150,8 @@ export class RomStrings {
     }
     const pointer = rom.addresses.toPointer(address).address;
     const bytes = new Uint8Array([pointer >> 8, pointer & 0xff]);
-    this.host.write([{ address: pointerAddress, bytes }]);
+    const pointers = [pointerAddress, ...(current.entry.otherPointerAddresses ?? [])];
+    this.host.write(pointers.map((position) => ({ address: position, bytes })));
     return this.requirePointer(pointerAddress);
   }
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `otherPointerAddresses` in `RomString`: for a `code` string that the game's code loads in more than one place, where the other addresses are.
+
+### Fixed
+- `rom.strings.move()` can move a string that the game's code loads in more than one place, and changes all of them. It threw `would-lose-data` for "GREG MCKAY" in Dirty Harry, so that name couldn't be longer.
+
 ## [1.13.0] - 2026-12-28
 
 ### Added

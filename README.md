@@ -178,6 +178,7 @@ A table has `source`, `group` (its number in the list), `language` (or `null`), 
 - `sameAs`: the index of an earlier string in the same table with the same address, if any.
 - `codeAddress`: for `code` strings, the `LDX` instruction that loads it.
 - `pointerAddress`: where the 2-byte WPC address that points to the string is: in the table, or right after the `LDX` of a `code` string.
+- `otherPointerAddresses`: for `code` strings that the code loads in more than one place, where the other addresses are.
 
 All addresses are positions in the ROM file.
 
@@ -215,7 +216,7 @@ Three small operations change the strings. Each does exactly what it says and no
 
 - `rom.strings.usages(entry)`: every string, in all tables, languages and sources, that points to the same place as `entry`, including itself. Texts that aren't translated usually point to the English string, so many strings are shared.
 - `rom.strings.edit(entry, text)`: writes the text where the string is now, followed by 0x00, and fills the rest of its room (`maxLength`) with 0x00. It can't be longer than `maxLength`. Every string that shares the place changes with it; they are returned.
-- `rom.strings.move(entry, address)`: points the string to another place, by changing its pointer. Only this string changes; the bytes and any other strings that shared the place stay. The place must be in the same 16 kB page (or in the fixed area for a string there) and be the start of a string.
+- `rom.strings.move(entry, address)`: points the string to another place, by changing its pointer. If the code loads the string in several places, all of them change. Only this string changes; the bytes and any other strings that shared the place stay. The place must be in the same 16 kB page (or in the fixed area for a string there) and be the start of a string.
 - `rom.strings.add(text, page)`: writes a new string in free space in a page (`Math.floor(address / 0x4000)`) and returns where. Nothing points to it until `move()` does. A string must be in the same page as the table that points to it, so use the page of the string you will move. The first time it writes in a page it also writes a marker, see [Added strings](#added-strings).
 
 ```js
