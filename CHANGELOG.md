@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2027-01-02
+
 ### Added
 - `rom.adjustments.add()`: adds an adjustment to the service menu, with a name and words or numbers to choose from, in all languages. `rom.adjustments.free` is how many more the game has room for in its memory, and `rom.adjustments.memoryAddress(number)` where it keeps the value of one of its own. String tables can only grow in this way: every other change that gives a table another number of strings is still refused.
 - `rom.adjustments.extend()`: gives an adjustment that the game has another name, more choices, or both. It also works in games that have no room for more adjustments.
@@ -303,7 +305,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/permartinson/wpcedit.js/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/permartinson/wpcedit.js/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/permartinson/wpcedit.js/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/permartinson/wpcedit.js/compare/v1.11.0...v1.12.0
