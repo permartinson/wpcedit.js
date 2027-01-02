@@ -3,24 +3,20 @@ import type { TableGrowth } from "../rom/tableGrowth.js";
 import { BlockPlan } from "../space/BlockPlan.js";
 import type { PlannedPart } from "../space/BlockPlan.js";
 import type { RomSpace } from "../space/RomSpace.js";
-import { growTables } from "../strings/growTables.js";
-import { tableKey } from "../strings/RomStrings.js";
 import type { RomStrings } from "../strings/RomStrings.js";
 import type { StringTable } from "../strings/StringTable.js";
-import { unescapeText } from "../strings/text.js";
 import { WpcEditError } from "../WpcEditError.js";
 import { findNames } from "./adjustmentData.js";
 import type { AdjustmentData } from "./adjustmentData.js";
-import { readGameAdjustments, readSystemAdjustments } from "./adjustmentEntries.js";
-import type { AdjustmentEntry } from "./adjustmentEntries.js";
 import { findAdjustmentMemory } from "./adjustmentMemory.js";
 import type { Adjustment } from "./Adjustments.js";
 import { ADJUSTMENT_LENGTH } from "./directory.js";
 import type { GameDirectory } from "./directory.js";
 import { findScoreFormat } from "./highScoreData.js";
+import { growWith, menuEntries, planWithWords, word } from "./adjustmentWords.js";
+import type { PlannedWords } from "./adjustmentWords.js";
 import { checkAdjustment } from "./newAdjustment.js";
 import type { NewAdjustment, ValueRange } from "./newAdjustment.js";
-import { plainText } from "./printFormat.js";
 import { findFarCall } from "./showFunction.js";
 import { showsPlainNumber } from "./values.js";
 
@@ -28,15 +24,6 @@ const HEADER_LENGTH = 3;
 /** The pointer to the function that shows the value is last in an adjustment. */
 const SHOW_FUNCTION = 9;
 const POINTER_LENGTH = 3;
-/** Where the string numbers of each list start. */
-const FIRST_NUMBERS = { game: 0, menu: 0x8000, diag: 0xc000 } as const;
-
-/** Where new words can go, in the order that they are tried. */
-const WORD_PLACES = [false, true].flatMap((canMove) =>
-  (["game", "menu", "diag"] as const).map((source) => ({ source, canMove })),
-);
-type WordPlace = (typeof WORD_PLACES)[number];
-
 /** What is needed to add an adjustment. */
 export interface AdderHost {
   readonly rom: RomData;
@@ -49,7 +36,7 @@ export interface AdderHost {
 }
 
 /** What to write, and which string tables get more strings. */
-interface Plan {
+export interface Plan {
   readonly writes: readonly RomWrite[];
   /** The new data, in free space. */
   readonly added: readonly RomWrite[];
@@ -86,74 +73,32 @@ export class AdjustmentAdder {
         "The game has no room in its memory for more adjustments.",
       );
     }
-    const plan = this.plan(added, { directory, range, names: names.game, gamePointer });
+    const parts = { directory, range, names: names.game, gamePointer };
+    const plan = planWithWords(host, added.choices ?? [], (words) =>
+      this.plan(added, parts, words),
+    );
     host.write(plan.writes, () => this.check(added, range, before), plan.growing);
     plan.added.forEach((write) => host.space.reserve(write));
     const { game } = host.read();
     return game[game.length - 1];
   }
 
-  /** Tries the places for new words, until there is room for everything. */
-  private plan(added: NewAdjustment, parts: PlanParts): Plan {
-    const words = this.numbersOf(added.choices ?? []);
-    const unknown = words.filter(({ number }) => number === undefined).map(({ text }) => text);
-    if (unknown.length === 0) {
-      return this.planWith(added, parts, { words, place: WORD_PLACES[0] });
-    }
-    for (const place of WORD_PLACES) {
-      try {
-        return this.planWith(added, parts, { words, place });
-      } catch (error) {
-        if (!(error instanceof WpcEditError && error.code === "no-free-space")) {
-          throw error;
-        }
-      }
-    }
-    throw new WpcEditError(
-      "no-free-space",
-      `There is no free space for the new words ${unknown.join(", ")}. Words that the game has in its menus, such as YES and NO, need less.`,
-    );
-  }
-
-  private planWith(
+  private plan(
     added: NewAdjustment,
     { directory, range, names, gamePointer }: PlanParts,
-    { words, place }: { words: readonly Word[]; place: WordPlace },
+    words: PlannedWords,
   ): Plan {
-    const { rom, space, strings } = this.host;
+    const { rom, space } = this.host;
     const plan = new BlockPlan(rom, space);
-    const growing = new Map<string, number>();
-    const grow = (table: StringTable, texts: readonly string[], canMove: boolean) => {
-      const tables = strings
-        .tables()
-        .filter(({ source, group }) => source === table.source && group === table.group);
-      tables.forEach((one) =>
-        growing.set(tableKey(one.source, one.group, one.language), texts.length),
-      );
-      return growTables(rom, plan, { tables, texts: texts.map(unescapeText), canMove });
-    };
-    const pointers = [grow(names, [added.name], true)];
-    const unknown = words.filter(({ number }) => number === undefined).map(({ text }) => text);
-    const wordTable = strings.table(place.source, 0);
-    const firstNew = FIRST_NUMBERS[place.source] + (wordTable?.entries.length ?? 0);
-    if (unknown.length > 0 && wordTable) {
-      pointers.push(grow(wordTable, unknown, place.canMove));
-    }
-    const numbers = words.map(({ text, number }) => number ?? firstNew + unknown.indexOf(text));
-    const list =
-      numbers.length > 0
-        ? plan.add(plan.largestPage, 2 * numbers.length, () => numbers.flatMap(word))
-        : undefined;
-    const table = this.planTable(plan, directory, { ...added, ...range, list });
+    const name = growWith(this.host, plan, names, { texts: [added.name], canMove: true });
+    const list = added.choices && words.plan(plan);
+    const table = this.planTable(plan, directory, { ...added, ...range, list: list?.part });
     const blocks = plan.writes();
-    const pointer = {
-      address: gamePointer,
-      bytes: new Uint8Array(plan.pointerTo(table)),
-    };
+    const pointer = { address: gamePointer, bytes: new Uint8Array(plan.pointerTo(table)) };
     return {
-      writes: [...blocks, ...pointers.flatMap((write) => write()), pointer],
+      writes: [...blocks, ...name.pointers(), ...(list?.pointers() ?? []), pointer],
       added: blocks,
-      growing: { strings: growing },
+      growing: { strings: new Map([...name.growing, ...(list?.growing ?? [])]) },
     };
   }
 
@@ -183,7 +128,7 @@ export class AdjustmentAdder {
   private showFunction(hasChoices: boolean): readonly number[] {
     const { rom, strings } = this.host;
     const host = { rom, strings, farCall: findFarCall(rom), score: findScoreFormat(rom) };
-    const pointers = this.entries()
+    const pointers = menuEntries(this.host)
       .filter((entry) => (hasChoices ? entry.choices !== undefined : showsPlainNumber(host, entry)))
       .map(({ address }) => address + SHOW_FUNCTION)
       .map((address) => [...rom.data.subarray(address, address + POINTER_LENGTH)]);
@@ -198,45 +143,6 @@ export class AdjustmentAdder {
       );
     }
     return found;
-  }
-
-  /** The numbers of the strings that have the words. Those that the menu has now come first. */
-  private numbersOf(words: readonly string[]): Word[] {
-    if (words.length === 0) {
-      return [];
-    }
-    const { rom, strings } = this.host;
-    const numbers = new Map<string, number>();
-    const learn = (number: number, text: string) => {
-      if (!numbers.has(text)) {
-        numbers.set(text, number);
-      }
-    };
-    for (const { choices, lowest, highest } of this.entries()) {
-      for (let i = 0; choices !== undefined && i <= highest - lowest; i++) {
-        const number = rom.wordAt(choices + 2 * i);
-        const entry = strings.get(number);
-        if (entry) {
-          learn(number, plainText(entry.bytes));
-        }
-      }
-    }
-    for (const source of ["menu", "game", "diag"] as const) {
-      const entries = strings.table(source, 0)?.entries ?? [];
-      entries.forEach(({ index, text }) => learn(FIRST_NUMBERS[source] + index, text));
-    }
-    return words.map((text) => ({ text, number: numbers.get(text) }));
-  }
-
-  private entries(): AdjustmentEntry[] {
-    const { rom } = this.host;
-    const directory = this.host.directory();
-    return directory === undefined
-      ? []
-      : [
-          ...readSystemAdjustments(rom, directory).slice(1),
-          ...readGameAdjustments(rom, directory).slice(1),
-        ];
   }
 
   /** Throws unless the new adjustment is there, in all languages, and the others are as before. */
@@ -273,13 +179,6 @@ interface PlanParts {
   readonly gamePointer: number;
 }
 
-/** A word, and the number of a string in the game that has it. */
-interface Word {
-  readonly text: string;
-  readonly number: number | undefined;
-}
-
-const word = (value: number): number[] => [value >> 8, value & 0xff];
-
-const describe = (adjustments: readonly Adjustment[]) =>
+/** Everything about some adjustments, to compare before and after a change. */
+export const describe = (adjustments: readonly Adjustment[]) =>
   JSON.stringify(adjustments.map((one) => [one, one.format(one.min), one.format(one.max)]));

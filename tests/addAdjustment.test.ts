@@ -113,7 +113,7 @@ test.skipIf(!hasRom("t2_l8.rom"))("Terminator 2 gets new words, in all languages
 
 describe("what a new adjustment can be", () => {
   const known = [
-    { name: "BALLS-GAME", choices: ["EASY", "MEDIUM"] },
+    { name: "BALLS-GAME+.", choices: ["EASY", "MEDIUM"] },
     { name: "EXTRA BALL", choices: undefined },
   ] as unknown as Adjustment[];
   const check = (adjustment: object) =>
@@ -122,7 +122,8 @@ describe("what a new adjustment can be", () => {
   test.each([
     {},
     { name: "A-B 9" },
-    { name: "TENLETTERS" },
+    { name: "SIXTEEN LETTERS." },
+    { name: "F. M. + HARD LANES" },
     { choices: undefined, max: 9 },
     { ...numbers, choices: undefined },
   ])("%o is possible", (adjustment) => {
@@ -132,7 +133,8 @@ describe("what a new adjustment can be", () => {
   test.each([
     { name: "" },
     { name: " A" },
-    { name: "ELEVENCHARS" },
+    { name: "SEVENTEEN LETTERS" },
+    { name: "..." },
     { name: "Å" },
     { name: "small" },
     { name: "50%" },

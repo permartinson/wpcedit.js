@@ -11,6 +11,8 @@ export interface Growth {
   readonly tables: readonly StringTable[];
   /** The bytes of the new strings, without the 0x00 after them. The same in all languages. */
   readonly texts: readonly Uint8Array[];
+  /** Other bytes for some of the strings that are there, by their places in the tables. */
+  readonly replaced?: ReadonlyMap<number, Uint8Array>;
   /** If a table can go to another page, with copies of all its strings, when its own is full. */
   readonly canMove: boolean;
 }
@@ -23,12 +25,12 @@ export interface Growth {
 export function growTables(
   rom: RomData,
   plan: BlockPlan,
-  { tables, texts, canMove }: Growth,
+  { tables, texts, canMove, replaced }: Growth,
 ): () => RomWrite[] {
   const grown = new Map<number, PlannedPart>();
   for (const table of tables) {
     if (!grown.has(table.address)) {
-      grown.set(table.address, growTable(rom, plan, table, { texts, canMove }));
+      grown.set(table.address, growTable(rom, plan, table, { texts, canMove, replaced }));
     }
   }
   return () =>
@@ -44,12 +46,13 @@ function growTable(
   rom: RomData,
   plan: BlockPlan,
   { address, entries }: StringTable,
-  { texts, canMove }: Omit<Growth, "tables">,
+  { texts, canMove, replaced }: Omit<Growth, "tables">,
 ): PlannedPart {
   const count = entries.length + texts.length;
   const length = HEADER_LENGTH + ADDRESS_LENGTH * count;
   const own = rom.addresses.pageOf(address);
-  const textLength = texts.reduce((sum, text) => sum + text.length + 1, 0);
+  const newTexts = [...texts, ...(replaced?.values() ?? [])];
+  const textLength = newTexts.reduce((sum, text) => sum + text.length + 1, 0);
   const moves = canMove && plan.roomIn(own) < length + textLength;
   const page = moves ? plan.largestPage : own;
   const addText = (text: Uint8Array) => {
@@ -58,6 +61,10 @@ function growTable(
   };
   const copies = new Map<number, () => number[]>();
   const old = entries.map((entry) => {
+    const other = replaced?.get(entry.index);
+    if (other !== undefined) {
+      return addText(other);
+    }
     if (!moves) {
       const pointer = rom.wordAt(entry.pointerAddress);
       return () => [pointer >> 8, pointer & 0xff];

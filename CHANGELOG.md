@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `rom.adjustments.add()`: adds an adjustment to the service menu, with a name and words or numbers to choose from, in all languages. `rom.adjustments.free` is how many more the game has room for in its memory, and `rom.adjustments.memoryAddress(number)` where it keeps the value of one of its own. String tables can only grow in this way: every other change that gives a table another number of strings is still refused.
+- `rom.adjustments.extend()`: gives an adjustment that the game has another name, more choices, or both. It also works in games that have no room for more adjustments.
 - The error codes `invalid-adjustment` and `too-many-adjustments`.
 
 ## [1.14.0] - 2026-12-29

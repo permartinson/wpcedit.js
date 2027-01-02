@@ -15,6 +15,14 @@ export interface NewAdjustment {
   readonly step?: number;
 }
 
+/** What an adjustment that the game has gets. See `Adjustments.extend()`. */
+export interface AdjustmentExtension {
+  /** Another name, in all languages. Without it the old one stays. */
+  readonly name?: string;
+  /** More choices, after those that it has. */
+  readonly moreChoices?: readonly string[];
+}
+
 /** The values that a new adjustment can have. */
 export interface ValueRange {
   readonly min: number;
@@ -27,6 +35,9 @@ const FEWEST_CHOICES = 2;
 const HIGHEST_VALUE = 9999;
 /** These are codes in the texts of the menu. */
 const CODES = /[%\\#()]/;
+/** The display shows so many characters of a name, and the full stops and commas are between them. */
+const NAME_LENGTH = 16;
+const NO_WIDTH = /[.,]/g;
 const ALWAYS_SHOWN = /^[A-Z0-9 ]$/;
 
 const invalid = (message: string) => new WpcEditError("invalid-adjustment", message);
@@ -34,17 +45,9 @@ const invalid = (message: string) => new WpcEditError("invalid-adjustment", mess
 /** Checks a new adjustment, and gives its values. `known` are those that the game has. */
 export function checkAdjustment(added: NewAdjustment, known: readonly Adjustment[]): ValueRange {
   const { name, defaultValue, choices } = added;
-  checkText(
-    name,
-    known.map((other) => other.name),
-    known,
-  );
-  if (known.some((other) => other.name === name)) {
-    throw invalid(`The game already has an adjustment with the name "${name}".`);
-  }
+  checkName(name, known);
   const range = choices === undefined ? numberRange(added) : choiceRange(added, choices);
-  const names = known.flatMap((other) => other.choices ?? []);
-  choices?.forEach((choice) => checkText(choice, names, known));
+  checkChoices(choices ?? [], known);
   const { min, max, step } = range;
   const isPossible =
     Number.isInteger(defaultValue) &&
@@ -56,6 +59,45 @@ export function checkAdjustment(added: NewAdjustment, known: readonly Adjustment
   }
   return range;
 }
+
+/** Checks another name and more choices for an adjustment that the game has. */
+export function checkExtension(
+  old: Adjustment,
+  { name, moreChoices = [] }: AdjustmentExtension,
+  known: readonly Adjustment[],
+) {
+  if (name === undefined && moreChoices.length === 0) {
+    throw invalid(`"${old.name}" must get another name, or more choices.`);
+  }
+  if (name !== undefined) {
+    checkName(name, known);
+  }
+  if (moreChoices.length > 0 && old.choices === undefined) {
+    throw invalid(`"${old.name}" has numbers, so it can't get choices.`);
+  }
+  const isTwice = moreChoices.some(
+    (choice, i) => old.choices?.includes(choice) || moreChoices.indexOf(choice) !== i,
+  );
+  if (isTwice) {
+    throw invalid(`"${old.name}" can't have the same choice twice.`);
+  }
+  checkChoices(moreChoices, known);
+}
+
+function checkName(name: string, known: readonly Adjustment[]) {
+  checkText(name, NAME_LENGTH, known);
+  if (known.some((other) => other.name === name)) {
+    throw invalid(`The game already has an adjustment with the name "${name}".`);
+  }
+}
+
+/** A choice can't be longer than the longest one that the game has. */
+function checkChoices(choices: readonly string[], known: readonly Adjustment[]) {
+  const lengths = known.flatMap((other) => (other.choices ?? []).map(shownLength));
+  choices.forEach((choice) => checkText(choice, Math.max(0, ...lengths), known));
+}
+
+const shownLength = (text: string) => text.replace(NO_WIDTH, "").length;
 
 function numberRange({ name, min = 0, max, step = 1 }: NewAdjustment): ValueRange {
   if (max === undefined) {
@@ -85,12 +127,12 @@ function choiceRange({ name, min, max, step }: NewAdjustment, choices: readonly 
   return { min: 0, max: choices.length - 1, step: 1 };
 }
 
-/** A text can't be longer than the longest one of its kind, or have characters that no other has. */
-function checkText(text: string, kind: readonly string[], known: readonly Adjustment[]) {
-  const longest = Math.max(0, ...kind.map(({ length }) => length));
-  if (text.length === 0 || text.length > longest || text !== text.trim()) {
+/** A text must fit on the display, and can't have characters that no other adjustment has. */
+function checkText(text: string, longest: number, known: readonly Adjustment[]) {
+  const length = shownLength(text);
+  if (length === 0 || length > longest || text !== text.trim()) {
     throw invalid(
-      `"${text}" can't be in the menu: it must have 1 to ${longest} characters, and no space first or last.`,
+      `"${text}" can't be in the menu: it must have 1 to ${longest} characters besides full stops and commas, and no space first or last.`,
     );
   }
   const shown = new Set(

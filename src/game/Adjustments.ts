@@ -3,7 +3,8 @@ import type { AdderHost } from "./AdjustmentAdder.js";
 import { readAdjustments } from "./adjustmentData.js";
 import type { AdjustmentData } from "./adjustmentData.js";
 import { findAdjustmentMemory, VALUE_LENGTH } from "./adjustmentMemory.js";
-import type { NewAdjustment } from "./newAdjustment.js";
+import { AdjustmentExtender } from "./AdjustmentExtender.js";
+import type { AdjustmentExtension, NewAdjustment } from "./newAdjustment.js";
 
 /**
  * What the default value of an adjustment depends on: the country that the
@@ -51,9 +52,12 @@ export type AdjustmentHost = Omit<AdderHost, "read">;
 export class Adjustments {
   private data: AdjustmentData | undefined;
   private readonly adder: AdjustmentAdder;
+  private readonly extender: AdjustmentExtender;
 
   constructor(private readonly host: AdjustmentHost) {
-    this.adder = new AdjustmentAdder({ ...host, read: () => this.read() });
+    const all = { ...host, read: () => this.read() };
+    this.adder = new AdjustmentAdder(all);
+    this.extender = new AdjustmentExtender(all);
   }
 
   /** Forgets the adjustments after the ROM data has changed. @internal */
@@ -88,6 +92,17 @@ export class Adjustments {
    */
   public add(adjustment: NewAdjustment): Adjustment {
     return this.adder.add(adjustment);
+  }
+
+  /**
+   * Gives one of the game's own adjustments another name, more choices after the ones it has, or
+   * both, in all languages, and returns it. It needs no room in the memory of the game, so it
+   * also works when `free` is 0. The game's own code doesn't know the new choices: look at what it
+   * does with such a value. The bytes go in free space. The checksum isn't updated. Throws, and
+   * changes nothing, in the same cases as `add()`.
+   */
+  public extend(number: number, extension: AdjustmentExtension): Adjustment {
+    return this.extender.extend(number, extension);
   }
 
   /**

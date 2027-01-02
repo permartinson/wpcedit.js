@@ -19,7 +19,7 @@ export type { ButtonCode, ButtonCodeForm } from "./codes/ButtonCodes.js";
 export type { IlluminationString, Lamp, Solenoid, Switch } from "./hardware/Hardware.js";
 export type { SoundCall, SoundCalls } from "./sounds/SoundCalls.js";
 export type { Adjustment, Adjustments, DefaultCondition } from "./game/Adjustments.js";
-export type { NewAdjustment } from "./game/newAdjustment.js";
+export type { AdjustmentExtension, NewAdjustment } from "./game/newAdjustment.js";
 export type { Font } from "./images/Font.js";
 export type { FullFrameEditOptions, FullFrameInfo } from "./images/FullFrameEditor.js";
 export type { FullFrames } from "./images/FullFrames.js";

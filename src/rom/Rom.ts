@@ -420,14 +420,14 @@ export class Rom {
   private write(
     writes: readonly RomWrite[],
     verify?: () => void,
-    { fonts = [], strings }: TableGrowth = {},
+    { fonts = [], strings, renamed }: TableGrowth = {},
   ) {
     const { data } = this.ctx.rom;
     if (writes.some(({ address, bytes }) => address < 0 || address + bytes.length > data.length)) {
       throw new WpcEditError("invalid-address", "The change is outside the ROM.");
     }
     const stringsBefore = this.stringTableSizes(strings);
-    const textsBefore = strings && this.texts();
+    const textsBefore = strings && this.texts(renamed);
     const imagesBefore = verify && this.imageIndices(fonts);
     const old = writes.map(({ address, bytes }) => ({
       address,
@@ -485,8 +485,12 @@ export class Rom {
       .join(",");
   }
 
-  private texts(): string[][] {
-    return this.strings.tables().map(({ entries }) => entries.map(({ text }) => text));
+  /** The texts of all tables, or as they are going to be. */
+  private texts(renamed?: TableGrowth["renamed"]): string[][] {
+    return this.strings.tables().map(({ source, group, language, entries }) => {
+      const other = renamed?.get(tableKey(source, group, language));
+      return entries.map(({ index, text }) => (index === other?.index ? other.text : text));
+    });
   }
 
   /** If every table still starts with the texts that it had. */

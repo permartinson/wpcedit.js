@@ -323,8 +323,22 @@ rom.checksum.update();
 - With `choices`, the value is the place in the list, from 0. Without them, `max` is needed, and `min` and `step` are 0 and 1 if they are left out.
 - **Not all games have room.** `rom.adjustments.free` is how many the game's memory has room for. In 10 of 47 ROMs that were tried it is 0, and `add()` throws `too-many-adjustments`. The library reads the number from the check in the game's own code.
 - The names are in tables that must be in the same page as their texts. If the page is full, a table with names is moved to another page. Words that the game doesn't have need more room, since they go in the much larger tables of the menus. Without room, `add()` throws `no-free-space`.
-- A name or a choice can't be longer than the longest one that the game has, or have characters that none of them has, except A-Z and 0-9.
+- A name can have 16 characters besides full stops and commas, which are between the others on the display. A choice can't be longer than the longest one that the game has. They can't have characters that none of the others has, except A-Z and 0-9.
 - The menu was tried in the WPC-EMU emulator with Junk Yard 1.2 and Terminator 2 L-8, but not in a real machine.
+
+### More in the old adjustments
+
+`rom.adjustments.extend()` gives one of the game's own adjustments another name, more choices after the ones it has, or both. It needs no room in the memory of the game, so it also works when `free` is 0.
+
+```ts
+const mode = rom.adjustments.game.find(({ name }) => name === "FAMILY MODE");
+rom.adjustments.extend(mode.number, { name: "F. M. + HARD LANES", moreChoices: ["HARD"] });
+```
+
+- **The game's own code doesn't know the new choices.** It can take one for another choice, or go wrong, so look at what it does with such a value.
+- The old choices keep their values, and the default stays.
+- Names and choices have the same limits as in new adjustments. In the 47 ROMs that were tried, a word that the game has could be added in all, and a new name in all but The Shadow LX6. A new word had no room in 13 of them.
+- It was tried in the menu of Medieval Madness 1.0, in the emulator.
 
 ## Scores
 
