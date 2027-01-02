@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2027-01-02
+
 ### Added
 - `rom.imageLists`: finds lists of images that were added to a ROM outside the game's own table, such as those from WPCLab, and changes the images in them. `imageListHeader()` makes the header that they are found by.
 - `rom.fullFrames.append()`: adds full frame images after the last one, with numbers of their own, by moving the graphics table to free space and making it longer. The old table stays where it was. Every other change that gives the ROM another number of full frame images is still refused. It works in the games whose code checks the number of an image, most of them from the middle of 1993 and later, if a page has room for the longer table.
@@ -310,7 +312,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A misplaced parenthesis that caused a bug when parsing a few ROMs.
 
-[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/permartinson/wpcedit.js/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/permartinson/wpcedit.js/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/permartinson/wpcedit.js/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/permartinson/wpcedit.js/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/permartinson/wpcedit.js/compare/v1.12.0...v1.13.0
