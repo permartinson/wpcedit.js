@@ -447,6 +447,7 @@ In 47 ROMs, the numbers of the lamps and solenoids were compared with the tests 
 - `rom.space.free(page)`: the free areas, in the whole ROM or one page.
 - `rom.space.summary()`: the number of bytes used, free and unknown, in all and per page (`page`, and `wpcPage`, the page number the game uses).
 - `rom.space.marker(page)`: where the marker of added data is in a page, or -1.
+- `rom.space.release(start, end)`: counts an area as free, see [Places of old tables](#places-of-old-tables).
 - `rom.space.add(bytes, page)`: writes code or other bytes in the free space of a page, see [Code and tables](#code-and-tables).
 
 Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when the game's program didn't fill it: only in banked pages (not the fixed area), only the 0xFF bytes that reach the end of the page, and only from 16 bytes after the last byte that isn't 0xFF or that a known string, table, image or font uses. In 41 ROMs nearly all 0xFF bytes are at the end of pages, and the games run the same in the WPC-EMU emulator with all of this space filled with other bytes. How much there is varies a lot: from about 1 kB in Star Trek: The Next Generation to 470 kB in Cactus Canyon. Strings and glyphs can only use the free space in their own page; full frame images can use any banked page.
@@ -456,6 +457,21 @@ Free space is the 0xFF bytes that the tools left at the end of a 16 kB page when
 The first time `add()` (for strings, full frame images, glyphs or code) writes in a page, it first writes an 8-byte marker at the start of the free space: `WPCE`, a version byte (1), the page number the game uses (`wpcPage`) and the marker's own WPC address (2 bytes, high byte first). Everything after it, up to the end of the page, is written by WPCEdit or 0xFF. An image or code is followed by a 0x00 unless it ends with one, so that the area always ends with 0x00, as after a string. The marker is saved with the ROM, so when a changed ROM is loaded again the library knows the area: `rom.space` shows it as `added`, free space starts right after the last added string (without a new margin), and the next `add()` goes there without a new marker.
 
 A marker only counts if it is at its own address, has the page's number, and the last byte before the 0xFF at the end of the page is 0x00. None of the 41 tested ROMs has `WPCE` anywhere. Text with `WPCE` in it is fine, but `edit()` and `add()` refuse text that would be a valid marker where it is written.
+
+### Places of old tables
+
+`append()`, `addGlyphs()` and the methods for adjustments can move a table, and leave the old one where it was. `rom.space.release(start, end)` counts such a place as free, until the ROM is loaded again:
+
+```js
+const { address } = rom.graphicsTable;
+const end = address + 3 * rom.fullFrames.count;
+rom.fullFrames.append(images);
+if (rom.graphicsTable.address !== address) rom.space.release(address, end);
+```
+
+**Only do it if there is no other room, and ask the user first.** The library can't know that the place is free: code that it doesn't know can still use the old table, and then the game breaks there, perhaps only in a rule that is seldom played. Look for that code, and play the game with other bytes in the place. Some games have code with the address of the old table, such as Junk Yard and Medieval Madness.
+
+It throws if the area isn't in one banked page (`invalid-address`), or has something that the library knows (`would-overwrite`). Data that is written there has no marker. When the saved ROM is loaded again the area is `unknown`, and is never written to, except for what the library finds in it, such as images. An image list can have its images there, but not its header.
 
 ### A larger ROM
 

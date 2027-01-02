@@ -49,6 +49,7 @@ export class RomSpace {
   private originalFree: readonly Range[] | undefined;
   private cachedAreas: readonly SpaceArea[] | undefined;
   private readonly reserved: Range[] = [];
+  private readonly released: Range[] = [];
 
   constructor(private readonly host: SpaceHost) {}
 
@@ -67,6 +68,7 @@ export class RomSpace {
   public reset() {
     this.originalFree = undefined;
     this.reserved.length = 0;
+    this.released.length = 0;
     this.cachedAreas = undefined;
   }
 
@@ -82,7 +84,9 @@ export class RomSpace {
       ...freeSpaceAtEnds(host.original(), host.addresses(), host.known()).filter(isNew),
       ...this.originalFree.map(move),
     ];
-    this.reserved.splice(0, this.reserved.length, ...this.reserved.map(move));
+    for (const ranges of [this.reserved, this.released]) {
+      ranges.splice(0, ranges.length, ...ranges.map(move));
+    }
     this.cachedAreas = undefined;
   }
 
@@ -157,6 +161,41 @@ export class RomSpace {
   }
 
   /**
+   * Counts an area as free from now on, such as the place of a table that has been moved, until
+   * the ROM is loaded again or `rom.revert()`. **The library can't know that it is free.** Some code
+   * in the game can still use it, and then the game breaks, perhaps in a way that is seldom seen.
+   * So look for that code first, play the game with other bytes in the area, and don't do this if
+   * there is any other room. Nothing is written. Data that is written there has no marker, so the
+   * area is `unknown` when the saved ROM is loaded again, except for what the library knows, such as
+   * images. Throws if the area isn't in one banked page, or has anything that the library knows.
+   */
+  public release(start: number, end: number) {
+    const { host } = this;
+    const addresses = host.addresses();
+    const isInPage =
+      Number.isInteger(start) &&
+      Number.isInteger(end) &&
+      start >= 0 &&
+      start < end &&
+      addresses.pageOf(start) < addresses.bankedPageCount &&
+      addresses.pageOf(start) === addresses.pageOf(end - 1);
+    if (!isInPage) {
+      throw new WpcEditError("invalid-address", "The area isn't in one banked page of the ROM.");
+    }
+    const used = this.areas().find(
+      (area) => area.kind === "used" && area.start < end && area.end > start,
+    );
+    if (used !== undefined) {
+      throw new WpcEditError(
+        "would-overwrite",
+        `The area has a part that is used (${used.use}), so it can't be free.`,
+      );
+    }
+    this.released.push({ start, end });
+    this.cachedAreas = undefined;
+  }
+
+  /**
    * Writes new data in the free space of a page, with a marker first if the
    * page has none. Gives its position, or undefined if there is no room.
    * `verify` is given when the data is an image or a glyph.
@@ -190,7 +229,12 @@ export class RomSpace {
     if (area === undefined) {
       return undefined;
     }
-    const marker = length > bytes.length ? markerBytes(addresses, area.start) : [];
+    // A marker says that everything after it is added, which isn't so in the middle of a page.
+    const isReleased = this.released.some(
+      ({ start, end }) => area.start >= start && area.start < end,
+    );
+    const needsMarker = !isReleased && length > bytes.length;
+    const marker = needsMarker ? markerBytes(addresses, area.start) : [];
     const address = area.start + marker.length;
     this.refuseMarker(bytes, address);
     return {
@@ -242,6 +286,7 @@ export class RomSpace {
       originalFree: this.originalFree,
       added: markedAreas(current, addresses),
       reserved: this.reserved,
+      released: this.released,
     });
   }
 }

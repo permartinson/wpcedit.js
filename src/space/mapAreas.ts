@@ -20,6 +20,8 @@ export interface MapSources {
   readonly added: readonly Range[];
   /** The areas of new data that nothing points to yet. */
   readonly reserved: readonly Range[];
+  /** The areas that `RomSpace.release()` has made free. */
+  readonly released: readonly Range[];
 }
 
 /** The marker and what WPCEdit has added after it, in each page that has one. */
@@ -70,7 +72,10 @@ export function mapAreas(sources: MapSources): SpaceArea[] {
     ...originalFree.flatMap((range) => changedRanges(original, current, range)),
     ...reserved,
   ];
-  const free = subtractRanges(originalFree, [...added, ...changed, ...known]).filter(isLargeEnough);
+  const free = subtractRanges(
+    [...originalFree, ...sources.released],
+    [...added, ...changed, ...known],
+  ).filter(isLargeEnough);
   // Where areas start at the same place, the first in this list wins.
   const found: SpaceArea[] = [
     ...added.map((range) => ({ ...range, kind: "used" as const, use: "added" as const })),
