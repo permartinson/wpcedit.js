@@ -32,6 +32,15 @@ export interface FullFrameInfo {
 /** Options for `rom.fullFrames.edit()` and `add()`. */
 export type FullFrameEditOptions = Pick<EncodeOptions, "encodings">;
 
+/** A new image, before it is written. */
+export interface NewImage {
+  /** With a plain type byte. */
+  readonly encoded: Uint8Array;
+  /** As the ROM stores it. */
+  readonly bytes: Uint8Array;
+  readonly storage: FrameStorage;
+}
+
 /** Changes full frame images. The methods are described in `FullFrames`. */
 export class FullFrameEditor {
   constructor(
@@ -93,16 +102,21 @@ export class FullFrameEditor {
     return usages;
   }
 
-  public add(image: DmdImage, page: number | undefined, options: FullFrameEditOptions): number {
-    const { frameStarts } = this.writer.known;
-    if (frameStarts.size === 0) {
+  /** The bytes of a new image, in the way that the game stores its images. */
+  public newImage(image: DmdImage, options: FullFrameEditOptions): NewImage {
+    if (this.writer.known.frameStarts.size === 0) {
       throw new WpcEditError("not-found", "This ROM has no full frame images.");
     }
     // The way with a type byte comes first in games that use both.
     const [storage] = this.host.ctx.drawingCode?.storages ?? [PLAIN];
-    const bytes = toStoredBytes(this.encode(image, storage, options), storage);
+    const encoded = this.encode(image, storage, options);
+    return { encoded, storage, bytes: toStoredBytes(encoded, storage) };
+  }
+
+  public add(image: DmdImage, page: number | undefined, options: FullFrameEditOptions): number {
+    const { bytes, storage } = this.newImage(image, options);
     const address = this.writer.add(bytes, page === undefined ? this.bankedPages() : [page]);
-    frameStarts.set(address, storage);
+    this.writer.known.frameStarts.set(address, storage);
     return address;
   }
 
@@ -157,7 +171,7 @@ export class FullFrameEditor {
   }
 
   /** Throws if the image at the index doesn't show what `encoded` shows, in `size` bytes. */
-  private check(index: number, encoded: Uint8Array, size: number) {
+  public check(index: number, encoded: Uint8Array, size: number) {
     const expected = decodeFullFrameBytes(encoded);
     const actual = this.host.ctx.decodeFullFrame(index);
     const isSame =
@@ -173,7 +187,7 @@ export class FullFrameEditor {
   }
 
   /** The banked pages, with the ones that have a marker first. */
-  private bankedPages(): number[] {
+  public bankedPages(): number[] {
     const { bankedPageCount } = this.host.ctx.rom.addresses;
     const pages = Array.from({ length: bankedPageCount }, (_, page) => page);
     const isMarked = (page: number) => this.host.space.marker(page) >= 0;

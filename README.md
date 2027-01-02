@@ -64,7 +64,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.fullFrames.count`: the number of full frame images. The graphics table has no length in the ROM, so it ends at the first entry that isn't a valid image.
 - `rom.fullFrames.get(index)`: the full frame image at the index as a `DmdImage`, or `null` if it can't be decoded. `rom.fullFrames` can also be used in a `for...of` loop.
 - `rom.fullFrames.info(index)`: where the image is: `address`, `pointerAddress` (its 3-byte pointer in the graphics table), `typeByte`, `size` in bytes and `room` (how many bytes `edit()` can write there).
-- `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`, `encodings`: change images, see [Changing images](#changing-images).
+- `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`, `append(images)`, `encodings`: change images, see [Changing images](#changing-images).
 - `rom.fonts`: an array with one `Font` per font or sprite table.
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
 - `rom.game`: the name, number and version of the game, see [Name and version](#name-and-version).
@@ -546,6 +546,7 @@ Full frame images and glyphs (fonts and sprites) are changed the same way as str
 - `rom.fullFrames.edit(index, image, { encodings })`: encodes the image (keeping the current encoding when it is as small) and writes it where the image is, if it fits in `info(index).room`. All images that share the data change; their indices are returned. The upper 4 bits of the type byte are kept.
 - `rom.fullFrames.add(image, page?, { encodings })`: writes the encoded image in free space and returns its ROM position. Any banked page will do (the graphics table has 3-byte pointers); pages WPCEdit has written in come first, or give the page.
 - `rom.fullFrames.move(index, address)`: points the image to other image data: one known since loading, or from `add()`. The Party Zone and Junk Yard 0.3 draw some of their images with other code, for images without a type byte. An image can't be moved from one kind to the other, so use `edit()` for those.
+- `rom.fullFrames.append(images, { encodings })`: adds images with new numbers, see [New full frame images](#new-full-frame-images).
 
 **Glyphs and sprites** (`font` is one of `rom.fonts`):
 
@@ -574,6 +575,22 @@ rom.fullFrames.edit(18, DmdImage.fromPixels(128, 32, pixels, { mask }));
 
 rom.checksum.update(version);
 ```
+
+### New full frame images
+
+`edit()` and `move()` change an image that the game has. `append()` adds images after the last one, with numbers of their own:
+
+```js
+const [first] = rom.fullFrames.append([weak, strong]); // 910 in Junk Yard 1.2, and 911
+```
+
+- The other images keep their numbers and aren't touched. The new ones can be changed with `edit()` and `move()` like all others, also when the ROM has been saved and loaded again.
+- **Nothing in the game shows them** until its code is changed to, with the new number. An image with four shades is two images in the table: the first is shown for a longer time than the second.
+- The new images are written in free space, and so is a longer copy of the graphics table: 3 bytes for each image in the game, all in one page. The pointer to the table, and the two places in the game's code that have the number of images, are changed.
+- **The old table stays where it was**, in case code that the library doesn't know uses it. It isn't free space.
+- Add all images in one call if you can. In a later call the table gets longer where it is if there still is free space after it, and is moved once more if not.
+
+It isn't possible in all games. Of the 51 ROMs with full frame images that it was tried with, 18 have room. In 14 no page has enough free space for the longer table (`no-free-space`). The other 19, most of them from before the middle of 1993, don't have the number of images where the library looks for it (`not-found`). 16 of the 18 were played in an emulator, before and after, with up to 30 switches hit. They gave the same points and showed the same as before, at the same times in all but one. The Popeye Saga showed the same images in the same order, some of them up to 0.06 s earlier or later, since it takes a little less or more time to read a table in another page. It hasn't been tried in a real machine.
 
 ### New characters in a font
 

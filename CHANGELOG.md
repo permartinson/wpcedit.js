@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.fullFrames.append()`: adds full frame images after the last one, with numbers of their own, by moving the graphics table to free space and making it longer. The old table stays where it was. Every other change that gives the ROM another number of full frame images is still refused. It works in the games whose code checks the number of an image, most of them from the middle of 1993 and later, if a page has room for the longer table.
+
 ## [1.15.0] - 2027-01-02
 
 ### Added

@@ -23,6 +23,7 @@ describe("readDrawingCode", () => {
       storages: [PLAIN],
       undrawable: [],
       imageCount: undefined,
+      imageCountAddresses: [],
       graphics: undefined,
     });
   });
@@ -47,7 +48,9 @@ describe("readDrawingCode", () => {
 
   test("knows the number of images", () => {
     const code = [0x34, 0x76, 0x10, 0x8c, 0x02, 0x34, 0x25, 0x06, 0xbd];
-    expect(read([[CODE, code]]).imageCount).toBe(0x234);
+    expect(read([[CODE, code]])).toMatchObject({ imageCount: 0x234, imageCountAddresses: [] });
+    const later = [0xc3, 0, 2, 0x10, 0x83, 0x02, 0x34, 0x25, 4, 0x1a, 1, 0x20];
+    expect(read([[CODE, [...code, ...later]]]).imageCountAddresses).toEqual([CODE + 4, CODE + 14]);
   });
 
   test("knows the encodings that the game reports an error for", () => {
@@ -67,7 +70,13 @@ describe("readFrameTable", () => {
   /** Flag 0xAA, then 256 x 0x55 and 256 x 0x66. */
   const withoutType = [0xaa, 0xaa, 0x00, 0x55, 0xaa, 0x00, 0x66];
   const pointer = (position: number) => [0x41, position, FIRST_PAGE];
-  const code = { storages: [PLAIN], undrawable: [], imageCount: undefined, graphics: undefined };
+  const code = {
+    storages: [PLAIN],
+    undrawable: [],
+    imageCount: undefined,
+    imageCountAddresses: [],
+    graphics: undefined,
+  };
 
   test("ends at the first pointer that leads to no image", () => {
     const pointers = [...pointer(0), ...pointer(8), 0x00, 0x00, 0x00];

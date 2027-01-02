@@ -17,6 +17,8 @@ export interface DrawingCode {
   readonly undrawable: readonly number[];
   /** The number of images, if the code checks the number of the image before drawing it. */
   readonly imageCount: number | undefined;
+  /** The positions of that number: everywhere the code must know if there are more images. */
+  readonly imageCountAddresses: readonly number[];
   /** The graphics table, if the code has its address. */
   readonly graphics: FoundTable | undefined;
 }
@@ -63,6 +65,22 @@ const DRAW_MIRRORED: BytePattern = [
 /** PSHS; CMPY #number of images; BCS; JSR error */
 const CHECK_NUMBER: BytePattern = [0x34, 0x76, 0x10, 0x8c, null, null, 0x25, 0x06, 0xbd];
 
+/** ADDD #2; CMPD #number of images; BCS; ORCC #1; BRA: if there is an image two numbers later. */
+const CHECK_LATER_NUMBER: BytePattern = [
+  0xc3,
+  0,
+  2,
+  0x10,
+  0x83,
+  null,
+  null,
+  0x25,
+  4,
+  0x1a,
+  1,
+  0x20,
+];
+
 /**
  * Two ways in to the code for drawing an image: PSHS; LDX #graphics table;
  * BRA; PSHS; LDX #another part of the table; BRA
@@ -92,8 +110,11 @@ export function readDrawingCode(rom: RomData): DrawingCode {
     ...(hasImagesWithoutType ? [WITHOUT_TYPE_BYTE] : []),
   ];
   const check = findFirst(rom, CHECK_NUMBER);
+  const laterCheck = findFirst(rom, CHECK_LATER_NUMBER);
   return {
     imageCount: check === undefined ? undefined : rom.wordAt(check + 4),
+    imageCountAddresses:
+      check === undefined || laterCheck === undefined ? [] : [check + 4, laterCheck + 5],
     storages: storages.length > 0 ? storages : [PLAIN],
     undrawable: findUndrawable(rom),
     graphics: findGraphicsTable(rom),

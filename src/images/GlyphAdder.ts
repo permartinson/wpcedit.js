@@ -23,7 +23,7 @@ export class GlyphAdder {
     this.host.write(
       [write, ...this.pointersTo(tableAddress, addition.fonts)],
       () => addition.fonts.forEach((index) => this.check(index, expected)),
-      addition.fonts,
+      { fonts: addition.fonts },
     );
     this.host.space.reserve(write);
     for (const index of expected.keys()) {

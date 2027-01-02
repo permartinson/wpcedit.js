@@ -12,7 +12,6 @@ import type { IlluminationString, Lamp, Solenoid, Switch } from "../hardware/Har
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
 import { GlyphEditor } from "../images/GlyphEditor.js";
-import { FullFrameEditor } from "../images/FullFrameEditor.js";
 import { ImageWriter } from "../images/ImageWriter.js";
 import type { ImageHost } from "../images/ImageWriter.js";
 import { SoundCalls } from "../sounds/SoundCalls.js";
@@ -123,13 +122,13 @@ export class Rom {
       ctx: this.ctx,
       space: this.space,
       known: () => this.knownAreas(),
-      write: (writes, verify, fonts) => this.write(writes, verify, { fonts }),
+      write: (writes, verify, growing) => this.write(writes, verify, growing),
       fullFrameCount: () => this.fullFrames.count,
       fonts: () => this.fontList,
     };
     this.imageWriter = new ImageWriter(host);
     this.glyphEditor = new GlyphEditor(host, this.imageWriter);
-    this.fullFrames = new FullFrames(this.ctx, new FullFrameEditor(host, this.imageWriter));
+    this.fullFrames = new FullFrames(host, this.imageWriter);
     this.strings = new RomStrings({
       rom: this.ctx.rom,
       space: this.space,
@@ -415,12 +414,13 @@ export class Rom {
    * are put back and an Error is thrown, so that a change never makes the
    * library lose track of strings or images it knew. `verify` is given when
    * images or glyphs change. Only the tables in `growing` may have another
-   * size afterwards, and string tables exactly the size that it tells.
+   * size afterwards, and string tables and the graphics table exactly the
+   * size that it tells.
    */
   private write(
     writes: readonly RomWrite[],
     verify?: () => void,
-    { fonts = [], strings, renamed }: TableGrowth = {},
+    { fonts = [], frames = 0, strings, renamed }: TableGrowth = {},
   ) {
     const { data } = this.ctx.rom;
     if (writes.some(({ address, bytes }) => address < 0 || address + bytes.length > data.length)) {
@@ -428,7 +428,7 @@ export class Rom {
     }
     const stringsBefore = this.stringTableSizes(strings);
     const textsBefore = strings && this.texts(renamed);
-    const imagesBefore = verify && this.imageIndices(fonts);
+    const imagesBefore = verify && this.imageIndices(fonts, frames);
     const old = writes.map(({ address, bytes }) => ({
       address,
       bytes: data.slice(address, address + bytes.length),
@@ -500,11 +500,12 @@ export class Rom {
   }
 
   /**
-   * The images, how they are stored, and the glyphs of every table but the
-   * growing ones, to compare before and after a change.
+   * The images, with the new ones that there are going to be, how they are stored, and the
+   * glyphs of every table but the growing ones, to compare before and after a change.
    */
-  private imageIndices(growingFonts: readonly number[]): string {
-    const frames = this.ctx.frames.map(({ storage }) => (storage.hasTypeByte ? "t" : "-")).join("");
+  private imageIndices(growingFonts: readonly number[], newFrames = 0): string {
+    const old = this.ctx.frames.map(({ storage }) => (storage.hasTypeByte ? "t" : "-")).join("");
+    const frames = old + "t".repeat(newFrames);
     const glyphs = this.fontList.map(({ index, indices }) =>
       growingFonts.includes(index) ? "growing" : indices.join(","),
     );

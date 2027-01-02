@@ -5,6 +5,7 @@ import { endWithZero } from "../space/marker.js";
 import type { RomSpace } from "../space/RomSpace.js";
 import type { KnownArea } from "../space/SpaceArea.js";
 import type { RomWrite } from "../rom/RomData.js";
+import type { TableGrowth } from "../rom/tableGrowth.js";
 import type { Font } from "./Font.js";
 import { WpcEditError } from "../WpcEditError.js";
 
@@ -16,9 +17,9 @@ export interface ImageHost {
   known(): readonly KnownArea[];
   /**
    * Writes, reads the ROM again, runs `verify`, and puts everything back if it throws.
-   * Only `growingFonts` may get other glyph numbers.
+   * Only the tables in `growing` may get more glyphs or images.
    */
-  write(writes: readonly RomWrite[], verify: () => void, growingFonts?: readonly number[]): void;
+  write(writes: readonly RomWrite[], verify: () => void, growing?: TableGrowth): void;
   /** The number of full frame images. */
   fullFrameCount(): number;
   /** The font and sprite tables as they are now. */
