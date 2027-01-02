@@ -56,6 +56,16 @@ export function valueFormat(host: ValueHost, entry: AdjustmentEntry): ValueForma
   };
 }
 
+/** If the game shows the lowest and highest values only as numbers, without anything else. */
+export function showsPlainNumber(host: ValueHost, entry: AdjustmentEntry): boolean {
+  return (
+    entry.choices === undefined &&
+    [entry.lowest, entry.highest].every(
+      (value) => printValue(host, entry, value)?.text === value.toLocaleString("en-US"),
+    )
+  );
+}
+
 function choiceFormat(
   { rom, strings }: ValueHost,
   { lowest, highest }: AdjustmentEntry,

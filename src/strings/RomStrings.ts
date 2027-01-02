@@ -263,7 +263,8 @@ export class RomStrings {
   }
 }
 
-function tableKey(source: StringSource, group: number, language: number | null): string {
+/** A key for a table that stays the same as long as the table is there. */
+export function tableKey(source: StringSource, group: number, language: number | null): string {
   return `${source}/${group}/${language ?? "-"}`;
 }
 

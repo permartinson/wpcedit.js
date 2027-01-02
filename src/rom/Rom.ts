@@ -19,7 +19,7 @@ import { SoundCalls } from "../sounds/SoundCalls.js";
 import { RomSpace } from "../space/RomSpace.js";
 import type { KnownArea } from "../space/SpaceArea.js";
 import { findStrings } from "../strings/findStrings.js";
-import { RomStrings } from "../strings/RomStrings.js";
+import { RomStrings, tableKey } from "../strings/RomStrings.js";
 import { readRomTable } from "../tables/romTable.js";
 import type { RomTable } from "../tables/romTable.js";
 import { RomChecksum } from "./Checksum.js";
@@ -30,6 +30,7 @@ import { makeNewPages, withNewPages } from "./newPages.js";
 import { RomAddresses } from "./RomAddresses.js";
 import { RomContext } from "./RomContext.js";
 import type { RomWrite } from "./RomData.js";
+import type { TableGrowth } from "./tableGrowth.js";
 import { WpcEditError } from "../WpcEditError.js";
 
 /** Where a table is, and how the library found it. All values are ROM positions, or -1. */
@@ -122,7 +123,7 @@ export class Rom {
       ctx: this.ctx,
       space: this.space,
       known: () => this.knownAreas(),
-      write: (writes, verify, growingFonts) => this.write(writes, verify, growingFonts),
+      write: (writes, verify, fonts) => this.write(writes, verify, { fonts }),
       fullFrameCount: () => this.fullFrames.count,
       fonts: () => this.fontList,
     };
@@ -146,7 +147,11 @@ export class Rom {
     this.highScores = new HighScores(gameHost);
     this.scores = new Scores(gameHost);
     this.soundCalls = new SoundCalls(gameHost);
-    this.adjustments = new Adjustments({ ...gameHost, strings: this.strings });
+    this.adjustments = new Adjustments({
+      ...gameHost,
+      strings: this.strings,
+      write: (writes, verify, growing) => this.write(writes, verify, growing),
+    });
     this.hardware = new Hardware({ ...gameHost, strings: this.strings });
     this.reload(data);
   }
@@ -409,19 +414,21 @@ export class Rom {
    * table disappears or gets fewer strings, or `verify` throws, the bytes
    * are put back and an Error is thrown, so that a change never makes the
    * library lose track of strings or images it knew. `verify` is given when
-   * images or glyphs change.
+   * images or glyphs change. Only the tables in `growing` may have another
+   * size afterwards, and string tables exactly the size that it tells.
    */
   private write(
     writes: readonly RomWrite[],
     verify?: () => void,
-    growingFonts: readonly number[] = [],
+    { fonts = [], strings }: TableGrowth = {},
   ) {
     const { data } = this.ctx.rom;
     if (writes.some(({ address, bytes }) => address < 0 || address + bytes.length > data.length)) {
       throw new WpcEditError("invalid-address", "The change is outside the ROM.");
     }
-    const stringsBefore = this.stringTableSizes();
-    const imagesBefore = verify && this.imageIndices(growingFonts);
+    const stringsBefore = this.stringTableSizes(strings);
+    const textsBefore = strings && this.texts();
+    const imagesBefore = verify && this.imageIndices(fonts);
     const old = writes.map(({ address, bytes }) => ({
       address,
       bytes: data.slice(address, address + bytes.length),
@@ -429,13 +436,13 @@ export class Rom {
     this.replaceBytes(writes, verify !== undefined);
     try {
       this.reload(data);
-      if (this.stringTableSizes() !== stringsBefore) {
+      if (this.stringTableSizes() !== stringsBefore || !this.hasTexts(textsBefore)) {
         throw new WpcEditError(
           "would-lose-data",
           "The change would make the library stop finding strings, so nothing was changed.",
         );
       }
-      if (verify && this.imageIndices(growingFonts) !== imagesBefore) {
+      if (verify && this.imageIndices(fonts) !== imagesBefore) {
         throw new WpcEditError(
           "would-lose-data",
           "The change would make the library find other images or glyphs than before (a table overlaps what changes), so nothing was changed.",
@@ -464,12 +471,28 @@ export class Rom {
     return `${this.stringTableSizes()}|${this.imageIndices([])}`;
   }
 
-  /** The string tables and how many strings they have, to compare before and after a change. */
-  private stringTableSizes(): string {
+  /**
+   * The string tables and how many strings they have, with those that they are going to get, to
+   * compare before and after a change.
+   */
+  private stringTableSizes(growing?: TableGrowth["strings"]): string {
     return this.strings
       .tables()
-      .map((table) => `${table.source}/${table.group}/${table.language}:${table.entries.length}`)
+      .map(({ source, group, language, entries }) => {
+        const key = tableKey(source, group, language);
+        return `${key}:${entries.length + (growing?.get(key) ?? 0)}`;
+      })
       .join(",");
+  }
+
+  private texts(): string[][] {
+    return this.strings.tables().map(({ entries }) => entries.map(({ text }) => text));
+  }
+
+  /** If every table still starts with the texts that it had. */
+  private hasTexts(before: readonly (readonly string[])[] | undefined): boolean {
+    const now = before && this.texts();
+    return before?.every((texts, i) => texts.every((text, j) => now?.[i][j] === text)) ?? true;
   }
 
   /**

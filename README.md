@@ -1,6 +1,6 @@
 # WPCEdit.js
 
-WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads its adjustments, reads and changes the scores that it gives and which sounds it plays, lists its button codes, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
+WPCEdit.js is a JavaScript library that reads ROM files of Williams WPC pinball games. It reads and changes the DMD graphics (full frame images, fonts and sprites), the texts, the high scores that the game starts with and the name and version of the game, reads and adds adjustments, reads and changes the scores that it gives and which sounds it plays, lists its button codes, and calculates and writes checksums. For the older games with a segment display (Funhouse, Harley-Davidson, The Machine: Bride of Pin-Bot) it does the same with everything but the graphics. It is a port of the Windows app WPC Edit, released by Garrett Lee in 2004. The idea is to provide a foundation for new apps, or for scripts that extract the contents of a ROM.
 
 The original code for WPC Edit was published at https://github.com/lucky01/wpcedit.
 
@@ -122,6 +122,8 @@ When something isn't possible the library throws a `WpcEditError`, and nothing i
 | `invalid-score` | The game can't have the score: see [High scores](#high-scores) and [Scores](#scores). |
 | `invalid-track` | The game can't play a track with the number: see [Sound calls](#sound-calls). |
 | `invalid-version` | The game can't show the version: see [Name and version](#name-and-version). |
+| `invalid-adjustment` | The menu can't show the new adjustment: see [New adjustments](#new-adjustments). |
+| `too-many-adjustments` | The game has no room in its memory for more adjustments. |
 | `invalid-image` | The ROM can't hold the image: its size, mask, XOR data or number of planes. |
 | `invalid-bmp` | The file isn't a BMP that `DmdImage.fromBmp()` can read. |
 | `invalid-address` | `move()` can't point to the address, or it isn't in the ROM. |
@@ -294,7 +296,7 @@ adjustment.choices;      // ["EASY", "MEDIUM", "HARD"], or undefined if the valu
 adjustment.format(1);    // "MEDIUM"
 ```
 
-- **These are factory values.** A machine that is set up keeps its own values in its battery-backed memory. The adjustments can be read, but not changed.
+- **These are factory values.** A machine that is set up keeps its own values in its battery-backed memory. Those that the game has can be read, but not changed.
 - `choices` has the names of the values from `min` to `max`, so the first one is for `min`, which isn't always 0.
 - `format(value)` shows a value as the menu does, for example `3`, `15 MINUTES`, `OFF`, `10%` or `50,000,000`. The library gets the text by running the game's own function for it. Where that depends on more than the value, in most of the ticket adjustments of Slugfest, the text is only the number. A number on its own has no zeros before it (the game shows `03`), and a date is shown as `MONTH DAY, YEAR`.
 - Scores are whole, as on the display.
@@ -304,6 +306,25 @@ adjustment.format(1);    // "MEDIUM"
 - The names and texts are the ones in `rom.strings`, in English, so a changed string shows here too.
 
 The default values were compared with the memory of 59 ROMs after a factory reset in the WPC-EMU emulator, for all 16 country settings. All but the ones for prices and coins were the same. If the adjustments can't be found in a ROM, both lists are empty.
+
+### New adjustments
+
+`rom.adjustments.add()` adds an adjustment after the game's own. The name and the choices are the same in all languages, unless the game already has the word in its menus. `YES` and `NO` are nearly always there, translated.
+
+```ts
+const added = rom.adjustments.add({ name: "BALL SAVER", choices: ["YES", "NO"], defaultValue: 0 });
+rom.adjustments.add({ name: "BONUS TIME", min: 5, max: 30, step: 5, defaultValue: 10 });
+rom.adjustments.memoryAddress(added.number); // where the game keeps the value, in 2 bytes
+rom.checksum.update();
+```
+
+- **Nothing in the game uses it** until new code reads the value. The game shows it in the menu, keeps the value, and sets it to `defaultValue` at a factory reset.
+- **A machine that has been used starts at the lowest value**, not at `defaultValue`, since the game keeps its settings when the ROM is changed and the place of the new one is 0. So put the default first. In the two games that were tried in an emulator, all the memory up to the limit is part of the settings' own checksum, and a factory reset clears it.
+- With `choices`, the value is the place in the list, from 0. Without them, `max` is needed, and `min` and `step` are 0 and 1 if they are left out.
+- **Not all games have room.** `rom.adjustments.free` is how many the game's memory has room for. In 10 of 47 ROMs that were tried it is 0, and `add()` throws `too-many-adjustments`. The library reads the number from the check in the game's own code.
+- The names are in tables that must be in the same page as their texts. If the page is full, a table with names is moved to another page. Words that the game doesn't have need more room, since they go in the much larger tables of the menus. Without room, `add()` throws `no-free-space`.
+- A name or a choice can't be longer than the longest one that the game has, or have characters that none of them has, except A-Z and 0-9.
+- The menu was tried in the WPC-EMU emulator with Junk Yard 1.2 and Terminator 2 L-8, but not in a real machine.
 
 ## Scores
 

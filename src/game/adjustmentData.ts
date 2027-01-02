@@ -86,7 +86,7 @@ function describe(
  * The names of the game's adjustments and of the ones all games have are two
  * tables after each other, with as many strings as there are adjustments.
  */
-function findNames(
+export function findNames(
   strings: RomStrings,
   { adjustments, gameAdjustments }: GameDirectory,
 ): Record<keyof AdjustmentData, StringTable> | undefined {

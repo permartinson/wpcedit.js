@@ -7,6 +7,8 @@
  * - `invalid-score`: the game can't have the score or high score.
  * - `invalid-track`: the game can't have a sound track with the number.
  * - `invalid-version`: the game can't show the version.
+ * - `invalid-adjustment`: the menu of the game can't show the new adjustment.
+ * - `too-many-adjustments`: the game has no room in its memory for more adjustments.
  * - `invalid-image`: the ROM can't hold the image.
  * - `invalid-bmp`: the file isn't a BMP that can be read.
  * - `invalid-index`: a new glyph can't have the number, for example since there is one already.
@@ -28,6 +30,8 @@ export type WpcEditErrorCode =
   | "invalid-score"
   | "invalid-track"
   | "invalid-version"
+  | "invalid-adjustment"
+  | "too-many-adjustments"
   | "invalid-image"
   | "invalid-bmp"
   | "invalid-index"

@@ -1,8 +1,9 @@
-import type { RomData } from "../rom/RomData.js";
-import type { RomStrings } from "../strings/RomStrings.js";
+import { AdjustmentAdder } from "./AdjustmentAdder.js";
+import type { AdderHost } from "./AdjustmentAdder.js";
 import { readAdjustments } from "./adjustmentData.js";
 import type { AdjustmentData } from "./adjustmentData.js";
-import type { GameDirectory } from "./directory.js";
+import { findAdjustmentMemory, VALUE_LENGTH } from "./adjustmentMemory.js";
+import type { NewAdjustment } from "./newAdjustment.js";
 
 /**
  * What the default value of an adjustment depends on: the country that the
@@ -40,11 +41,7 @@ export interface Adjustment {
 }
 
 /** What the adjustments need from the `Rom`. */
-export interface AdjustmentHost {
-  readonly rom: RomData;
-  readonly strings: RomStrings;
-  directory(): GameDirectory | undefined;
-}
+export type AdjustmentHost = Omit<AdderHost, "read">;
 
 /**
  * The adjustments in the service menu, and the values they have after a
@@ -53,8 +50,11 @@ export interface AdjustmentHost {
  */
 export class Adjustments {
   private data: AdjustmentData | undefined;
+  private readonly adder: AdjustmentAdder;
 
-  constructor(private readonly host: AdjustmentHost) {}
+  constructor(private readonly host: AdjustmentHost) {
+    this.adder = new AdjustmentAdder({ ...host, read: () => this.read() });
+  }
 
   /** Forgets the adjustments after the ROM data has changed. @internal */
   public invalidate() {
@@ -69,6 +69,37 @@ export class Adjustments {
   /** The adjustments that all games have, such as `BALLS PER GAME`. */
   public get standard(): readonly Adjustment[] {
     return this.read().standard;
+  }
+
+  /**
+   * The number of adjustments that `add()` has room for in the memory of the game. 0 if the
+   * adjustments can't be found.
+   */
+  public get free(): number {
+    return this.adder.free;
+  }
+
+  /**
+   * Adds an adjustment after the game's own, with the name and the choices in all languages, and
+   * returns it. The game shows it in its menu and keeps its value, but nothing in the game uses
+   * it until new code does, see `memoryAddress()`. The bytes go in free space. The checksum isn't
+   * updated. Throws, and changes nothing, if the menu can't show it, if there is no room in the
+   * ROM or in the memory, or if anything else that the library knows would change.
+   */
+  public add(adjustment: NewAdjustment): Adjustment {
+    return this.adder.add(adjustment);
+  }
+
+  /**
+   * Where the game keeps the value of one of its own adjustments: the address of 2 bytes in its
+   * memory. Undefined if there is no such adjustment, or if the memory can't be found.
+   */
+  public memoryAddress(number: number): number | undefined {
+    const memory = findAdjustmentMemory(this.host.rom);
+    const directory = this.host.directory();
+    return memory && directory && this.game.some((one) => one.number === number)
+      ? memory.address + VALUE_LENGTH * (directory.adjustments.count + number)
+      : undefined;
   }
 
   private read(): AdjustmentData {
