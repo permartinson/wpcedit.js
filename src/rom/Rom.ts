@@ -12,6 +12,7 @@ import type { IlluminationString, Lamp, Solenoid, Switch } from "../hardware/Har
 import { Font } from "../images/Font.js";
 import { FullFrames } from "../images/FullFrames.js";
 import { GlyphEditor } from "../images/GlyphEditor.js";
+import type { ImageList } from "../images/ImageLists.js";
 import { ImageWriter } from "../images/ImageWriter.js";
 import type { ImageHost } from "../images/ImageWriter.js";
 import { SoundCalls } from "../sounds/SoundCalls.js";
@@ -188,6 +189,14 @@ export class Rom {
    */
   public get fontTable(): TableLocation {
     return this.ctx.fontList ?? NOT_FOUND;
+  }
+
+  /**
+   * Lists of images that were added to the ROM, for example by WPCLab, and aren't among the game's
+   * own in `fullFrames`. Empty in a ROM that nobody has changed. Read it again after `expand()`.
+   */
+  public get imageLists(): readonly ImageList[] {
+    return this.fullFrames.lists.all();
   }
 
   /** The font and sprite tables. */
@@ -379,6 +388,7 @@ export class Rom {
     );
     this.strings.reset(findStrings(ctx.rom));
     this.space.invalidate();
+    this.fullFrames.lists.invalidate();
     this.directory = findDirectory(ctx.rom);
     this.highScores.invalidate();
     this.soundCalls.invalidate();

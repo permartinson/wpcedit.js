@@ -4,6 +4,7 @@ import { DmdImage } from "./DmdImage.js";
 import { FullFrameAppender } from "./FullFrameAppender.js";
 import { FullFrameEditor } from "./FullFrameEditor.js";
 import type { FullFrameEditOptions, FullFrameInfo } from "./FullFrameEditor.js";
+import { ImageLists } from "./ImageLists.js";
 import type { ImageHost, ImageWriter } from "./ImageWriter.js";
 
 /** The full frame images of a ROM. */
@@ -11,11 +12,14 @@ export class FullFrames {
   private readonly ctx: RomContext;
   private readonly editor: FullFrameEditor;
   private readonly appender: FullFrameAppender;
+  /** @internal The images that were added outside the graphics table. */
+  public readonly lists: ImageLists;
 
   constructor(host: ImageHost, writer: ImageWriter) {
     this.ctx = host.ctx;
     this.editor = new FullFrameEditor(host, writer);
     this.appender = new FullFrameAppender(host, writer, this.editor);
+    this.lists = new ImageLists(host, writer, this.editor);
   }
 
   /** The number of full frame images in the graphics table. */

@@ -65,6 +65,7 @@ writeFileSync("strings.json", JSON.stringify(rom.strings, null, 1));
 - `rom.fullFrames.get(index)`: the full frame image at the index as a `DmdImage`, or `null` if it can't be decoded. `rom.fullFrames` can also be used in a `for...of` loop.
 - `rom.fullFrames.info(index)`: where the image is: `address`, `pointerAddress` (its 3-byte pointer in the graphics table), `typeByte`, `size` in bytes and `room` (how many bytes `edit()` can write there).
 - `rom.fullFrames.usages(index)`, `edit(index, image)`, `add(image, page?)`, `move(index, address)`, `append(images)`, `encodings`: change images, see [Changing images](#changing-images).
+- `rom.imageLists`: lists of images that were added to the ROM and aren't among the game's own, see [Added image lists](#added-image-lists).
 - `rom.fonts`: an array with one `Font` per font or sprite table.
 - `rom.strings`: the texts of the game, and how to change them, see [Strings](#strings).
 - `rom.game`: the name, number and version of the game, see [Name and version](#name-and-version).
@@ -591,6 +592,23 @@ const [first] = rom.fullFrames.append([weak, strong]); // 910 in Junk Yard 1.2, 
 - Add all images in one call if you can. In a later call the table gets longer where it is if there still is free space after it, and is moved once more if not.
 
 It isn't possible in all games. Of the 51 ROMs with full frame images that it was tried with, 18 have room. In 14 no page has enough free space for the longer table (`no-free-space`). The other 19, most of them from before the middle of 1993, don't have the number of images where the library looks for it (`not-found`). 16 of the 18 were played in an emulator, before and after, with up to 30 switches hit. They gave the same points and showed the same as before, at the same times in all but one. The Popeye Saga showed the same images in the same order, some of them up to 0.06 s earlier or later, since it takes a little less or more time to read a table in another page. It hasn't been tried in a real machine.
+
+### Added image lists
+
+New code in a game can show images that aren't in the graphics table, if it has pointers to them. [WPCLab](https://github.com/permartinson/wpclab) adds its images in this way: it works in more games than `append()`, and needs no copy of the table. `rom.imageLists` finds them, also when the ROM has been saved and loaded again:
+
+```js
+for (const list of rom.imageLists) {
+  for (const image of list) image?.toPixels(0);      // a DmdImage with two planes, or null
+}
+rom.imageLists[0].edit(1, DmdImage.fromPixels(128, 32, strong, { plane1: weak }));
+```
+
+- `list.count`, `list.get(index)`, `list.address`: the number of images, one of them, and where the pointers are. The game shows `planes[0]` for a longer time than `planes[1]`. In an image with only unlit and full pixels they are the same.
+- `list.edit(index, image)`: changes an image. It takes the place of the old one if it fits there and no other image uses it. Otherwise it is written in free space, and the pointers are changed. An image with one plane gets the same in both. It can't be transparent.
+- The images aren't in `rom.fullFrames`, and have no numbers that the game's own functions know.
+
+A list is found by its header, 9 bytes that `imageListHeader(address, count)` makes: `WPCI`, a version byte (1), the number of images and the header's own WPC address (2 bytes each, high byte first). Right after it come two 3-byte pointers for each image, one for each plane. Write the images with `rom.fullFrames.add()`, and the list with `rom.space.add()`. Lists in a ROM from before the header can't be found.
 
 ### New characters in a font
 

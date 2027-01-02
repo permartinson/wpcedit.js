@@ -23,6 +23,8 @@ export type { AdjustmentExtension, NewAdjustment } from "./game/newAdjustment.js
 export type { Font } from "./images/Font.js";
 export type { FullFrameEditOptions, FullFrameInfo } from "./images/FullFrameEditor.js";
 export type { FullFrames } from "./images/FullFrames.js";
+export type { ImageList } from "./images/ImageLists.js";
+export { IMAGE_LIST_HEADER_LENGTH, imageListHeader } from "./images/imageListHeader.js";
 export type { GlyphUsage } from "./images/GlyphEditor.js";
 export type { GlyphAddition, NewGlyph } from "./images/GlyphPlanner.js";
 export type { RomChecksum } from "./rom/Checksum.js";
